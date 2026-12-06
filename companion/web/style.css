@@ -12,6 +12,7 @@ main{flex:1;min-height:0;position:relative}
 .tab{display:none;position:absolute;inset:0;overflow-y:auto;padding:var(--sp) 14px calc(40px + env(safe-area-inset-bottom))}
 .tab.on{display:block}
 #chat,#touch{padding:0;overflow:hidden}
+#touch{overflow:clip}
 #chat.on,#touch.on{display:flex;flex-direction:column}
 #stage{flex:1 1 auto;min-height:0;background:radial-gradient(ellipse at 50% 70%,#2a3350,var(--bg))}
 

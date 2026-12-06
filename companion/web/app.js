@@ -653,6 +653,7 @@
     composing = false; compose.hidden = true; $('tchips').style.display = ''; $('touch').classList.remove('composing');
     stageEl.style.flex = ''; stageEl.style.height = ''; cmsg.blur(); postCompose(false);
   }
+  $('touch').addEventListener('scroll', (e) => { e.target.scrollTop = 0; });
   cmsg.addEventListener('input', () => {
     cmsg.style.height = 'auto'; cmsg.style.height = Math.min(cmsg.scrollHeight, parseFloat(getComputedStyle(cmsg).lineHeight) * 4 + 20) + 'px';
     $('csend').disabled = !cmsg.value.trim(); setCbH();
