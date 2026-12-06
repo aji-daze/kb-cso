@@ -168,11 +168,18 @@
     for (const c of pool) { r -= c.weight > 0 ? c.weight : 1; if (r <= 0) { x = c; break; } }
     return x;
   }
-  function pickDialog(ctx) {
+  function pickDialog(ctx, opt) {
     const list = data && data.dialogs; if (!list || !list.length) return null;
+    opt = opt || {};
     ctx = ctx || { now: new Date() };
     const used = lsGet('grau.talk.dlgUsed', []);
-    const ok = (e) => e.nodes && e.nodes[e.start || 'n1'] && timeOk(e.time, ctx.now || new Date()) && (e.needs || []).every(n => known(ctx, n));
+    const special = (e) => (e.trigger && e.trigger.length) || (e.after && e.after.length);
+    const ok = (e) => {
+      if (!(e.nodes && e.nodes[e.start || 'n1'] && timeOk(e.time, ctx.now || new Date()) && (e.needs || []).every(n => known(ctx, n)))) return false;
+      if (opt.trigger) return (e.trigger || []).includes(opt.trigger);
+      if (opt.after) return (e.after || []).includes(opt.after);
+      return !special(e);
+    };
     let pool = list.filter(e => ok(e) && !used.includes(e.id));
     if (!pool.length) pool = list.filter(ok);
     if (!pool.length) return null;

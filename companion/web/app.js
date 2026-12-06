@@ -470,6 +470,7 @@
   function renderTChips() {
     const box = $('tchips'); box.textContent = '';
     let labels;
+    if (cur.hold) { box.textContent = ''; return; }
     if (cur.chips && cur.chips.length) { chipMode = cur.dlg ? 'dlg' : 'follow'; labels = cur.chips.filter(x => x !== 'またね').concat(['またね']); }
     else { chipMode = 'quick'; labels = quickLabels(); }
     labels.forEach(c => box.append(el('button', { type: 'button', onclick: () => onTChip(c) }, c)));
@@ -486,17 +487,31 @@
   async function showDialogNode(id, nodeId, node) {
     const end = !node.chips.length;
     cur = { text: node.text, emo: node.emo, chips: node.chips.map(c => c.label), dchips: node.chips, dlg: end ? null : { id, node: nodeId } };
+    if (end) { const m = miniSet(null, 'ほかには'); cur.chips = m.chips; cur.quickSet = m.quickSet; }
     saveDlg(); clearTimeout(panelTimer);
     setPanel(cur.text); emote(cur.emo); renderTChips();
     await logTouch('grau', cur.text);
   }
-  async function startDialog(ctx) {
-    const T = window.GrauTalk; const d = T.pickDialog && T.pickDialog(ctx); if (!d) return false;
+  // after a one-shot reply or a finished dialog: 「ほかには」 + 2 time-appropriate quick buttons + 「またね」
+  function miniSet(ctx, first, skip) {
+    const T = window.GrauTalk;
+    let q = (T.quick ? T.quick(new Date()) : []).filter(x => !['話して', 'またね', skip].includes(x));
+    if (!q.length) q = TQUICK.filter(x => !['話して', 'またね', skip].includes(x));
+    q = q.sort(() => Math.random() - 0.5).slice(0, first === 'ほかには' ? 2 : 1);
+    return { chips: [first].concat(q), quickSet: q };
+  }
+  let holdSeq = 0, youTimer = null;
+  function sayYou(label) {
+    const y = $('youSaid'); y.textContent = label; y.classList.add('on');
+    clearTimeout(youTimer); youTimer = setTimeout(() => y.classList.remove('on'), 2000);
+  }
+  async function startDialog(ctx, opt) {
+    const T = window.GrauTalk; const d = T.pickDialog && T.pickDialog(ctx, opt); if (!d) return false;
     const node = T.dialogNode(d.id, d.start, ctx); if (!node) return false;
     await showDialogNode(d.id, d.start, node); return true;
   }
   async function showLine(line, record) {
-    cur = { text: line.text, emo: line.emo || 'idle', chips: line.chips || [] }; saveDlg();
+    cur = { text: line.text, emo: line.emo || 'idle', chips: line.chips || [], quickSet: line.quickSet || [], hold: !!line.hold }; saveDlg();
     clearTimeout(panelTimer);
     setPanel(cur.text); emote(cur.emo); renderTChips();
     if (record !== false) await logTouch('grau', cur.text);
@@ -507,7 +522,8 @@
     panelTimer = setTimeout(() => setPanel(cur.text), 4000);
   }
   async function onTChip(label) {
-    lastInput = Date.now();
+    lastInput = Date.now(); holdSeq++;
+    sayYou(label);
     const ctx = await talkCtx();
     await logTouch('user', label);
     const T = window.GrauTalk;
@@ -516,18 +532,40 @@
       if (c) {
         const node = c.next && T.dialogNode(cur.dlg.id, c.next, ctx);
         if (node) await showDialogNode(cur.dlg.id, c.next, node);
-        else { cur = { text: cur.text, emo: cur.emo, chips: [] }; saveDlg(); renderTChips(); }
+        else { const m = miniSet(ctx, 'ほかには'); cur = { text: cur.text, emo: cur.emo, chips: m.chips, quickSet: m.quickSet }; saveDlg(); renderTChips(); }
         return;
       }
     }
     if (label === 'またね') { const f = T.farewell(ctx); await showLine({ text: f.text, emo: f.emo }); setTimeout(() => emote('thinking'), 3000); return; }
     if (label === 'チャットで聞く') { msgBox.value = 'さっきの話を詳しく：' + cur.text; autosize(); syncSend(); showTab('chat'); return; }
     if (label === '話して') { if (Math.random() < 0.6 && await startDialog(ctx)) return; const it = T.pickInitiate(ctx); await showLine(it ? { text: it.text, emo: it.emo, chips: it.replies } : { text: '今は、話すことがありません。', emo: 'idle' }); return; }
+    if (label === 'ほかには' || label === 'それで？') {
+      if (await startDialog(ctx)) return;
+      const it = T.pickInitiate(ctx); await showLine(it ? { text: it.text, emo: it.emo, chips: it.replies } : { text: '今は、話すことがありません。', emo: 'idle' }); return;
+    }
+    const isQuick = chipMode === 'quick' || (cur.quickSet || []).includes(label);
+    if (isQuick && await startDialog(ctx, { trigger: label })) return;
     let r = null;
     const viaRule = () => { const x = T.matchRule(label, ctx); return x ? { text: x.text, emo: x.emo } : null; };
-    if (chipMode === 'quick') r = viaRule() || (T.chipReply && T.chipReply(label, ctx));
+    if (isQuick) r = viaRule() || (T.chipReply && T.chipReply(label, ctx));
     else r = (T.chipReply && T.chipReply(label, ctx)) || viaRule();
-    await showLine(r || { text: 'そうですか。', emo: 'idle' });
+    if (!r) r = { text: 'そうですか。', emo: 'idle' };
+    if (!(r.chips && r.chips.length)) {
+      if (!isQuick && r.id && Math.random() < 0.7) {
+        const d = T.pickDialog && T.pickDialog(ctx, { after: r.id });
+        const node = d && T.dialogNode(d.id, d.start, ctx);
+        if (node) {
+          const my = ++holdSeq;
+          await showLine({ text: r.text, emo: r.emo, hold: true });
+          setTimeout(() => { if (my === holdSeq) showDialogNode(d.id, d.start, node); }, 1200);
+          return;
+        }
+      }
+      const m = isQuick ? miniSet(ctx, 'ほかには', label) : miniSet(ctx, 'それで？', '');
+      if (!isQuick) m.chips = ['それで？'].concat(m.quickSet, []);
+      r.chips = m.chips; r.quickSet = m.quickSet;
+    }
+    await showLine(r);
   }
 
   /* ---------- touch reactions (token-free) ---------- */
