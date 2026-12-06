@@ -112,6 +112,42 @@ need("touch templates", touchTemplates, 186);
 console.log("TOUCH COMBINATIONS:", touchTotal.toLocaleString());
 if (touchTotal < 5000) err("touch combinations < 5000");
 
+// ---- chip
+{
+  const C = d.chip; if (!C) err("chip missing");
+  else {
+    const cats = C.categories.map(c => ({ id: c.id, res: c.patterns.map(p => { try { return new RegExp(p); } catch (e) { err("chip regex " + c.id); return /$^/; } }) }));
+    const catOf = t => { const c = cats.find(c => c.res.some(r => r.test(t.trim()))); return c && c.id; };
+    const multi = t => cats.filter(c => c.res.some(r => r.test(t.trim()))).map(c => c.id);
+    let chipTotal = 0;
+    need("chip categories", cats.length, 9);
+    for (const c of cats) {
+      const rs = C.replies[c.id] || [];
+      need("chip replies " + c.id, rs.length, 15);
+      rs.forEach((x, i) => {
+        checkText(`chip.${c.id}[${i}]`, x.text);
+        if (!EMO.has(x.emo)) err(`chip.${c.id}[${i}] bad emo`);
+        if (tok(x.text).some(v => ["topic", "fact", "name"].includes(v))) err(`chip.${c.id}[${i}] restricted var`);
+        for (const ch of x.chips || []) if (!catOf(ch)) err(`chip.${c.id}[${i}] follow-up chip unmatched: ${ch}`);
+        chipTotal += tcnt(x.text);
+      });
+    }
+    for (const k in C.replies) if (!cats.find(c => c.id === k)) err("replies for unknown category " + k);
+    const chipsAll = new Set(); d.initiate.forEach(e => e.replies.forEach(r => chipsAll.add(r)));
+    const un = [...chipsAll].filter(t => !catOf(t));
+    console.log("distinct initiate chips:", chipsAll.size, "unmatched:", un.length, un.join(" / "));
+    if (un.length) err("unmatched chips: " + un.join(","));
+    const mm = [...chipsAll].filter(t => multi(t).length > 1); if (mm.length) console.log("multi-category chips (first wins):", mm.join(" / "));
+    console.log("CHIP COMBINATIONS:", chipTotal.toLocaleString()); if (chipTotal < 2000) err("chip combinations < 2000");
+    need("chip quick", C.quick.length, 10); if (C.quick.length > 14) err("quick > 14");
+    for (const q of C.quick) {
+      for (const t of q.time) if (!TIMES.has(t)) err("quick bad time " + q.label);
+      if (q.label === "話して") continue;
+      if (!rx.some(r => r.re.some(re => re.test(q.label)))) err("quick label matches no rule: " + q.label);
+    }
+  }
+}
+
 console.log("TOTAL COMBINATIONS (initiate):", total.toLocaleString());
 if (total < 1000) err("combinations < 1000");
 

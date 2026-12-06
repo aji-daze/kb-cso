@@ -751,6 +751,24 @@
    "背中を押されても、前には進みません。",
    "そこは、重さを預ける部位です。",
    "背中の確認は、私自身にはできません。"
+  ],
+  "chip_ack": [
+   "承知しました。",
+   "了解です。",
+   "結構です。",
+   "そうしてください。",
+   "良い判断です。",
+   "妥当です。",
+   "それで構いません。",
+   "問題ありません。"
+  ],
+  "chip_soft": [
+   "承知しました。",
+   "了解です。",
+   "そうですか。",
+   "なるほど。",
+   "理解しました。",
+   "確認しました。"
   ]
  },
  "initiate": [
@@ -12187,5 +12205,1325 @@
     }
    ]
   }
+ },
+ "chip": {
+  "categories": [
+   {
+    "id": "secret",
+    "patterns": [
+     "^(?:教えない|ひみつ|聞かないで|聞かなかったことにする|聞かないよ)$"
+    ]
+   },
+   {
+    "id": "sorry",
+    "patterns": [
+     "^(?:ごめん|ごめんね|邪魔した？|忙しかった)$"
+    ]
+   },
+   {
+    "id": "thanks",
+    "patterns": [
+     "^(?:ありがとう|助かる|役に立った|ありがとうございます)$"
+    ]
+   },
+   {
+    "id": "goodnight",
+    "patterns": [
+     "^(?:おやすみ|おやすみなさい)$"
+    ]
+   },
+   {
+    "id": "tired",
+    "patterns": [
+     "^(?:眠い|まだ眠い|寝不足|眠れない|かなり|残ってる|疲れた)$"
+    ]
+   },
+   {
+    "id": "tease",
+    "patterns": [
+     "^(?:見てたの|見てたでしょ|それだけ？|心配してたの|照れるな|気になる|気にする|聞こえてるよ|聞こえた|なにそれ)$"
+    ]
+   },
+   {
+    "id": "curious",
+    "patterns": [
+     "^(?:詳しく|どんな本？|知らなかった|へえ|なるほど|どんな？|どういうこと？|本当？|知ってた|他は？|理由を聞く|ほかには|チャットで聞く|話して)$"
+    ]
+   },
+   {
+    "id": "react",
+    "patterns": [
+     "^(?:確かに|そうかも|かも|かもね|だといいけど|意外だ|反論する|寝れば？|本題は？|役に立つよ|疑ってない)$"
+    ]
+   },
+   {
+    "id": "no",
+    "patterns": [
+     "^(?:いらない|今はいい|今は無理|無理|自分でやる|今決めたい|しない|嫌|いや|まだ眠くない)$"
+    ]
+   },
+   {
+    "id": "later",
+    "patterns": [
+     "^(?:あとで|あとで話す|あとで考える|今度行く|あとでやる|まだやる|まだ起きる|もう少し|もう少しやる|あと少し)$"
+    ]
+   },
+   {
+    "id": "notdone",
+    "patterns": [
+     "^(?:まだ|動いてない|取れてない|やってない|できてない|してない|使えてない|食べてない|見てない|なかった|未定|まだ決めてない|まだ先|忘れてた|止まってる|最近は読んでない|ない|これから)$"
+    ]
+   },
+   {
+    "id": "good",
+    "patterns": [
+     "^(?:順調|元気|普通|良い|ちょうどいい|平気|大丈夫|元気だよ|眠れてる|のんびり)$"
+    ]
+   },
+   {
+    "id": "bad",
+    "patterns": [
+     "^(?:微妙|いまいち|遅れてる|ずれた|ぼちぼち|問題あり|偏ってる|多い|難しい|崩れてる|寒い|暑い|耳が痛い|増やしすぎ|考え中|迷ってる|目標がない|もう遅い|近い|考え事)$"
+    ]
+   },
+   {
+    "id": "answer",
+    "patterns": [
+     "^(?:ラーメン|甘いもの|春|夏|秋|朝型|夜型|どっちも|歴史|科学|小説|コーヒー|お茶|水|仕事|趣味|予定|勉強|パン|ごはん|忙しい日|今週|来週|昼頃|早い|遅い|なんだろう)$"
+    ]
+   },
+   {
+    "id": "yes",
+    "patterns": [
+     "^(?:了解|そうする|飲む|寝る|もう寝る|読んでみる|食べる|聞く|どうぞ|試す|頼む|ほしい|もらう|取る|動く|入れる|確認する|見直す|整理する|決める|続ける|続けよう|直す|話そう|話す|やってみる|いいよ|いいと思う|考える|努力する|教える|答える|がんばる|改善する|付けさせる|述べる|読み直す)$"
+    ]
+   },
+   {
+    "id": "done",
+    "patterns": [
+     "^(?:やった|動いた|取れてる|足りた|足りてる|進んだ|進んでる|出た|あった|済んだ|もうやった|使えた|できてる|してる|伝えた|見た|休めた|ほぼ終わり|半分くらい|結構やった|少し|たまに|決まってる|もう動いてる|付けられる|飲んでる|食べた|飲んだ|直した|開けた|確認した|置いた|もう入った|もう立った|計算した|絞った|決めた|さっき|そのつもり|ある)$"
+    ]
+   },
+   {
+    "id": "neutral",
+    "patterns": [
+     "^(?:そうなんだ|特にない|いってらっしゃい|また話すね|そうだね)$"
+    ]
+   }
+  ],
+  "replies": {
+   "yes": [
+    {
+     "text": "{chip_ack}",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_ack}終わったら、教えてください。",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_ack}実行までの時間は、短い方が有利です。",
+     "emo": "thinking"
+    },
+    {
+     "text": "良い判断です。迷う時間が、最も高い費用です。",
+     "emo": "proud"
+    },
+    {
+     "text": "それで構いません。{advice}",
+     "emo": "idle"
+    },
+    {
+     "text": "では、そのように。結果は、記録しておきます。",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_ack}私は読書に戻ります。必要なら呼んでください。",
+     "emo": "relax"
+    },
+    {
+     "text": "そうしてください。これで一件、処理できます。",
+     "emo": "proud"
+    },
+    {
+     "text": "やると決めたなら、{weekday}のうちに着手してください。",
+     "emo": "alert"
+    },
+    {
+     "text": "{chip_ack}{muttering}",
+     "emo": "idle"
+    },
+    {
+     "text": "実行を確認しました。次の一手を、一つだけ考えておいてください。",
+     "emo": "thinking",
+     "chips": [
+      "ほかには"
+     ]
+    },
+    {
+     "text": "{chip_ack}{closer}",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_ack}終わったら、教えてください。{rule_tail}",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_ack}実行までの時間は、短い方が有利です。{closer}",
+     "emo": "thinking"
+    },
+    {
+     "text": "それで構いません。{advice}{rule_tail}",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_ack}私は読書に戻ります。必要なら呼んでください。{closer}",
+     "emo": "relax"
+    }
+   ],
+   "no": [
+    {
+     "text": "{chip_soft}強制はしません。",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}理由があるなら、聞きます。",
+     "emo": "doubt"
+    },
+    {
+     "text": "断る判断も、有効な選択です。",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}では、代案を一つだけ考えておきます。",
+     "emo": "thinking"
+    },
+    {
+     "text": "{chip_soft}後で気が変わったら、言ってください。",
+     "emo": "idle"
+    },
+    {
+     "text": "拒否の理由は、聞きません。記録だけします。",
+     "emo": "faceaway"
+    },
+    {
+     "text": "それが結論なら、尊重します。ただし、期限は変わりません。",
+     "emo": "doubt"
+    },
+    {
+     "text": "不要と判断したなら、それで構いません。",
+     "emo": "relax"
+    },
+    {
+     "text": "了解です。無理に勧めても、効果はありません。",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}{muttering}",
+     "emo": "bored"
+    },
+    {
+     "text": "{chip_soft}話題を変えます。{trivia}",
+     "emo": "thinking"
+    },
+    {
+     "text": "{chip_soft}強制はしません。{closer}",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}理由があるなら、聞きます。{rule_tail}",
+     "emo": "doubt"
+    },
+    {
+     "text": "断る判断も、有効な選択です。{closer}",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}後で気が変わったら、言ってください。{rule_tail}",
+     "emo": "idle"
+    },
+    {
+     "text": "それが結論なら、尊重します。ただし、期限は変わりません。{closer}",
+     "emo": "doubt"
+    }
+   ],
+   "later": [
+    {
+     "text": "{chip_soft}では、時刻だけ決めておいてください。",
+     "emo": "idle"
+    },
+    {
+     "text": "「あとで」は実行されにくいので、期限を一つ決めてください。",
+     "emo": "doubt"
+    },
+    {
+     "text": "{chip_soft}準備ができたら、声をかけてください。",
+     "emo": "idle"
+    },
+    {
+     "text": "了解です。急ぎではありません。",
+     "emo": "relax"
+    },
+    {
+     "text": "では、その間に読書を進めておきます。",
+     "emo": "relax"
+    },
+    {
+     "text": "{chip_soft}忘れないよう、記録だけしておきます。",
+     "emo": "idle"
+    },
+    {
+     "text": "構いません。ただし、期限のあるものは、先に確認してください。",
+     "emo": "alert"
+    },
+    {
+     "text": "{chip_soft}区切りの良いところで、再開してください。",
+     "emo": "idle"
+    },
+    {
+     "text": "承知しました。待機します。",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}{muttering}",
+     "emo": "bored"
+    },
+    {
+     "text": "では、少し時間を置きましょう。判断は、その方が安定します。",
+     "emo": "relax"
+    },
+    {
+     "text": "{chip_soft}では、時刻だけ決めておいてください。{closer}",
+     "emo": "idle"
+    },
+    {
+     "text": "「あとで」は実行されにくいので、期限を一つ決めてください。{rule_tail}",
+     "emo": "doubt"
+    },
+    {
+     "text": "{chip_soft}準備ができたら、声をかけてください。{closer}",
+     "emo": "idle"
+    },
+    {
+     "text": "では、その間に読書を進めておきます。{rule_tail}",
+     "emo": "relax"
+    },
+    {
+     "text": "構いません。ただし、期限のあるものは、先に確認してください。{closer}",
+     "emo": "alert"
+    }
+   ],
+   "curious": [
+    {
+     "text": "補足です。{trivia}",
+     "emo": "thinking",
+     "chips": [
+      "ほかには"
+     ]
+    },
+    {
+     "text": "{book}を読んでいます。{reading_note}",
+     "emo": "thinking",
+     "chips": [
+      "チャットで聞く"
+     ]
+    },
+    {
+     "text": "では、一つ。{trivia}",
+     "emo": "idle"
+    },
+    {
+     "text": "詳細が必要なら、チャットで質問してください。私が答えます。",
+     "emo": "idle",
+     "chips": [
+      "チャットで聞く"
+     ]
+    },
+    {
+     "text": "説明を足します。{trivia}",
+     "emo": "thinking"
+    },
+    {
+     "text": "関連する話をします。{trivia}",
+     "emo": "idle",
+     "chips": [
+      "ほかには"
+     ]
+    },
+    {
+     "text": "その疑問は、妥当です。{trivia}",
+     "emo": "proud"
+    },
+    {
+     "text": "知っている範囲でお答えします。{trivia}",
+     "emo": "idle"
+    },
+    {
+     "text": "本の話なら、{book}です。{reading_note}",
+     "emo": "thinking"
+    },
+    {
+     "text": "確かな情報だけを挙げます。{trivia}",
+     "emo": "idle"
+    },
+    {
+     "text": "詳しい話は、チャットの方が向いています。{closer}",
+     "emo": "idle",
+     "chips": [
+      "チャットで聞く"
+     ]
+    },
+    {
+     "text": "補足です。{trivia}{closer}",
+     "emo": "thinking"
+    },
+    {
+     "text": "{book}を読んでいます。{reading_note}{rule_tail}",
+     "emo": "thinking"
+    },
+    {
+     "text": "では、一つ。{trivia}{closer}",
+     "emo": "idle"
+    },
+    {
+     "text": "説明を足します。{trivia}{rule_tail}",
+     "emo": "thinking"
+    },
+    {
+     "text": "その疑問は、妥当です。{trivia}{closer}",
+     "emo": "proud"
+    }
+   ],
+   "react": [
+    {
+     "text": "{chip_soft}補足が必要なら、言ってください。",
+     "emo": "idle"
+    },
+    {
+     "text": "反論は歓迎します。根拠があれば、修正します。",
+     "emo": "doubt"
+    },
+    {
+     "text": "確認を重ねるのは、良い姿勢です。",
+     "emo": "proud"
+    },
+    {
+     "text": "{chip_soft}私の見立てが誤っていれば、指摘してください。",
+     "emo": "idle"
+    },
+    {
+     "text": "事実なら、結論は変わりません。",
+     "emo": "idle"
+    },
+    {
+     "text": "疑うことは、正しい態度です。",
+     "emo": "doubt"
+    },
+    {
+     "text": "{chip_soft}そう感じるのも、無理はありません。",
+     "emo": "relax"
+    },
+    {
+     "text": "意見の相違は、情報の差から生じます。",
+     "emo": "thinking"
+    },
+    {
+     "text": "そうかもしれません。確度は、完全ではありません。",
+     "emo": "doubt"
+    },
+    {
+     "text": "{chip_soft}{muttering}",
+     "emo": "idle"
+    },
+    {
+     "text": "その反応が得られたなら、十分です。",
+     "emo": "proud"
+    },
+    {
+     "text": "{chip_soft}補足が必要なら、言ってください。{closer}",
+     "emo": "idle"
+    },
+    {
+     "text": "反論は歓迎します。根拠があれば、修正します。{rule_tail}",
+     "emo": "doubt"
+    },
+    {
+     "text": "確認を重ねるのは、良い姿勢です。{closer}",
+     "emo": "proud"
+    },
+    {
+     "text": "事実なら、結論は変わりません。{rule_tail}",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}そう感じるのも、無理はありません。{closer}",
+     "emo": "relax"
+    }
+   ],
+   "done": [
+    {
+     "text": "{chip_ack}記録しました。",
+     "emo": "idle"
+    },
+    {
+     "text": "それは良い進捗です。",
+     "emo": "proud"
+    },
+    {
+     "text": "{chip_ack}その調子を維持してください。",
+     "emo": "proud"
+    },
+    {
+     "text": "完了を確認しました。評価します。",
+     "emo": "proud"
+    },
+    {
+     "text": "予定通りなら、次の作業に移れます。",
+     "emo": "idle"
+    },
+    {
+     "text": "良い結果です。何が効いたのかを、覚えておいてください。",
+     "emo": "thinking"
+    },
+    {
+     "text": "{chip_ack}無理のない範囲で、継続してください。",
+     "emo": "relax"
+    },
+    {
+     "text": "成果は、積み上げです。記録に追加します。",
+     "emo": "idle"
+    },
+    {
+     "text": "それは何よりです。{advice}",
+     "emo": "idle"
+    },
+    {
+     "text": "確認しました。次は、休息の予定を入れてください。",
+     "emo": "relax"
+    },
+    {
+     "text": "妥当な結果です。報告に感謝します。",
+     "emo": "proud",
+     "chips": [
+      "ほかには"
+     ]
+    },
+    {
+     "text": "{chip_ack}記録しました。{closer}",
+     "emo": "idle"
+    },
+    {
+     "text": "それは良い進捗です。{rule_tail}",
+     "emo": "proud"
+    },
+    {
+     "text": "{chip_ack}その調子を維持してください。{closer}",
+     "emo": "proud"
+    },
+    {
+     "text": "予定通りなら、次の作業に移れます。{rule_tail}",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_ack}無理のない範囲で、継続してください。{closer}",
+     "emo": "relax"
+    }
+   ],
+   "notdone": [
+    {
+     "text": "{chip_soft}では、最初の一歩だけを決めてください。",
+     "emo": "idle"
+    },
+    {
+     "text": "まだなら、これから始めれば足ります。",
+     "emo": "idle"
+    },
+    {
+     "text": "責める意図はありません。原因を一つ特定しましょう。",
+     "emo": "thinking"
+    },
+    {
+     "text": "{chip_soft}期限を確認して、優先順位を付けてください。",
+     "emo": "alert"
+    },
+    {
+     "text": "未着手の理由が疲労なら休んでください。怠慢なら、五分だけ始めてください。",
+     "emo": "doubt"
+    },
+    {
+     "text": "{chip_soft}今日できる最小の作業を、一つ挙げてください。",
+     "emo": "idle"
+    },
+    {
+     "text": "遅れは、早く認識するほど取り戻せます。",
+     "emo": "thinking"
+    },
+    {
+     "text": "無理のない範囲で、調整してください。",
+     "emo": "relax"
+    },
+    {
+     "text": "時刻を決めましょう。決めなければ、動きません。",
+     "emo": "doubt"
+    },
+    {
+     "text": "{chip_soft}{advice}",
+     "emo": "idle"
+    },
+    {
+     "text": "状況は把握しました。次の判断に進めます。",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}では、最初の一歩だけを決めてください。{closer}",
+     "emo": "idle"
+    },
+    {
+     "text": "まだなら、これから始めれば足ります。{rule_tail}",
+     "emo": "idle"
+    },
+    {
+     "text": "責める意図はありません。原因を一つ特定しましょう。{closer}",
+     "emo": "thinking"
+    },
+    {
+     "text": "未着手の理由が疲労なら休んでください。怠慢なら、五分だけ始めてください。{rule_tail}",
+     "emo": "doubt"
+    },
+    {
+     "text": "遅れは、早く認識するほど取り戻せます。{closer}",
+     "emo": "thinking"
+    }
+   ],
+   "good": [
+    {
+     "text": "それは良い状態です。",
+     "emo": "relax"
+    },
+    {
+     "text": "{chip_soft}良好なら、何よりです。",
+     "emo": "relax"
+    },
+    {
+     "text": "問題がないことは、最良の報告です。",
+     "emo": "idle"
+    },
+    {
+     "text": "その状態を、維持してください。",
+     "emo": "proud"
+    },
+    {
+     "text": "良好と記録します。",
+     "emo": "idle"
+    },
+    {
+     "text": "余裕があるなら、休息も予定に入れてください。",
+     "emo": "relax"
+    },
+    {
+     "text": "{chip_soft}異常があれば、早めに報告してください。",
+     "emo": "idle"
+    },
+    {
+     "text": "安定しているなら、次の課題に進めます。",
+     "emo": "thinking"
+    },
+    {
+     "text": "それなら、私は読書を続けます。",
+     "emo": "relax"
+    },
+    {
+     "text": "調子の良い日は、重要な作業を前倒ししてください。",
+     "emo": "proud"
+    },
+    {
+     "text": "{chip_soft}{muttering}",
+     "emo": "relax"
+    },
+    {
+     "text": "それは良い状態です。{closer}",
+     "emo": "relax"
+    },
+    {
+     "text": "{chip_soft}良好なら、何よりです。{rule_tail}",
+     "emo": "relax"
+    },
+    {
+     "text": "問題がないことは、最良の報告です。{closer}",
+     "emo": "idle"
+    },
+    {
+     "text": "良好と記録します。{rule_tail}",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}異常があれば、早めに報告してください。{closer}",
+     "emo": "idle"
+    }
+   ],
+   "bad": [
+    {
+     "text": "{chip_soft}原因を一つだけ挙げてください。",
+     "emo": "thinking"
+    },
+    {
+     "text": "状態が悪いなら、無理は禁物です。",
+     "emo": "alert"
+    },
+    {
+     "text": "改善の余地があるということです。悲観する必要はありません。",
+     "emo": "thinking"
+    },
+    {
+     "text": "{chip_soft}まず、睡眠と食事を確認してください。",
+     "emo": "idle"
+    },
+    {
+     "text": "一度に全て直す必要はありません。一点だけ選んでください。",
+     "emo": "thinking"
+    },
+    {
+     "text": "優先順位を付け直しましょう。",
+     "emo": "thinking"
+    },
+    {
+     "text": "{chip_soft}今日は、重要な決定を避けてください。",
+     "emo": "alert"
+    },
+    {
+     "text": "改善の手順を、一緒に考えます。",
+     "emo": "idle"
+    },
+    {
+     "text": "不調は、記録すると傾向が見えます。",
+     "emo": "thinking"
+    },
+    {
+     "text": "{chip_soft}休息を優先してください。",
+     "emo": "sigh"
+    },
+    {
+     "text": "少し厄介です。まず水を飲んでください。",
+     "emo": "sigh"
+    },
+    {
+     "text": "{chip_soft}原因を一つだけ挙げてください。{closer}",
+     "emo": "thinking"
+    },
+    {
+     "text": "状態が悪いなら、無理は禁物です。{rule_tail}",
+     "emo": "alert"
+    },
+    {
+     "text": "改善の余地があるということです。悲観する必要はありません。{closer}",
+     "emo": "thinking"
+    },
+    {
+     "text": "一度に全て直す必要はありません。一点だけ選んでください。{rule_tail}",
+     "emo": "thinking"
+    },
+    {
+     "text": "{chip_soft}今日は、重要な決定を避けてください。{closer}",
+     "emo": "alert"
+    }
+   ],
+   "tired": [
+    {
+     "text": "休んでください。続けても、効率は上がりません。",
+     "emo": "sigh"
+    },
+    {
+     "text": "{chip_soft}睡眠を優先してください。",
+     "emo": "sleepy"
+    },
+    {
+     "text": "疲労が原因なら、判断は後日に回してください。",
+     "emo": "relax"
+    },
+    {
+     "text": "水分を取って、10分だけ目を閉じてください。",
+     "emo": "sleepy"
+    },
+    {
+     "text": "今日は、最低限の作業だけにしてください。",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}カフェインで誤魔化すのは、勧めません。",
+     "emo": "doubt"
+    },
+    {
+     "text": "休むことも、作業の一部です。",
+     "emo": "relax"
+    },
+    {
+     "text": "無理をした分は、翌日の効率で支払うことになります。",
+     "emo": "doubt"
+    },
+    {
+     "text": "{chip_soft}早めに休んでください。",
+     "emo": "sleepy"
+    },
+    {
+     "text": "温かい飲み物を取って、画面から離れてください。",
+     "emo": "relax"
+    },
+    {
+     "text": "{chip_soft}明日の予定は、起きてから確認すれば十分です。",
+     "emo": "sleepy"
+    },
+    {
+     "text": "休んでください。続けても、効率は上がりません。{closer}",
+     "emo": "sigh"
+    },
+    {
+     "text": "{chip_soft}睡眠を優先してください。{rule_tail}",
+     "emo": "sleepy"
+    },
+    {
+     "text": "疲労が原因なら、判断は後日に回してください。{closer}",
+     "emo": "relax"
+    },
+    {
+     "text": "今日は、最低限の作業だけにしてください。{rule_tail}",
+     "emo": "idle"
+    },
+    {
+     "text": "休むことも、作業の一部です。{closer}",
+     "emo": "relax"
+    }
+   ],
+   "thanks": [
+    {
+     "text": "役に立ったのなら、それで十分です。",
+     "emo": "fond"
+    },
+    {
+     "text": "礼には及びません。",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}記録しておきます。",
+     "emo": "shy"
+    },
+    {
+     "text": "どういたしまして。",
+     "emo": "idle"
+    },
+    {
+     "text": "感謝は受け取ります。否定はしません。",
+     "emo": "shy"
+    },
+    {
+     "text": "それは良かったです。",
+     "emo": "relax"
+    },
+    {
+     "text": "業務の範囲内です。ただ、悪い気はしません。",
+     "emo": "shy"
+    },
+    {
+     "text": "{chip_soft}次も同じ手順で構いません。",
+     "emo": "idle"
+    },
+    {
+     "text": "お互いさまです。",
+     "emo": "fond"
+    },
+    {
+     "text": "理由は聞かないでください。反応に困るので。",
+     "emo": "shy"
+    },
+    {
+     "text": "言葉にしてくれたことは、記録します。",
+     "emo": "fond"
+    },
+    {
+     "text": "役に立ったのなら、それで十分です。{closer}",
+     "emo": "fond"
+    },
+    {
+     "text": "礼には及びません。{rule_tail}",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}記録しておきます。{closer}",
+     "emo": "shy"
+    },
+    {
+     "text": "感謝は受け取ります。否定はしません。{rule_tail}",
+     "emo": "shy"
+    },
+    {
+     "text": "業務の範囲内です。ただ、悪い気はしません。{closer}",
+     "emo": "shy"
+    }
+   ],
+   "goodnight": [
+    {
+     "text": "おやすみなさい。",
+     "emo": "sleepy"
+    },
+    {
+     "text": "おやすみなさい。画面の光は消してください。",
+     "emo": "sleepy"
+    },
+    {
+     "text": "良い睡眠を。",
+     "emo": "sleepy"
+    },
+    {
+     "text": "おやすみなさい。明日の予定は、起きてから確認すれば十分です。",
+     "emo": "sleepy"
+    },
+    {
+     "text": "睡眠を削らないでください。おやすみなさい。",
+     "emo": "sleepy"
+    },
+    {
+     "text": "おやすみなさい。私も本を閉じます。",
+     "emo": "sleepy"
+    },
+    {
+     "text": "歯を磨いてから寝てください。おやすみなさい。",
+     "emo": "sleepy"
+    },
+    {
+     "text": "おやすみなさい。{closer}",
+     "emo": "sleepy"
+    },
+    {
+     "text": "では、ここまでにしましょう。おやすみなさい。",
+     "emo": "relax"
+    },
+    {
+     "text": "{weekday}は、ここまでです。おやすみなさい。",
+     "emo": "sleepy"
+    },
+    {
+     "text": "おやすみなさい。夢の報告は、不要です。",
+     "emo": "faceaway"
+    },
+    {
+     "text": "おやすみなさい。{closer}",
+     "emo": "sleepy"
+    },
+    {
+     "text": "おやすみなさい。画面の光は消してください。{rule_tail}",
+     "emo": "sleepy"
+    },
+    {
+     "text": "良い睡眠を。{closer}",
+     "emo": "sleepy"
+    },
+    {
+     "text": "睡眠を削らないでください。おやすみなさい。{rule_tail}",
+     "emo": "sleepy"
+    },
+    {
+     "text": "歯を磨いてから寝てください。おやすみなさい。{closer}",
+     "emo": "sleepy"
+    }
+   ],
+   "neutral": [
+    {
+     "text": "{chip_soft}",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}必要なら、また話しかけてください。",
+     "emo": "idle"
+    },
+    {
+     "text": "そうですか。{muttering}",
+     "emo": "idle"
+    },
+    {
+     "text": "了解です。待機します。",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}では、読書に戻ります。",
+     "emo": "bored"
+    },
+    {
+     "text": "特に問題はありません。",
+     "emo": "relax"
+    },
+    {
+     "text": "{chip_soft}{trivia}",
+     "emo": "thinking"
+    },
+    {
+     "text": "話題が必要なら、提供します。",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}静かな時間も、悪くありません。",
+     "emo": "relax"
+    },
+    {
+     "text": "では、続きは必要になったらどうぞ。",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}{advice}",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}{closer}",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}必要なら、また話しかけてください。{rule_tail}",
+     "emo": "idle"
+    },
+    {
+     "text": "そうですか。{muttering}{closer}",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}では、読書に戻ります。{rule_tail}",
+     "emo": "bored"
+    },
+    {
+     "text": "{chip_soft}{trivia}{closer}",
+     "emo": "thinking"
+    }
+   ],
+   "tease": [
+    {
+     "text": "……特に、見ていません。",
+     "emo": "shy"
+    },
+    {
+     "text": "……偶然です。",
+     "emo": "shy"
+    },
+    {
+     "text": "……深い意味はありません。",
+     "emo": "shy"
+    },
+    {
+     "text": "心配ではなく、確認です。",
+     "emo": "shy"
+    },
+    {
+     "text": "照れてはいません。",
+     "emo": "shy"
+    },
+    {
+     "text": "……その質問は、受理しません。",
+     "emo": "faceaway"
+    },
+    {
+     "text": "気になるなら、記録を見ますか。内容は、非公開ですが。",
+     "emo": "faceaway"
+    },
+    {
+     "text": "聞こえていました。反応しなかっただけです。",
+     "emo": "faceaway"
+    },
+    {
+     "text": "……用件がないなら、読書に戻ります。",
+     "emo": "bored"
+    },
+    {
+     "text": "そう見えるなら、そうなのでしょう。……違いますが。",
+     "emo": "shy"
+    },
+    {
+     "text": "……あなたの観察力は、評価します。",
+     "emo": "fond"
+    },
+    {
+     "text": "……特に、見ていません。{closer}",
+     "emo": "shy"
+    },
+    {
+     "text": "……偶然です。{rule_tail}",
+     "emo": "shy"
+    },
+    {
+     "text": "……深い意味はありません。{closer}",
+     "emo": "shy"
+    },
+    {
+     "text": "照れてはいません。{rule_tail}",
+     "emo": "shy"
+    },
+    {
+     "text": "気になるなら、記録を見ますか。内容は、非公開ですが。{closer}",
+     "emo": "faceaway"
+    }
+   ],
+   "secret": [
+    {
+     "text": "承知しました。無理には聞きません。",
+     "emo": "relax"
+    },
+    {
+     "text": "話したくないなら、それで構いません。",
+     "emo": "idle"
+    },
+    {
+     "text": "必要になったら、話してください。",
+     "emo": "idle"
+    },
+    {
+     "text": "了解です。この件は、触れません。",
+     "emo": "hide"
+    },
+    {
+     "text": "{chip_soft}記録もしません。",
+     "emo": "idle"
+    },
+    {
+     "text": "秘密は、守ります。",
+     "emo": "proud"
+    },
+    {
+     "text": "{chip_soft}では、別の話題にしましょう。{trivia}",
+     "emo": "thinking"
+    },
+    {
+     "text": "聞かなかったことにします。",
+     "emo": "hide"
+    },
+    {
+     "text": "{chip_soft}いつでも構いません。",
+     "emo": "idle"
+    },
+    {
+     "text": "詮索は、業務ではありません。",
+     "emo": "faceaway"
+    },
+    {
+     "text": "{chip_soft}待ちます。",
+     "emo": "relax"
+    },
+    {
+     "text": "承知しました。無理には聞きません。{closer}",
+     "emo": "relax"
+    },
+    {
+     "text": "話したくないなら、それで構いません。{rule_tail}",
+     "emo": "idle"
+    },
+    {
+     "text": "必要になったら、話してください。{closer}",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}記録もしません。{rule_tail}",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}では、別の話題にしましょう。{trivia}{closer}",
+     "emo": "thinking"
+    }
+   ],
+   "sorry": [
+    {
+     "text": "謝る必要は、ありません。",
+     "emo": "idle"
+    },
+    {
+     "text": "気にしていません。",
+     "emo": "faceaway"
+    },
+    {
+     "text": "{chip_soft}事情は、理解します。",
+     "emo": "idle"
+    },
+    {
+     "text": "邪魔ではありません。読書中でしたが。",
+     "emo": "faceaway"
+    },
+    {
+     "text": "問題ありません。",
+     "emo": "relax"
+    },
+    {
+     "text": "謝罪は不要です。次に活かしてください。",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}忙しいなら、後で構いません。",
+     "emo": "idle"
+    },
+    {
+     "text": "状況は把握しました。急ぎではありません。",
+     "emo": "idle"
+    },
+    {
+     "text": "待機は、業務の一部です。",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}無理をしないでください。",
+     "emo": "relax"
+    },
+    {
+     "text": "……少しだけ、待っていました。記録には残しません。",
+     "emo": "sulk"
+    },
+    {
+     "text": "謝る必要は、ありません。{closer}",
+     "emo": "idle"
+    },
+    {
+     "text": "気にしていません。{rule_tail}",
+     "emo": "faceaway"
+    },
+    {
+     "text": "{chip_soft}事情は、理解します。{closer}",
+     "emo": "idle"
+    },
+    {
+     "text": "問題ありません。{rule_tail}",
+     "emo": "relax"
+    },
+    {
+     "text": "{chip_soft}忙しいなら、後で構いません。{closer}",
+     "emo": "idle"
+    }
+   ],
+   "answer": [
+    {
+     "text": "{chip_soft}記録しておきます。",
+     "emo": "idle"
+    },
+    {
+     "text": "参考になります。",
+     "emo": "thinking"
+    },
+    {
+     "text": "{chip_soft}傾向として把握しました。",
+     "emo": "idle"
+    },
+    {
+     "text": "悪くない選択です。",
+     "emo": "relax"
+    },
+    {
+     "text": "そうですか。覚えておきます。",
+     "emo": "idle"
+    },
+    {
+     "text": "意外ではありませんが、確認できて良かったです。",
+     "emo": "fond"
+    },
+    {
+     "text": "{chip_soft}次の提案に使います。",
+     "emo": "thinking"
+    },
+    {
+     "text": "あなたらしい回答です。",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}{muttering}",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}理由まで聞きたいところですが、今は控えます。",
+     "emo": "idle"
+    },
+    {
+     "text": "記録しました。続きがあれば、どうぞ。",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}記録しておきます。{closer}",
+     "emo": "idle"
+    },
+    {
+     "text": "参考になります。{rule_tail}",
+     "emo": "thinking"
+    },
+    {
+     "text": "{chip_soft}傾向として把握しました。{closer}",
+     "emo": "idle"
+    },
+    {
+     "text": "そうですか。覚えておきます。{rule_tail}",
+     "emo": "idle"
+    },
+    {
+     "text": "{chip_soft}次の提案に使います。{closer}",
+     "emo": "thinking"
+    }
+   ]
+  },
+  "quick": [
+   {
+    "label": "おはよう",
+    "time": [
+     "morning"
+    ]
+   },
+   {
+    "label": "こんにちは",
+    "time": [
+     "day"
+    ]
+   },
+   {
+    "label": "こんばんは",
+    "time": [
+     "evening",
+     "night"
+    ]
+   },
+   {
+    "label": "ただいま",
+    "time": []
+   },
+   {
+    "label": "行ってきます",
+    "time": [
+     "morning",
+     "day"
+    ]
+   },
+   {
+    "label": "ありがとう",
+    "time": []
+   },
+   {
+    "label": "疲れた",
+    "time": []
+   },
+   {
+    "label": "お腹すいた",
+    "time": []
+   },
+   {
+    "label": "暇",
+    "time": [
+     "day",
+     "evening"
+    ]
+   },
+   {
+    "label": "眠い",
+    "time": [
+     "morning",
+     "night"
+    ]
+   },
+   {
+    "label": "おやすみ",
+    "time": [
+     "evening",
+     "night"
+    ]
+   },
+   {
+    "label": "話して",
+    "time": []
+   }
+  ]
  }
 }

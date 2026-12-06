@@ -1,5 +1,5 @@
 const fs=require("fs");
-const slots=Object.assign({},require("./d-slots.js"),require("./d-slots2.js"),require("./d-touch.js").slots);
+const slots=Object.assign({},require("./d-slots.js"),require("./d-slots2.js"),require("./d-touch.js").slots,require("./d-chip.js").slots);
 const touch=require("./d-touch.js").touch;
 const initiate=[...require("./d-init.js"),...require("./d-init2.js")];
 const rules2=require("./d-rules2.js");
@@ -40,6 +40,7 @@ f("了解です。留守の間、本を一冊進めておきます。","relax"),
 f("承知しました。戻ったら、成果を一つ報告してください。","idle"),
 f("また会いましょう。記録は、残しておきます。","fond")
 ];
-const data={version:1,slots,initiate,rules,farewell,touch};
+const chip=require("./d-chip.js").chip;
+const data={version:1,slots,initiate,rules,farewell,touch,chip};
 fs.writeFileSync(require("path").join(__dirname,"..","talk.json"),JSON.stringify(data,null,1));
 console.log("written");
