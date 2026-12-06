@@ -148,6 +148,55 @@ if (touchTotal < 5000) err("touch combinations < 5000");
   }
 }
 
+// ---- dialogs
+{
+  const DL = d.dialogs || []; if (!DL.length) err("dialogs missing");
+  need("dialogs", DL.length, 50);
+  let nodesN = 0, pathsDepth = [], dcomb = 0; const dids = new Set();
+  for (const dg of DL) {
+    if (dids.has(dg.id) || seen.has(dg.id)) err("dup dialog id " + dg.id); dids.add(dg.id);
+    for (const t of dg.time) if (!TIMES.has(t)) err(dg.id + " bad time");
+    const N = dg.nodes; if (!N[dg.start]) { err(dg.id + " start missing"); continue; }
+    const text = Object.values(N).map(n => n.text).join("");
+    const used = tok(text).filter(x => ["topic", "fact", "name"].includes(x));
+    for (const v of used) if (!dg.needs.includes(v)) err(`${dg.id} needs missing ${v}`);
+    for (const v of dg.needs) if (!used.includes(v)) err(`${dg.id} needs extra ${v}`);
+    const reach = new Set(); let maxDepth = 0;
+    const state = {};
+    (function walk(id, depth, path) {
+      if (state[id] === 1) { err(dg.id + " cycle at " + id); return; }
+      if (!N[id]) { err(dg.id + " missing node " + id); return; }
+      reach.add(id);
+      if (state[id] === 2) { return; }
+      state[id] = 1;
+      const n = N[id];
+      checkText(`${dg.id}.${id}`, n.text); if (!EMO.has(n.emo)) err(`${dg.id}.${id} bad emo ${n.emo}`);
+      dcomb += tcnt(n.text);
+      if (n.chips.length) { if (n.chips.length < 2 || n.chips.length > 3) err(`${dg.id}.${id} chips ${n.chips.length}`); }
+      for (const c of n.chips) {
+        if (!c.label || c.label.length > 10) err(`${dg.id}.${id} label length: ${c.label}`);
+        if (c.next !== null && !N[c.next]) err(`${dg.id}.${id} next missing ${c.next}`);
+        if (c.next) walk(c.next, depth + 1, [...path, id]);
+      }
+      if (!n.chips.length || n.chips.every(c => !c.next)) { maxDepth = Math.max(maxDepth, depth); pathsDepth.push(depth); }
+      state[id] = 2;
+    })(dg.start, 1, []);
+    nodesN += Object.keys(N).length;
+    for (const k in N) if (!reach.has(k)) err(`${dg.id} unreachable node ${k}`);
+    if (maxDepth < 3) err(dg.id + " no 3-turn path");
+  }
+  need("dialog nodes", nodesN, 500);
+  const hist = {}; pathsDepth.forEach(x => hist[x] = (hist[x] || 0) + 1);
+  console.log("dialog end-node depth histogram:", JSON.stringify(hist), "| node-text combinations:", dcomb.toLocaleString());
+  // sample walkthroughs
+  const vars2 = { name: "ミナト", topic: "転職", fact: "資格試験の勉強", weekday: "月曜日", hour: "21" };
+  for (const pick of [DL.find(x => x.id === "d_food"), DL.find(x => x.id === "d_q_octopus")]) {
+    if (!pick) continue; console.log("\n--- dialog walkthrough:", pick.id);
+    let id = pick.start;
+    while (id) { const n = pick.nodes[id]; console.log(`  Grau[${n.emo}]: ${fill(n.text, vars2)}`); if (!n.chips.length) break; const c = n.chips[0]; console.log(`  chips: ${n.chips.map(x => x.label).join(" / ")}  -> tap「${c.label}」`); id = c.next; }
+  }
+}
+
 console.log("TOTAL COMBINATIONS (initiate):", total.toLocaleString());
 if (total < 1000) err("combinations < 1000");
 

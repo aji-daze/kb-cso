@@ -41,6 +41,7 @@ f("承知しました。戻ったら、成果を一つ報告してください�
 f("また会いましょう。記録は、残しておきます。","fond")
 ];
 const chip=require("./d-chip.js").chip;
-const data={version:1,slots,initiate,rules,farewell,touch,chip};
+const dialogs=require("./d-dialogs.js");
+const data={version:1,slots,initiate,rules,farewell,touch,chip,dialogs};
 fs.writeFileSync(require("path").join(__dirname,"..","talk.json"),JSON.stringify(data,null,1));
 console.log("written");
