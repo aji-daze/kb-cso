@@ -35,11 +35,11 @@
   }
 
   /* ---------- IndexedDB ---------- */
-  const STORES = { messages: { keyPath: 'id', autoIncrement: true }, profile: { keyPath: 'key' }, summaries: { keyPath: 'id', autoIncrement: true }, notes: { keyPath: 'id', autoIncrement: true }, settings: { keyPath: 'key' }, usage: { keyPath: 'key' } };
+  const STORES = { messages: { keyPath: 'id', autoIncrement: true }, profile: { keyPath: 'key' }, summaries: { keyPath: 'id', autoIncrement: true }, notes: { keyPath: 'id', autoIncrement: true }, settings: { keyPath: 'key' }, usage: { keyPath: 'key' }, touchlog: { keyPath: 'id', autoIncrement: true } };
   let db;
   function openDB() {
     return new Promise((res, rej) => {
-      const r = indexedDB.open('grau', 2);
+      const r = indexedDB.open('grau', 3);
       r.onupgradeneeded = () => { for (const n in STORES) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n, STORES[n]); };
       r.onsuccess = () => { db = r.result; res(); };
       r.onerror = () => rej(r.error);
@@ -326,19 +326,7 @@
     const stick = nearBottom();
     h.row.replaceWith(buildRow(m, false));
     if (stick) toBottom();
-    renderChips();
   }
-
-  /* ---------- chips ---------- */
-  function renderChips() {
-    const box = $('chips'); box.textContent = '';
-    const last = history[history.length - 1];
-    if (!busy && last && last.role === 'assistant' && last.chips && last.chips.length) {
-      last.chips.forEach(c => box.append(el('button', { type: 'button', onclick: () => onChip(c) }, c)));
-      box.scrollLeft = 0;
-    }
-  }
-  function onChip(c) { if (busy) return; if (c === 'またね') goodbye(); else send(c); }
 
   /* ---------- menu (long-press / ⋯) ---------- */
   const menu = $('menu');
@@ -382,57 +370,23 @@
     if (NATIVE && window.GrauNative.openUrl) window.GrauNative.openUrl(u); else window.open(u, '_blank', 'noopener');
   });
 
-  /* ---------- touch reactions (token-free, not in chat log) ---------- */
-  let lastTouchAt = 0, bubbleTimer = null;
-  const tb = $('touchBubble');
-  function hideTouch() { clearTimeout(bubbleTimer); tb.classList.remove('on'); }
-  tb.addEventListener('click', (e) => { e.stopPropagation(); hideTouch(); });
-  const isTri = (c) => { const n = (Math.sqrt(8 * c + 1) - 1) / 2; return n === Math.floor(n); };
-  function onTouch(o) {
-    if (!talkReady || !window.GrauTalk.touchReply) return;
-    if (scrolledUp || kbOpen) { kbOpen = false; scrolledUp = false; msgBox.blur(); applyCompact(); }
-    if ((o.kind === 'pet' || o.kind === 'pet_long') && !isTri(o.count || 1)) return;
-    const now = Date.now();
-    if (now - lastTouchAt < 2500) return;
-    const r = window.GrauTalk.touchReply(o.kind, o.part, { now: new Date() });
-    if (!r) return;
-    lastTouchAt = now;
-    tb.textContent = r.text; tb.classList.add('on');
-    clearTimeout(bubbleTimer); bubbleTimer = setTimeout(hideTouch, 4000);
-    if (r.emo && r.emo !== pendingEmo) setTimeout(() => emote(r.emo), 600);
-  }
-  window.addEventListener('message', (ev) => {
-    if (ev.source !== frame.contentWindow) return;
-    let o; try { o = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data; } catch (e) { return; }
-    if (o && o.type === 'touch') onTouch(o);
-  });
-
-  /* ---------- 3D area: shrink while typing / scrolled up ---------- */
-  let kbOpen = false, scrolledUp = false, userScrolling = 0;
-  const applyCompact = () => document.body.classList.toggle('compact', kbOpen || scrolledUp);
-  msgBox.addEventListener('focus', () => { kbOpen = true; applyCompact(); setTimeout(toBottom, 320); });
-  msgBox.addEventListener('blur', () => { kbOpen = false; applyCompact(); });
-  const markUser = () => { userScrolling = Date.now(); };
-  ['touchstart', 'touchmove', 'wheel', 'pointerdown'].forEach(ev => log.addEventListener(ev, markUser, { passive: true }));
-  log.addEventListener('scroll', () => {
-    if (Date.now() - userScrolling > 900) return;
-    const d = log.scrollHeight - log.scrollTop - log.clientHeight;
-    if (d > 160) scrolledUp = true; else if (d < 24) scrolledUp = false;
-    applyCompact();
-  });
-  $('stage').addEventListener('click', () => { kbOpen = false; scrolledUp = false; msgBox.blur(); applyCompact(); setTimeout(toBottom, 120); });
+  /* ---------- keyboard: keep the log pinned to the bottom when the viewport resizes ---------- */
+  let wasNear = true;
+  log.addEventListener('scroll', () => { wasNear = nearBottom(); });
+  window.addEventListener('resize', () => { if (wasNear && $('chat').classList.contains('on')) { toBottom(); setTimeout(toBottom, 120); } });
 
   /* ---------- input ---------- */
   function setBusy(v) {
     busy = v; $('inputBar').classList.toggle('busy', v);
     $('send').setAttribute('aria-label', v ? '停止' : '送信');
-    syncSend(); renderChips();
+    syncSend();
+    $('chatStatus').textContent = v ? '考え中' : '';
   }
   $('send').addEventListener('mousedown', (e) => e.preventDefault());
   function syncSend() { $('send').disabled = !busy && !msgBox.value.trim(); }
   function autosize() {
     msgBox.style.height = 'auto';
-    const max = parseFloat(getComputedStyle(msgBox).lineHeight) * 5 + 20;
+    const max = parseFloat(getComputedStyle(msgBox).lineHeight) * 8 + 20;
     msgBox.style.height = Math.min(msgBox.scrollHeight, max) + 'px';
   }
   msgBox.addEventListener('input', () => { autosize(); syncSend(); lastInput = Date.now(); });
@@ -450,7 +404,7 @@
   async function talkCtx(now) {
     const profile = await dbAll('profile');
     const sums = (await dbAll('summaries')).map(s => s.text);
-    const users = history.filter(m => m.role === 'user' && !m.noMem).map(m => m.text);
+    const users = history.filter(m => m.role === 'user' && !m.noMem).map(m => m.text).concat(tUser);
     return window.GrauTalk.buildCtx(profile, sums, users, now);
   }
   const BYE = /^(またね|じゃあね|じゃね|ばいばい|バイバイ)[。.～〜]?$/;
@@ -463,7 +417,7 @@
     if (busy) return;
     setBusy(true); stopped = false; lastInput = Date.now();
     const um = { role: 'user', text: userText || 'またね', ts: Date.now() };
-    um.id = await dbPut('messages', um); addMsg(um, true); renderChips(); toBottom();
+    um.id = await dbPut('messages', um); addMsg(um, true); toBottom();
     const h = startGrauRow(); emote('thinking');
     await sleep(550 + Math.random() * 300);
     const f = window.GrauTalk.farewell(await talkCtx());
@@ -471,20 +425,88 @@
     setBusy(false);
     setTimeout(() => { if (!busy) emote('thinking'); }, 3000);
   }
+  /* ---------- ふれあい (token-free, no input) ---------- */
+  const replyBox = $('reply');
+  let cur = { text: '', emo: 'idle', chips: [] }, chipMode = 'quick', touchLastTs = 0, tUser = [], panelTimer = null;
+  const TQUICK = ['話して', 'おはよう', 'ありがとう', '疲れた', 'またね'];
+  function setPanel(t) { replyBox.textContent = t || ''; replyBox.hidden = !t; }
+  async function logTouch(role, text) {
+    touchLastTs = Date.now();
+    if (role === 'user') tUser.push(text), tUser = tUser.slice(-10);
+    await dbPut('touchlog', { role, text, ts: touchLastTs });
+    const all = await dbAll('touchlog');
+    for (const r of all.slice(0, Math.max(0, all.length - 30))) await dbDel('touchlog', r.id);
+  }
+  function quickLabels() {
+    let q = window.GrauTalk.quick ? window.GrauTalk.quick(new Date()) : [];
+    if (!q.length) q = TQUICK.slice();
+    if (!q.includes('話して')) q.unshift('話して');
+    q = q.filter(x => x !== 'またね'); q.push('またね');
+    return q;
+  }
+  function renderTChips() {
+    const box = $('tchips'); box.textContent = '';
+    let labels;
+    if (cur.chips && cur.chips.length) { chipMode = 'follow'; labels = cur.chips.filter(x => x !== 'またね').concat(['またね']); }
+    else { chipMode = 'quick'; labels = quickLabels(); }
+    labels.forEach(c => box.append(el('button', { type: 'button', onclick: () => onTChip(c) }, c)));
+    box.scrollTop = 0;
+  }
+  async function showLine(line, record) {
+    cur = { text: line.text, emo: line.emo || 'idle', chips: line.chips || [] };
+    clearTimeout(panelTimer);
+    setPanel(cur.text); emote(cur.emo); renderTChips();
+    if (record !== false) await logTouch('grau', cur.text);
+  }
+  // touch reactions replace the panel text for ~4s, then it is restored
+  function flashPanel(text) {
+    setPanel(text); clearTimeout(panelTimer);
+    panelTimer = setTimeout(() => setPanel(cur.text), 4000);
+  }
+  async function onTChip(label) {
+    lastInput = Date.now();
+    const ctx = await talkCtx();
+    await logTouch('user', label);
+    const T = window.GrauTalk;
+    if (label === 'またね') { const f = T.farewell(ctx); await showLine({ text: f.text, emo: f.emo }); setTimeout(() => emote('thinking'), 3000); return; }
+    if (label === 'チャットで聞く') { msgBox.value = 'さっきの話を詳しく：' + cur.text; autosize(); syncSend(); showTab('chat'); return; }
+    if (label === '話して') { const it = T.pickInitiate(ctx); await showLine(it ? { text: it.text, emo: it.emo, chips: it.replies } : { text: '今は、話すことがありません。', emo: 'idle' }); return; }
+    let r = null;
+    const viaRule = () => { const x = T.matchRule(label, ctx); return x ? { text: x.text, emo: x.emo } : null; };
+    if (chipMode === 'quick') r = viaRule() || (T.chipReply && T.chipReply(label, ctx));
+    else r = (T.chipReply && T.chipReply(label, ctx)) || viaRule();
+    await showLine(r || { text: 'そうですか。', emo: 'idle' });
+  }
+
+  /* ---------- touch reactions (token-free) ---------- */
+  let lastTouchAt = 0;
+  const isTri = (c) => { const n = (Math.sqrt(8 * c + 1) - 1) / 2; return n === Math.floor(n); };
+  function onTouch(o) {
+    if (!talkReady || !window.GrauTalk.touchReply) return;
+    if ((o.kind === 'pet' || o.kind === 'pet_long') && !isTri(o.count || 1)) return;
+    const now = Date.now();
+    if (now - lastTouchAt < 2500) return;
+    const r = window.GrauTalk.touchReply(o.kind, o.part, { now: new Date() });
+    if (!r) return;
+    lastTouchAt = now; lastInput = now;
+    flashPanel(r.text);
+    if (r.emo && r.emo !== pendingEmo) setTimeout(() => emote(r.emo), 600);
+  }
+  window.addEventListener('message', (ev) => {
+    if (ev.source !== frame.contentWindow) return;
+    let o; try { o = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data; } catch (e) { return; }
+    if (o && o.type === 'touch') onTouch(o);
+  });
+
   async function postInitiate(item) {
-    const m = { role: 'assistant', text: item.text, raw: item.text, emo: item.emo || 'idle', src: 'rule', chips: item.replies.concat(['またね']), tid: item.id, ts: Date.now() };
-    addDay(m.ts);
-    m.id = await dbPut('messages', m);
-    history.push(m);
-    log.append(buildRow(m, true));
-    toBottom(); emote(m.emo); renderChips();
+    showTab('touch');
+    await showLine({ text: item.text, emo: item.emo || 'idle', chips: item.replies || [] });
   }
   const HOUR3 = 3 * 3600 * 1000, MIN10 = 10 * 60 * 1000;
   async function maybeInitiate(reason) {
     if (busy || summing || !talkReady) return false;
-    const last = history[history.length - 1];
-    if (last && last.role === 'assistant' && last.chips && last.chips.length) return false;   // 未返答の話しかけを重ねない
-    if (reason === 'resume' && last && Date.now() - last.ts < HOUR3) return false;
+    const lastChat = history.length ? history[history.length - 1].ts : 0;
+    if (reason === 'resume' && Date.now() - Math.max(lastChat, touchLastTs) < HOUR3) return false;
     const item = window.GrauTalk.pickInitiate(await talkCtx());
     if (!item) return false;
     await postInitiate(item);
@@ -496,7 +518,7 @@
     idleTimer2 = setTimeout(async () => {
       if (idleDone) return;
       const rest = MIN10 - (Date.now() - lastInput);
-      if (document.hidden || busy || rest > 0) return armIdle(Math.max(rest, 60000));
+      if (document.hidden || busy || rest > 0 || !$('touch').classList.contains('on') || (cur.chips && cur.chips.length)) return armIdle(Math.max(rest, 60000));
       idleDone = true; await maybeInitiate('idle');
     }, ms);
   }
@@ -531,8 +553,7 @@
     const key = (o.id || '') + '|' + o.text;
     if (key === handledOpen) return;
     handledOpen = key;
-    const last = history[history.length - 1];
-    if (last && last.role === 'assistant' && last.text === o.text) return;
+    if (cur.text === o.text) { showTab('touch'); return; }
     if (window.GrauTalk) window.GrauTalk.markUsed(o.id);
     await postInitiate({ id: o.id, text: o.text, emo: o.emo || 'idle', replies: Array.isArray(o.replies) ? o.replies : [] });
   }
@@ -560,7 +581,7 @@
     clearTimeout(idleTimer); lastInput = Date.now();
     const um = { role: 'user', text, ts: Date.now() };
     um.id = await dbPut('messages', um);
-    addMsg(um, true); renderChips(); toBottom();
+    addMsg(um, true); toBottom();
     const h = startGrauRow(); emote('thinking');
 
     // 1) 定型（トークンを使わない）
@@ -592,31 +613,14 @@
     setBusy(false);
     scheduleIdle();
   }
-  window.grauBack = () => { if (!menu.hidden) { closeMenu(); return true; } if (document.body.classList.contains('logview')) { setLogView(false); return true; } if (!$('chat').classList.contains('on')) { showTab('chat'); return true; } return false; };
+  window.grauBack = () => { if (!menu.hidden) { closeMenu(); return true; } if (!$('touch').classList.contains('on')) { showTab('touch'); return true; } return false; };
 
   /* ---------- tabs ---------- */
-  // chat screen shows only the latest Grau reply over the 3D stage; the full log opens on demand
-  const replyBox = $('reply');
-  function syncReply() {
-    const rows = log.querySelectorAll('.m.grau'); const r = rows[rows.length - 1]; const b = r && r.querySelector('.b');
-    if (!b) { replyBox.hidden = true; return; }
-    const stream = b.classList.contains('stream');
-    replyBox.innerHTML = b.innerHTML; replyBox.classList.toggle('stream', stream); replyBox.hidden = false;
-    if (stream) replyBox.scrollTop = replyBox.scrollHeight;
-  }
-  new MutationObserver(syncReply).observe(log, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
-  syncReply();
-  const logBtn = $('logBtn');
-  function setLogView(on) {
-    document.body.classList.toggle('logview', on); logBtn.classList.toggle('on', on); logBtn.textContent = on ? '閉じる' : 'ログ';
-    if (on) { showTab('chat'); setTimeout(toBottom, 0); }
-  }
-  logBtn.onclick = () => setLogView(!document.body.classList.contains('logview'));
   function showTab(n) {
-    if (n !== 'chat' && document.body.classList.contains('logview')) setLogView(false);
     document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === n));
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === n));
     if (n === 'memory') renderMemory(); if (n === 'settings') renderSettings();
+    if (n === 'chat') { setTimeout(toBottom, 0); wasNear = true; }
   }
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
 
@@ -714,7 +718,7 @@
   $('dlModel').onclick = () => { const u = $('dlUrl').value.trim(); if (!u) return; NATIVE ? window.GrauNative.downloadModel(u) : toast('アプリ版でのみ使えます'); };
   $('dlCancel').onclick = () => NATIVE && window.GrauNative.cancelDownload();
   $('delModel').onclick = () => NATIVE && window.GrauNative.deleteModel();
-  $('clearChat').onclick = async () => { await dbClear('messages'); await setSetting('lastSummarized', 0); history = []; lastDay = ''; log.textContent = ''; renderChips(); toast('会話履歴を消しました'); };
+  $('clearChat').onclick = async () => { await dbClear('messages'); await setSetting('lastSummarized', 0); history = []; lastDay = ''; log.textContent = ''; toast('会話履歴を消しました'); };
 
   /* ---------- export / import ---------- */
   async function exportAll() {
@@ -779,6 +783,12 @@
     const stored = await dbAll('messages');
     stored.slice(-80).forEach(m => addMsg(m, false));
     toBottom();
+    const tl = await dbAll('touchlog');
+    tUser = tl.filter(r => r.role === 'user').slice(-10).map(r => r.text);
+    if (tl.length) touchLastTs = tl[tl.length - 1].ts;
+    const lg = [...tl].reverse().find(r => r.role === 'grau');
+    cur = { text: lg ? lg.text : 'ご用件をどうぞ。', emo: 'idle', chips: [] };
+    setPanel(cur.text); renderTChips();
     if (!providers().length && !(await getSetting('seeded', false))) {
       saveProviders(PRESETS.map(p => ({ id: mkId(), name: p.name, base: p.base, model: p.model, key: '', cap: 200 })));
       await setSetting('seeded', true);
@@ -786,7 +796,7 @@
     const lastA = [...history].reverse().find(m => m.role === 'assistant');
     pendingEmo = lastA && lastA.emo ? 'peek' : 'idle';
     emote(pendingEmo);
-    syncSend(); renderChips(); applyCompact();
+    syncSend();
     window.__grauReady = true;
     // 初回だけ通知の許可を尋ねる（アプリ版）
     if (NATIVE && window.GrauNative.setNotify && !(await getSetting('notifAsked', false))) {
@@ -798,6 +808,6 @@
     await maybeInitiate('resume');
     pushQueue();
     armIdle(MIN10);
-    window.grauDebug = { initiate: async () => { const it = window.GrauTalk.pickInitiate(await talkCtx()); if (it) await postInitiate(it); return !!it; }, history: () => history, talkReady: () => talkReady, queue: pushQueue };
+    window.grauDebug = { initiate: async () => { const it = window.GrauTalk.pickInitiate(await talkCtx()); if (it) await postInitiate(it); return !!it; }, history: () => history, cur: () => cur, talkReady: () => talkReady, queue: pushQueue };
   })();
 })();

@@ -9,19 +9,23 @@
 <body>
 <header id="top">
   <div class="title">Grau</div>
-  <button id="logBtn" type="button">ログ</button>
   <nav id="tabs">
-    <button data-tab="chat" class="on">チャット</button>
+    <button data-tab="touch" class="on">ふれあい</button>
+    <button data-tab="chat">チャット</button>
     <button data-tab="memory">記憶</button>
     <button data-tab="settings">設定</button>
   </nav>
 </header>
 
 <main>
-  <section id="chat" class="tab on">
-    <div id="stage"><iframe id="char" src="grau3d.html" title="Grau"></iframe><div id="reply" hidden aria-live="polite"></div><div id="touchBubble" role="status"></div></div>
+  <section id="touch" class="tab on">
+    <div id="stage"><iframe id="char" src="grau3d.html" title="Grau"></iframe><div id="reply" hidden aria-live="polite"></div></div>
+    <div id="tchips"></div>
+  </section>
+
+  <section id="chat" class="tab">
+    <div id="chatHead"><div class="av"></div><div class="nm">グラウ</div><div id="chatStatus" class="st"></div></div>
     <div id="log" role="log" aria-live="polite"></div>
-    <div id="chips"></div>
     <form id="inputBar" autocomplete="off">
       <textarea id="msg" rows="1" placeholder="メッセージ" enterkeyhint="enter" aria-label="メッセージ"></textarea>
       <button id="send" type="submit" disabled aria-label="送信">

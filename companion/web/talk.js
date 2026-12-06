@@ -137,6 +137,31 @@
     return { text: fill(e.text, ctx), emo: e.emo || 'idle' };
   }
 
+  /* ---- chips (ふれあい) ---- */
+  const chipSec = () => (data && data.chip) || null;
+  function quick(now) {
+    const c = chipSec(); if (!c || !c.quick) return [];
+    const seen = new Set();
+    return c.quick.filter(q => q && q.label && timeOk(q.time, now || new Date())).map(q => q.label).filter(l => !seen.has(l) && seen.add(l));
+  }
+  function chipClassify(label) {
+    const c = chipSec(); if (!c || !c.categories) return null;
+    for (const cat of c.categories) for (const p of cat.patterns || []) { try { if (new RegExp(p).test(label)) return cat.id; } catch (e) {} }
+    return null;
+  }
+  function chipReply(label, ctx) {
+    const c = chipSec(); const id = chipClassify(label);
+    if (!c || !id || !c.replies || !(c.replies[id] || []).length) return null;
+    ctx = ctx || { now: new Date() };
+    let pool = c.replies[id].filter(e => e && e.text && (e.needs || []).every(n => known(ctx, n)));
+    if (!pool.length) return null;
+    const used = lsGet('grau.talk.chipUsed', []);
+    const fresh = pool.filter(e => !used.includes(e.text));
+    const e = pick(fresh.length ? fresh : pool);
+    used.push(e.text); lsSet('grau.talk.chipUsed', used.slice(-10));
+    return { id, text: fill(e.text, ctx), emo: e.emo || 'idle', chips: (e.chips || []).map(x => fill(x, ctx)).filter(Boolean) };
+  }
+
   /* ---- farewell ---- */
   function farewell(ctx) {
     const list = (data && data.farewell) || [];
@@ -148,5 +173,5 @@
     return { text: fill(list[i].text, ctx || { now: new Date() }), emo: list[i].emo || 'idle' };
   }
 
-  window.GrauTalk = { load, buildCtx, extractTopic, pickInitiate, markUsed, matchRule, touchReply, farewell, slotOf, isLoaded: () => !!data };
+  window.GrauTalk = { load, buildCtx, extractTopic, pickInitiate, markUsed, matchRule, touchReply, quick, chipClassify, chipReply, farewell, slotOf, isLoaded: () => !!data };
 })();
