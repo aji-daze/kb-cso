@@ -94,3 +94,11 @@ input[type=range]{padding:0;width:100%}
 #chatHead .av{width:32px;height:32px;border-radius:50%;background:var(--surf) url(avatar.png) center/cover;border:1px solid var(--line)}
 #chatHead .nm{font-weight:600}
 #chatHead .st{font-size:12px;color:var(--accent);margin-left:2px}
+.seg{display:flex;margin-left:auto;background:var(--bg);border:1px solid var(--line);border-radius:15px;padding:2px;flex:none}
+.seg button{border:0;background:none;padding:2px 8px;font-size:12px;min-height:26px;border-radius:12px;color:var(--gray)}
+.seg button.on{background:var(--user);color:var(--text)}
+.seg.wide{margin:6px 0;display:inline-flex}.seg.wide button{font-size:14px;padding:4px 14px}
+#chatHead .st{margin-left:0}
+.fbBox{margin-top:.7em;padding:8px 11px;background:#1f2636;border-left:3px solid var(--muted);border-radius:10px;font-size:14px;color:var(--gray)}
+.fbBox .fbLabel{font-size:11px;letter-spacing:.1em;color:var(--accent);margin-bottom:2px}
+.fbBox .x{color:#e49a9a}.fbBox .ok{color:#8fcf9f}

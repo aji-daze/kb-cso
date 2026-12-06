@@ -24,7 +24,7 @@
   </section>
 
   <section id="chat" class="tab">
-    <div id="chatHead"><div class="av"></div><div class="nm">グラウ</div><div id="chatStatus" class="st"></div></div>
+    <div id="chatHead"><div class="av"></div><div class="nm">グラウ</div><div id="chatStatus" class="st"></div><div class="seg" id="langSeg" role="group" aria-label="言語"><button type="button" data-lang="ja" class="on">日本語</button><button type="button" data-lang="en">English</button><button type="button" data-lang="learn">英語学習</button></div></div>
     <div id="log" role="log" aria-live="polite"></div>
     <form id="inputBar" autocomplete="off">
       <textarea id="msg" rows="1" placeholder="メッセージ" enterkeyhint="enter" aria-label="メッセージ"></textarea>
@@ -60,6 +60,12 @@
       <label class="small">プロンプト形式
         <select id="tmpl"><option value="gemma">Gemma</option><option value="chatml">ChatML（Qwen等）</option></select>
       </label>
+    </div>
+
+    <h2>言語</h2>
+    <div class="card">
+      <div class="seg wide" role="group" aria-label="言語"><button type="button" data-lang="ja" class="on">日本語</button><button type="button" data-lang="en">English</button><button type="button" data-lang="learn">英語学習</button></div>
+      <div class="small">英語学習では、返信のあとに添削がつきます。日本語以外のときは定型会話を使いません。</div>
     </div>
 
     <h2>会話</h2>

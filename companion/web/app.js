@@ -18,6 +18,7 @@
   ];
 
   let persona = FALLBACK_PERSONA;
+  let lang = 'ja';
   let busy = false, summing = false, curAbort = null, curLocalId = null;
   let idleTimer = null;
 
@@ -120,9 +121,14 @@
       .replace(/\{profile\}/g, profile).replace(/\{memories\}/g, mems).replace(/\{notes\}/g, notes).replace(/\{now\}/g, now);
     if (direct < 0.35) sys += '\n指摘はより婉曲に。'; else if (direct > 0.65) sys += '\n指摘は率直に。';
     const n = Math.max(6, Math.round(2 + verb * 12));
-    sys += '\n\n# 返答の長さ（重要）\n会話例は口調の見本であり、長さの見本ではない。短く切り上げない。\n- 挨拶や短い一言にも2〜4文で返し、関連する話題を一つ広げるか、質問を一つ返す。\n- 質問・相談・意見を求められたら、結論→理由→具体策の順に' + n + '文以上で詳しく書く。必要なら箇条書きを使う。';
+    if (lang === 'ja') {
+  sys += '\n\n# 返答の長さ（重要）\n会話例は口調の見本であり、長さの見本ではない。短く切り上げない。\n- 挨拶や短い一言にも2〜4文で返し、関連する話題を一つ広げるか、質問を一つ返す。\n- 質問・相談・意見を求められたら、結論→理由→具体策の順に' + n + '文以上で詳しく書く。必要なら箇条書きを使う。';
+    } else {
+      sys += '\n\n# Reply length (important)\nThe examples show tone, not length. Do not cut replies short.\n- Even short greetings get 2-4 sentences: add one related remark or ask one question.\n- For questions, requests for advice or opinions, write at least ' + n + ' sentences: conclusion, reasons, concrete steps. Use bullet points when helpful.';
+    }
+    sys += (persona.lang && persona.lang[lang]) || '';
     const msgs = [{ role: 'system', content: sys }];
-    (persona.fewshot || []).slice(0, 10).forEach(f => { msgs.push({ role: 'user', content: f.user }, { role: 'assistant', content: f.assistant }); });
+    ((lang !== 'ja' && persona.fewshot_en) || persona.fewshot || []).slice(0, 10).forEach(f => { msgs.push({ role: 'user', content: f.user }, { role: 'assistant', content: f.assistant }); });
     const hist = (await dbAll('messages')).slice(-16);
     hist.forEach(m => msgs.push({ role: m.role, content: m.raw || m.text }));
     return msgs;
@@ -176,7 +182,9 @@
   }
 
   function genMock(onDelta) {
-    const text = '結論から言います。これはデスクトップ確認用のモック応答です。\n\n- **要点**: 実機ではローカルモデルか外部APIが応答します\n- 設定は `設定` タブから\n\n```\nconst a = 1;\n```\n詳細は https://example.com/docs を見てください。<emo>proud</emo>';
+    let text = '結論から言います。これはデスクトップ確認用のモック応答です。\n\n- **要点**: 実機ではローカルモデルか外部APIが応答します\n- 設定は `設定` タブから\n\n```\nconst a = 1;\n```\n詳細は https://example.com/docs を見てください。<emo>proud</emo>';
+    if (lang === 'en') text = 'Conclusion first. This is a mock reply for desktop checks.\n\n- **Point**: the real app answers with a local model or an API\n- Settings live in the `Settings` tab\n\nTell me if you want more detail.<emo>idle</emo>';
+    if (lang === 'learn') text = 'Good question. I usually go to bed around midnight, so I feel sleepy in the morning.\n\n---\n**Feedback**\n- ✗ I go to bed at midnight yesterday → ✓ I went to bed at midnight yesterday（過去の話なので過去形）\n- 自然な言い方: I went to bed around midnight last night.\n- 表現: **sleepy** = 眠い\n<emo>proud</emo>';
     return new Promise((res) => {
       let i = 0, acc = '';
       const t = setInterval(() => { acc = text.slice(0, i += 3); onDelta(acc); if (i >= text.length) { clearInterval(t); onDelta(text); res(text); } }, 30);
@@ -286,17 +294,24 @@
   function srcLabel(m) { return m.src === 'rule' ? '定型' : m.src === 'device' ? '端末' : m.src === 'api' ? 'API(' + (m.prov || '') + ')' : ''; }
   function addDay(ts) { const k = dayKey(ts); if (k !== lastDay) { lastDay = k; log.append(el('div', { class: 'day' }, dayLabel(ts))); } }
 
+  function renderBody(t) {
+    const m = t.match(/\n\s*-{3,}\s*\n\s*\*\*Feedback\*\*:?/i);
+    if (!m) return md(t.replace(/\n\s*-{1,3}\s*$/, ''));
+    const rest = t.slice(m.index + m[0].length);
+    const fb = md(rest.trim()).replace(/✗/g, '<span class="x">✗</span>').replace(/✓/g, '<span class="ok">✓</span>');
+    return md(t.slice(0, m.index)) + '<div class="fbBox"><div class="fbLabel">添削</div>' + fb + '</div>';
+  }
   function metaOf(m) {
     const meta = el('div', { class: 'meta' }, hhmm(m.ts));
     if (m.role === 'assistant') {
-      const s = srcLabel(m); if (s) meta.append('・' + s);
+      const s = srcLabel(m); if (s) meta.append('・' + s + (m.lang === 'en' ? '・英語' : m.lang === 'learn' ? '・学習' : ''));
       meta.append(el('button', { class: 'more', 'aria-label': 'メニュー', onclick: (e) => { e.stopPropagation(); openMenu(m, e.currentTarget); } }, '⋯'));
     }
     return meta;
   }
   function buildRow(m, animate) {
     const b = el('div', { class: 'b' });
-    if (m.role === 'assistant') b.innerHTML = md(m.text); else b.textContent = m.text;
+    if (m.role === 'assistant') b.innerHTML = renderBody(m.text); else b.textContent = m.text;
     const col = el('div', { class: 'col' }, b, metaOf(m));
     const row = el('div', { class: 'm ' + (m.role === 'user' ? 'user' : 'grau') + (animate ? ' in' : '') });
     if (m.role === 'assistant') row.append(el('div', { class: 'av' }));
@@ -316,7 +331,7 @@
     log.append(row); toBottom();
     return {
       row, b, got: false,
-      update(t) { if (!t) return; const stick = nearBottom(); this.got = true; b.classList.add('stream'); b.innerHTML = md(t); if (stick) toBottom(); },
+      update(t) { if (!t) return; const stick = nearBottom(); this.got = true; b.classList.add('stream'); b.innerHTML = renderBody(t); if (stick) toBottom(); },
       drop() { row.remove(); }
     };
   }
@@ -398,6 +413,14 @@
     msgBox.value = ''; autosize(); syncSend(); lastInput = Date.now();
     send(t);
   });
+
+  /* ---------- language mode ---------- */
+  function paintLang() {
+    document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+    msgBox.placeholder = lang === 'ja' ? 'メッセージ' : lang === 'en' ? 'Message' : 'Write in English';
+  }
+  async function setLang(v) { lang = v; await setSetting('lang', v); paintLang(); }
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
 
   /* ---------- talk (token-free) ---------- */
   let talkReady = false;
@@ -608,7 +631,7 @@
   /* ---------- chat ---------- */
   async function send(text) {
     if (busy) return;
-    if (talkReady && BYE.test(text.trim())) return goodbye(text.trim());
+    if (talkReady && lang === 'ja' && BYE.test(text.trim())) return goodbye(text.trim());
     setBusy(true); stopped = false;
     clearTimeout(idleTimer); lastInput = Date.now();
     const um = { role: 'user', text, ts: Date.now() };
@@ -617,7 +640,7 @@
     const h = startGrauRow(); emote('thinking');
 
     // 1) 定型（トークンを使わない）
-    if (talkReady && text.length <= 30 && await getSetting('talkRules', true)) {
+    if (talkReady && lang === 'ja' && text.length <= 30 && await getSetting('talkRules', true)) {
       const ctx = await talkCtx();
       const r = window.GrauTalk.matchRule(text, ctx);
       if (r) {
@@ -639,7 +662,7 @@
     let shown, emo = 'idle', meta = {};
     if (res == null && !err) { shown = NO_BACKEND; emo = 'sigh'; }
     else if (err && !raw) { shown = stopped ? '（中断しました）' : '応答に失敗しました（' + err.message + '）。設定を確認してください。'; emo = 'gloom'; }
-    else { shown = cleanText(raw) || '…'; emo = parseEmo(raw); meta = { src: res.src, prov: res.prov }; }
+    else { shown = cleanText(raw) || '…'; emo = parseEmo(raw); meta = { src: res.src, prov: res.prov, lang }; }
     await finishGrau(h, Object.assign({ text: shown, raw: raw || shown, emo }, meta));
     emote(emo);
     setBusy(false);
@@ -813,6 +836,7 @@
     await openDB();
     persona = await loadPersona();
     talkReady = !!(await window.GrauTalk.load());
+    lang = await getSetting('lang', 'ja'); paintLang();
     const stored = await dbAll('messages');
     stored.slice(-80).forEach(m => addMsg(m, false));
     toBottom();
