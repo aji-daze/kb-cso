@@ -339,6 +339,9 @@ const STATES = {
   hide:      { face: 'doubt', prop: ['blanket'], motion: 'hide' },
   sigh:      { face: 'doubt', prop: ['puff'], motion: 'sigh' },
   shy:       { face: 'shy', sym: 'heart', motion: 'sway' },
+  // tsundere reactions to petting: blushes and looks away instead of accepting it
+  tsun:      { face: 'shy', motion: 'tsun' },
+  tsun2:     { face: 'shy', sym: 'heart', motion: 'tsun2' },
   relax:     { face: 'normal', sym: 'note', prop: ['mug'], hold: 'mug', motion: 'sip' },
   tea:       { face: 'normal', sym: 'note', prop: ['mug'], hold: 'mug', motion: 'sip' },
   work:      { face: 'normal', prop: ['glasses', 'laptop'], hold: 'type', motion: 'type' },
@@ -407,6 +410,8 @@ function tick() {
     case 'sleep': sy *= 0.84 + Math.sin(t * 1.1) * 0.03; sxz *= 1.1; y = 0.08; pitch = 0.12; break;
     case 'hide': sy *= 0.9; sxz *= 1.04; y = -0.04; roll = Math.sin(t * 0.9) * 0.03; break;
     case 'type': pitch = 0.14; y = Math.abs(Math.sin(t * 9)) * 0.008; break;
+    case 'tsun': yaw = 0.45 + Math.sin(t * 3) * 0.04; roll = -0.04; sy *= 0.97; sxz *= 1.02; break;
+    case 'tsun2': yaw = 0.85 + Math.sin(t * 2) * 0.05; roll = -0.06; y = Math.abs(Math.sin(t * 4)) * 0.03; break;
     case 'sip': roll = Math.sin(t * 1.2) * 0.02; break;
     case 'hop': y = Math.max(0, Math.sin(Math.min(k, 0.5) * Math.PI * 2)) * 0.35; break;
     case 'bounce': y = Math.abs(Math.sin(t * 5)) * 0.12; armSwing = 0.4 + Math.sin(t * 10) * 0.2; break;
@@ -477,14 +482,15 @@ function hitPart(x, y) {
   return part;
 }
 let squish = 0, gesture = null, pokes = [], petTotal = 0, petStart = 0, petFace = false;
-function emit(kind, part, count) { post({ type: 'touch', kind, part, count }); }
+let lastPet = 0;
+function emit(kind, part, count) { if (kind === 'pet' || kind === 'pet_long' || kind === 'hold') lastPet = performance.now(); post({ type: 'touch', kind, part, count }); }
 addEventListener('pointerdown', e => {
   lastInput = performance.now();
   const part = hitPart(e.clientX, e.clientY);
   if (!part) return;
   gesture = { part, x: e.clientX, y: e.clientY, t: performance.now(), dist: 0, petting: false, held: false };
   gesture.holdTimer = setTimeout(() => {
-    if (gesture && !gesture.petting && gesture.dist < 14) { gesture.held = true; setEmotion('shy'); emit('hold', gesture.part, 1); }
+    if (gesture && !gesture.petting && gesture.dist < 14) { gesture.held = true; setEmotion('tsun'); emit('hold', gesture.part, 1); }
   }, 650);
 });
 addEventListener('pointermove', e => {
@@ -496,12 +502,12 @@ addEventListener('pointermove', e => {
     if (!gesture.petting) {
       gesture.petting = true; clearTimeout(gesture.holdTimer);
       if (performance.now() - petStart > 4000) { petTotal = 0; petStart = performance.now(); }
-      if (!petFace) { petFace = true; setEmotion('fond'); }
+      if (!petFace) { petFace = true; setEmotion('tsun'); }
     }
     petTotal += d;
     // one 'pet' event per ~350px of stroking; after ~4 strokes it counts as long petting
     const n = Math.floor(petTotal / 350);
-    if (n > (gesture.petCount || 0)) { gesture.petCount = n; emit(n >= 4 ? 'pet_long' : 'pet', gesture.part, n); if (n >= 4) setEmotion('sulk'); }
+    if (n > (gesture.petCount || 0)) { gesture.petCount = n; emit(n >= 4 ? 'pet_long' : 'pet', gesture.part, n); if (n >= 4 && stateName !== 'tsun2') setEmotion('tsun2'); }
   }
 });
 function endGesture() {
@@ -526,6 +532,8 @@ function post(msg) {
 }
 function onMessage(e) {
   try { const m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+    // right after petting keep the tsundere face instead of a template's soft emotion
+    if (m.type === 'emotion' && performance.now() - lastPet < 3000 && ['fond', 'sulk', 'shy', 'relax', 'happy'].includes(m.value)) return;
     if (m.type === 'emotion') { setEmotion(m.value); lastInput = performance.now(); }
   } catch {}
 }
