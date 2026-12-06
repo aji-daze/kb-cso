@@ -186,11 +186,27 @@ if (touchTotal < 5000) err("touch combinations < 5000");
     if (maxDepth < 3) err(dg.id + " no 3-turn path");
   }
   need("dialog nodes", nodesN, 500);
+  // trigger / after
+  const quickLabels = (d.chip.quick || []).map(q => q.label).filter(l => l !== "話して");
+  const catIds = new Set(d.chip.categories.map(c => c.id));
+  const trigCount = {}, afterCount = {};
+  for (const dg of DL) {
+    for (const t of dg.trigger || []) {
+      if (!quickLabels.includes(t)) err(dg.id + " trigger label not in quick: " + t);
+      trigCount[t] = (trigCount[t] || 0) + 1;
+      const q = d.chip.quick.find(x => x.label === t);
+      if (q && q.time.length && dg.time.length && dg.time.some(x => !q.time.includes(x))) err(dg.id + " time outside quick window of " + t);
+      if (q && q.time.length && !dg.time.length) err(dg.id + " has no time but quick " + t + " is time-limited");
+    }
+    for (const a of dg.after || []) { if (!catIds.has(a)) err(dg.id + " after unknown category " + a); afterCount[a] = (afterCount[a] || 0) + 1; }
+  }
+  for (const l of quickLabels) need("trigger dialogs " + l, trigCount[l] || 0, 4);
+  for (const c of ["yes","no","later","curious","done","notdone","tired","good","bad","neutral","react","answer"]) need("after dialogs " + c, afterCount[c] || 0, 3);
   const hist = {}; pathsDepth.forEach(x => hist[x] = (hist[x] || 0) + 1);
   console.log("dialog end-node depth histogram:", JSON.stringify(hist), "| node-text combinations:", dcomb.toLocaleString());
   // sample walkthroughs
   const vars2 = { name: "ミナト", topic: "転職", fact: "資格試験の勉強", weekday: "月曜日", hour: "21" };
-  for (const pick of [DL.find(x => x.id === "d_food"), DL.find(x => x.id === "d_q_octopus")]) {
+  for (const pick of [DL.find(x => x.id === "t_tsukare_tease"), DL.find(x => x.id === "af_done1"), DL.find(x => x.id === "t_tada_tease")]) {
     if (!pick) continue; console.log("\n--- dialog walkthrough:", pick.id);
     let id = pick.start;
     while (id) { const n = pick.nodes[id]; console.log(`  Grau[${n.emo}]: ${fill(n.text, vars2)}`); if (!n.chips.length) break; const c = n.chips[0]; console.log(`  chips: ${n.chips.map(x => x.label).join(" / ")}  -> tap「${c.label}」`); id = c.next; }

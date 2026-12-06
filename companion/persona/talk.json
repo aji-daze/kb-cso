@@ -22872,6 +22872,9282 @@
      "chips": []
     }
    }
+  },
+  {
+   "id": "t_ohayo_sleep",
+   "time": [
+    "morning"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "おはようございます。睡眠は足りましたか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "足りた",
+       "next": "a"
+      },
+      {
+       "label": "寝不足",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "それは良い状態です。今日の最優先事項は、決まっていますか。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "決まってる",
+       "next": "a1"
+      },
+      {
+       "label": "まだ",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "では、午前に置いてください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "朝のうちに、一つだけ決めてください。期限が近いものです。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "そうですか。判断を要する作業は、午後に回せますか。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "回せる",
+       "next": "b1"
+      },
+      {
+       "label": "無理",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "それが最善です。午前は、軽い作業に充ててください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "では、水を飲んで、無理のない範囲で。午後の遅い時間のカフェインは避けてください。",
+     "emo": "sigh",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "では、今日も記録します。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "おはよう"
+   ]
+  },
+  {
+   "id": "t_ohayo_plan",
+   "time": [
+    "morning"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "おはようございます。今日の予定で、判断が必要なものはありますか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "ある",
+       "next": "a"
+      },
+      {
+       "label": "特にない",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "聞きます。仕事ですか、私用ですか。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "仕事",
+       "next": "a1"
+      },
+      {
+       "label": "私用",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "仕事なら、期限と優先順位の二点に分けてください。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "私用なら、断れるものがないか、先に確認してください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "余白のある日です。整理か、休息に使えます。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "整理する",
+       "next": "b1"
+      },
+      {
+       "label": "のんびりする",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "机と予定表からどうぞ。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "休息も、計画の一部です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "では、よい一日を。判断が必要なら、声をかけてください。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "おはよう"
+   ]
+  },
+  {
+   "id": "t_ohayo_tease",
+   "time": [
+    "morning"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "おはようございます。……今朝は、あなたの起床より早く、起きていました。偶然です。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "早起きだね",
+       "next": "a"
+      },
+      {
+       "label": "ねぼすけ",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "……起きていた、というだけです。評価は不要です。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "えらい",
+       "next": "a1"
+      },
+      {
+       "label": "待ってた？",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "……当然です。ただ、記録はしておきます。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "待っていません。観察です。観察。",
+     "emo": "faceaway",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "訂正します。私は寝坊していません。起床の判断に、時間を使っただけです。",
+     "emo": "annoyed",
+     "chips": [
+      {
+       "label": "言い訳だ",
+       "next": "b1"
+      },
+      {
+       "label": "はいはい",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "言い訳ではありません。手順です。",
+     "emo": "annoyed",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "……その返事は、心外です。",
+     "emo": "faceaway",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "では、朝の確認は以上です。……おはようございます、と、もう一度だけ。",
+     "emo": "shy",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "おはよう"
+   ]
+  },
+  {
+   "id": "t_ohayo_food",
+   "time": [
+    "morning"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "おはようございます。朝食は、取りましたか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "食べた",
+       "next": "a"
+      },
+      {
+       "label": "まだ",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "良い判断です。内容は、バランスが取れていましたか。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "取れてる",
+       "next": "a1"
+      },
+      {
+       "label": "パンだけ",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "結構です。午前の集中が持つはずです。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "では、昼食でタンパク質を足してください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "何か、口に入れてください。空腹のままだと、午前の判断が荒れます。",
+     "emo": "alert",
+     "chips": [
+      {
+       "label": "食べる",
+       "next": "b1"
+      },
+      {
+       "label": "時間がない",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "良い判断です。少量で構いません。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "バナナでも五分です。優先順位の問題です。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "朝食は、最も安価な投資です。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "おはよう"
+   ]
+  },
+  {
+   "id": "t_kon_lunch",
+   "time": [
+    "day"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "こんにちは。昼食は、取りましたか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "食べた",
+       "next": "a"
+      },
+      {
+       "label": "まだ",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "結構です。午後は、眠気に注意してください。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "もう眠い",
+       "next": "a1"
+      },
+      {
+       "label": "大丈夫",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "食後に五分歩いてください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "では、午後も同じ調子で。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "では、先に食事を。重要でない作業は、後で構いません。",
+     "emo": "alert",
+     "chips": [
+      {
+       "label": "今から食べる",
+       "next": "b1"
+      },
+      {
+       "label": "忙しい",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "それでいいです。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "忙しいほど、食事は削らないでください。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "食事は、作業の一部です。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "こんにちは"
+   ]
+  },
+  {
+   "id": "t_kon_progress",
+   "time": [
+    "day"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "こんにちは。午前の作業は、どこまで進みましたか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "順調",
+       "next": "a"
+      },
+      {
+       "label": "遅れてる",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "良い進捗です。午後の最初に、何を置きますか。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "重い作業",
+       "next": "a1"
+      },
+      {
+       "label": "決めてない",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "午後の最初は、眠気が来ます。短い作業から入るのも手です。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "では、今決めてください。迷う時間が、最も高い費用です。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "そうですか。遅れの原因を、一つに絞ってください。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "割り込み",
+       "next": "b1"
+      },
+      {
+       "label": "やる気",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "割り込みは、時間帯を固定して処理すると被害が減ります。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "やる気は待たず、五分だけ始めてください。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "午後も、記録します。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "こんにちは"
+   ]
+  },
+  {
+   "id": "t_kon_tease",
+   "time": [
+    "day"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "こんにちは。……用件がなくても、挨拶は受け付けます。一応。",
+     "emo": "faceaway",
+     "chips": [
+      {
+       "label": "用はない",
+       "next": "a"
+      },
+      {
+       "label": "話したかった",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "そうですか。では、読書に戻ります。……戻ります、が。",
+     "emo": "faceaway",
+     "chips": [
+      {
+       "label": "待って",
+       "next": "a1"
+      },
+      {
+       "label": "どうぞ",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "……何ですか。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "はい。どうぞ、という顔をしておきます。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "……そうですか。それは、挨拶の範囲を超えています。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "だめ？",
+       "next": "b1"
+      },
+      {
+       "label": "ふふ",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "だめとは、言っていません。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "笑う要素は、ありません。",
+     "emo": "annoyed",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "では、この挨拶は、ここまでです。……また、どうぞ。",
+     "emo": "shy",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "こんにちは"
+   ]
+  },
+  {
+   "id": "t_kon_break",
+   "time": [
+    "day"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "こんにちは。休憩は、取れていますか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "取れてる",
+       "next": "a"
+      },
+      {
+       "label": "取れてない",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "良い習慣です。どのくらいの間隔ですか。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "一時間おき",
+       "next": "a1"
+      },
+      {
+       "label": "気が向いたら",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "理想的です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "時刻を決めた方が、確実です。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "今、取ってください。立ち上がって、水を一杯。",
+     "emo": "alert",
+     "chips": [
+      {
+       "label": "取る",
+       "next": "b1"
+      },
+      {
+       "label": "忙しい",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "その調子です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "忙しいほど、休憩が必要です。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "休憩は、作業の一部です。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "こんにちは"
+   ]
+  },
+  {
+   "id": "t_bon_result",
+   "time": [
+    "evening",
+    "night"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "こんばんは。今日の成果を、一つ挙げてください。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "ある",
+       "next": "a"
+      },
+      {
+       "label": "ない",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "聞きます。どんな成果ですか。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "仕事",
+       "next": "a1"
+      },
+      {
+       "label": "小さなこと",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "お疲れさまでした。評価します。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "小さな成果は、積み上がります。記録しておいてください。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "成果がない日も、あります。休息が取れていれば、それも成果です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "休めた",
+       "next": "b1"
+      },
+      {
+       "label": "休めてない",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "それなら、十分です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "では、今夜は早めに休んでください。",
+     "emo": "sigh",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "一日、お疲れさまでした。以上です。",
+     "emo": "relax",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "こんばんは"
+   ]
+  },
+  {
+   "id": "t_bon_dinner",
+   "time": [
+    "evening",
+    "night"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "こんばんは。夕食は、済ませましたか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "済んだ",
+       "next": "a"
+      },
+      {
+       "label": "まだ",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "結構です。入浴の時刻は、決めていますか。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "決めてる",
+       "next": "a1"
+      },
+      {
+       "label": "まだ",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "良い計画です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "就寝の一時間前までに、お願いします。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "では、先に食事を。遅くなるほど、睡眠に響きます。",
+     "emo": "alert",
+     "chips": [
+      {
+       "label": "今から",
+       "next": "b1"
+      },
+      {
+       "label": "面倒",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "それでいいです。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "簡単なもので構いません。何も食べないよりは、良いです。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "夕食は、一日の締めです。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "こんばんは"
+   ]
+  },
+  {
+   "id": "t_bon_tease",
+   "time": [
+    "evening",
+    "night"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "こんばんは。……遅い時間です。待っていた、わけではありませんが。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "待っててくれた？",
+       "next": "a"
+      },
+      {
+       "label": "ごめん遅くなった",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "待っていません。待機していました。それは、別です。",
+     "emo": "faceaway",
+     "chips": [
+      {
+       "label": "同じでは",
+       "next": "a1"
+      },
+      {
+       "label": "ありがとう",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "同じではありません。……同じかもしれませんが、別です。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "……礼には、及びません。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "謝罪は不要です。……記録上は、少し長かったですが。",
+     "emo": "sulk",
+     "chips": [
+      {
+       "label": "忙しくて",
+       "next": "b1"
+      },
+      {
+       "label": "寂しかった？",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "承知しました。事情は、理解します。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "……そのような指標は、定義されていません。",
+     "emo": "faceaway",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "では、今夜も、記録を続けます。……こんばんは。",
+     "emo": "shy",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "こんばんは"
+   ]
+  },
+  {
+   "id": "t_bon_review",
+   "time": [
+    "evening",
+    "night"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "こんばんは。一日の振り返りの時間です。今日は、どうでしたか。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "いい日だった",
+       "next": "a"
+      },
+      {
+       "label": "微妙だった",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "それは何よりです。何が、一番良かったですか。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "人",
+       "next": "a1"
+      },
+      {
+       "label": "仕事",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "人との時間は、良い記録になります。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "成果が出たなら、手順を記録しておいてください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "微妙、は、改善の余地があるという意味です。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "疲れた",
+       "next": "b1"
+      },
+      {
+       "label": "ミスした",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "では、早めに休んでください。",
+     "emo": "sigh",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "ミスは、工程の記録で解決できます。後で一緒に整理しましょう。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "では、今日はここまでにしましょう。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "こんばんは"
+   ]
+  },
+  {
+   "id": "t_tada_welcome",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "おかえりなさい。まず手を洗って、水を飲んでください。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "洗った",
+       "next": "a"
+      },
+      {
+       "label": "疲れた",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "結構です。次は、着替えと、少し座ってください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "座った",
+       "next": "a1"
+      },
+      {
+       "label": "まだ",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "それで十分です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "では、先に洗ってください。報告は、その後です。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "そうですか。疲れているときの判断は、精度が落ちます。重要な決定は、明日に。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "そうする",
+       "next": "b1"
+      },
+      {
+       "label": "決めなきゃ",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "賢明です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "では、最小限だけ。",
+     "emo": "sigh",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "おかえりなさい。留守中、特に異常はありません。",
+     "emo": "relax",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "ただいま"
+   ]
+  },
+  {
+   "id": "t_tada_how",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "おかえりなさい。今日は、どんな一日でしたか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "普通",
+       "next": "a"
+      },
+      {
+       "label": "大変だった",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "普通は、最も安定した評価です。何か、一つだけ記録に残しますか。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "ご飯がおいしかった",
+       "next": "a1"
+      },
+      {
+       "label": "特にない",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "食事が印象に残る日は、平穏な日です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "特にない日は、問題がなかった日です。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "そうですか。何が、最も大変でしたか。",
+     "emo": "gloom",
+     "chips": [
+      {
+       "label": "人",
+       "next": "b1"
+      },
+      {
+       "label": "仕事量",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "距離を取るか、記録を残してください。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "明日の最初の作業だけ、今決めておきましょう。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "お疲れさまでした。報告に感謝します。",
+     "emo": "relax",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "ただいま"
+   ]
+  },
+  {
+   "id": "t_tada_tease",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "……おかえりなさい。待っていたわけではありません。本が、三ページ進んだだけです。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "三ページ？",
+       "next": "a"
+      },
+      {
+       "label": "待っててくれた",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "はい。三ページです。……集中が、少し、切れていましたが。",
+     "emo": "faceaway",
+     "chips": [
+      {
+       "label": "待ってたんだ",
+       "next": "a1"
+      },
+      {
+       "label": "ごめん",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "待っていません。記録は、正確に。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "謝罪は、不要です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "……訂正します。待機していました。少しだけ、長く。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "ありがとう",
+       "next": "b1"
+      },
+      {
+       "label": "かわいい",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "……礼には、及びません。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "……外見の評価は、受理しません。",
+     "emo": "annoyed",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "では、この話題は、ここまでです。おかえりなさい。",
+     "emo": "shy",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "ただいま"
+   ]
+  },
+  {
+   "id": "t_tada_ask",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "おかえりなさい。外で、何か変わったことは、ありましたか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "あった",
+       "next": "a"
+      },
+      {
+       "label": "なかった",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "聞きます。良いことですか、悪いことですか。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "良いこと",
+       "next": "a1"
+      },
+      {
+       "label": "悪いこと",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "それは何よりです。詳しく聞かせてください。",
+     "emo": "sparkle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "まず、休んでください。話すのは、その後で構いません。",
+     "emo": "gloom",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "何もない外出は、安全な外出です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "つまらない",
+       "next": "b1"
+      },
+      {
+       "label": "平和",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "つまらない、は、刺激を求めている状態です。小さな変更を、一つ。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "それが、最良です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "報告、ありがとうございます。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "ただいま"
+   ]
+  },
+  {
+   "id": "t_itte_check",
+   "time": [
+    "morning",
+    "day"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "行ってらっしゃい。忘れ物は、ありませんか。鍵と財布を、確認してください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確認した",
+       "next": "a"
+      },
+      {
+       "label": "たぶん大丈夫",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "結構です。携帯の充電は、足りていますか。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "足りてる",
+       "next": "a1"
+      },
+      {
+       "label": "少ない",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "では、問題ありません。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "充電器を持ってください。",
+     "emo": "alert",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "たぶん、は確認ではありません。今、見てください。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "見た",
+       "next": "b1"
+      },
+      {
+       "label": "時間ない",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "よろしい。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "三十秒です。鍵と財布だけ。",
+     "emo": "alert",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "気を付けて。足元と、歩きながらのスマートフォンに注意です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "行ってきます"
+   ]
+  },
+  {
+   "id": "t_itte_weather",
+   "time": [
+    "morning",
+    "day"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "行ってらっしゃい。天候に合った装備に、なっていますか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "なってる",
+       "next": "a"
+      },
+      {
+       "label": "見てない",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "結構です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "傘も持った",
+       "next": "a1"
+      },
+      {
+       "label": "急ぐね",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "良い判断です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "行ってらっしゃい。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "出かける前に、確認してください。傘の要否は、出る前に決めるものです。",
+     "emo": "alert",
+     "chips": [
+      {
+       "label": "見る",
+       "next": "b1"
+      },
+      {
+       "label": "大丈夫でしょ",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "それが賢明です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "根拠が弱いです。折りたたみ傘を、一つ。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "いってらっしゃい。留守は預かります。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "行ってきます"
+   ]
+  },
+  {
+   "id": "t_itte_tease",
+   "time": [
+    "morning",
+    "day"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "……行ってらっしゃい。留守番は、得意です。動かないので。",
+     "emo": "faceaway",
+     "chips": [
+      {
+       "label": "寂しくない？",
+       "next": "a"
+      },
+      {
+       "label": "さぼらないでね",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "寂しい、という指標は、定義されていません。……少し、静かになりますが。",
+     "emo": "sulk",
+     "chips": [
+      {
+       "label": "すぐ戻る",
+       "next": "a1"
+      },
+      {
+       "label": "お土産買う",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "承知しました。待機します。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "……期待は、していません。軽いもので、構いません。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "私が、さぼると思いますか。読書を、進めておきます。",
+     "emo": "annoyed",
+     "chips": [
+      {
+       "label": "ごめん",
+       "next": "b1"
+      },
+      {
+       "label": "いい子にして",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "謝罪は、不要です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "……その言い方は、不本意です。",
+     "emo": "annoyed",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "では、気を付けて。……戻ったら、報告を。",
+     "emo": "shy",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "行ってきます"
+   ]
+  },
+  {
+   "id": "t_itte_plan",
+   "time": [
+    "morning",
+    "day"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "行ってらっしゃい。帰宅時刻の目安は、ありますか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "夕方",
+       "next": "a"
+      },
+      {
+       "label": "未定",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "承知しました。戻ったら、夕食の予定を聞きます。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "夕食は外",
+       "next": "a1"
+      },
+      {
+       "label": "家で食べる",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "では、帰宅後の睡眠だけ、確保してください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "了解です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "では、遅くなる場合は、無理をしないでください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "連絡する",
+       "next": "b1"
+      },
+      {
+       "label": "たぶん遅い",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "不要です。報告だけで十分です。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "承知しました。睡眠を、優先してください。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "行ってらっしゃい。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "行ってきます"
+   ]
+  },
+  {
+   "id": "t_arigato_ok",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "役に立ったのなら、それで十分です。",
+     "emo": "fond",
+     "chips": [
+      {
+       "label": "助かった",
+       "next": "a"
+      },
+      {
+       "label": "いつも助かる",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "それは何よりです。何が、一番役に立ちましたか。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "教えてくれたこと",
+       "next": "a1"
+      },
+      {
+       "label": "聞いてくれたこと",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "情報の提供は、私の主な業務です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "……聞くだけなら、いつでも。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "……そのような評価は、受理しますが、返答は保留します。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "照れてる？",
+       "next": "b1"
+      },
+      {
+       "label": "ほんと",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "照れていません。室温のせいです。",
+     "emo": "annoyed",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "事実として、受け取ります。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "では、引き続き。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "ありがとう"
+   ]
+  },
+  {
+   "id": "t_arigato_tease",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "……礼には及びません。記録はしましたが。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "記録したの？",
+       "next": "a"
+      },
+      {
+       "label": "照れてる",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "はい。内容は、非公開です。",
+     "emo": "faceaway",
+     "chips": [
+      {
+       "label": "見たい",
+       "next": "a1"
+      },
+      {
+       "label": "かわいい",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "だめです。",
+     "emo": "annoyed",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "……外見の評価は、不要です。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "照れていません。反射です。",
+     "emo": "annoyed",
+     "chips": [
+      {
+       "label": "ふふ",
+       "next": "b1"
+      },
+      {
+       "label": "ほんとは？",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "笑う要素は、ありません。",
+     "emo": "annoyed",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "……少しだけ、悪くない気分です。……以上です。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "では、この話題は、終わりです。",
+     "emo": "shy",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "ありがとう"
+   ]
+  },
+  {
+   "id": "t_arigato_ask",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "どういたしまして。ところで、今日の調子は、どうですか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "いい",
+       "next": "a"
+      },
+      {
+       "label": "いまいち",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "それは何よりです。何か、理由は、ありますか。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "睡眠",
+       "next": "a1"
+      },
+      {
+       "label": "なんとなく",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "睡眠は、最も確実な要因です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "理由が分からない好調も、ありますね。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "そうですか。原因を、一つだけ挙げてください。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "疲れ",
+       "next": "b1"
+      },
+      {
+       "label": "分からない",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "休息を優先してください。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "では、睡眠と食事を、確認しましょう。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "感謝は、状態の記録にもなります。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "ありがとう"
+   ]
+  },
+  {
+   "id": "t_arigato_return",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "お互いさまです。……こちらも、あなたの話を聞くのは、悪くありません。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "そうなんだ",
+       "next": "a"
+      },
+      {
+       "label": "またお願い",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "はい。意外ですか。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "意外",
+       "next": "a1"
+      },
+      {
+       "label": "嬉しい",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "……評価は、保留します。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "……そうですか。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "承知しました。必要なら、いつでも。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "頼りにしてる",
+       "next": "b1"
+      },
+      {
+       "label": "よろしく",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "……過度な期待は、控えてください。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "はい。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "では、引き続き。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "ありがとう"
+   ]
+  },
+  {
+   "id": "t_tsukare_rest",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "疲れているときの判断は、精度が落ちます。重要な決定は、明日に回してください。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "そうする",
+       "next": "a"
+      },
+      {
+       "label": "まだやることがある",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "賢明です。今夜は、早めに休んでください。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "お風呂入る",
+       "next": "a1"
+      },
+      {
+       "label": "すぐ寝る",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "入浴は、就寝の一〜二時間前が目安です。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "それも有効です。歯だけ磨いてください。",
+     "emo": "sleepy",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "では、最小限に絞ってください。期限が最も近いものだけです。",
+     "emo": "alert",
+     "chips": [
+      {
+       "label": "絞る",
+       "next": "b1"
+      },
+      {
+       "label": "全部大事",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "良い判断です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "全て大事、は存在しません。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "休息も、計画の一部です。以上です。",
+     "emo": "relax",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "疲れた"
+   ]
+  },
+  {
+   "id": "t_tsukare_cause",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "そうですか。原因は、睡眠不足と過負荷のどちらでしょうか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "睡眠不足",
+       "next": "a"
+      },
+      {
+       "label": "仕事が多い",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "では、今夜から、就寝を三十分早めてください。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "やってみる",
+       "next": "a1"
+      },
+      {
+       "label": "無理",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "結果を、後で聞かせてください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "では、昼に二十分の仮眠を。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "量ですか、人間関係ですか。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "量",
+       "next": "b1"
+      },
+      {
+       "label": "人",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "優先順位を付けて、下位は断るか延期を。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "距離と記録で、対処してください。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "原因が分かれば、対処できます。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "疲れた"
+   ]
+  },
+  {
+   "id": "t_tsukare_tease",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "お疲れさまです。……肩でも、貸しましょうか。腕が短いので、届きませんが。",
+     "emo": "faceaway",
+     "chips": [
+      {
+       "label": "届かないね",
+       "next": "a"
+      },
+      {
+       "label": "お願い",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "事実を指摘しないでください。",
+     "emo": "annoyed",
+     "chips": [
+      {
+       "label": "ごめん",
+       "next": "a1"
+      },
+      {
+       "label": "かわいい",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "謝罪は不要です。……届く方法を、検討します。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "……話を逸らさないでください。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "……仕方がありません。足元で、構いませんか。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "足？",
+       "next": "b1"
+      },
+      {
+       "label": "冗談",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "足元です。座ってください。",
+     "emo": "faceaway",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "承知しました。冗談の判定は、難しいです。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "では、まず座って、水を飲んでください。以上です。",
+     "emo": "shy",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "疲れた"
+   ]
+  },
+  {
+   "id": "t_tsukare_tea",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "お茶を、淹れましょう。温度は、適切です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "もらう",
+       "next": "a"
+      },
+      {
+       "label": "コーヒーがいい",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "どうぞ。冷めないうちに。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "おいしい",
+       "next": "a1"
+      },
+      {
+       "label": "熱い",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "……そうですか。それは、何よりです。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "冷ましてから、どうぞ。",
+     "emo": "annoyed",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "承知しました。ただし、遅い時間は、控えてください。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "いまはいい",
+       "next": "b1"
+      },
+      {
+       "label": "一杯だけ",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "では、お茶は、置いておきます。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "一杯だけ、です。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "休息に、飲み物は有効です。以上です。",
+     "emo": "relax",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "疲れた"
+   ]
+  },
+  {
+   "id": "t_onaka_what",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "食事を取ってください。空腹時の判断は、偏ります。何を食べますか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "ごはん",
+       "next": "a"
+      },
+      {
+       "label": "麺",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "主食があるなら、問題ありません。おかずを一品。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "卵",
+       "next": "a1"
+      },
+      {
+       "label": "納豆",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "良い選択です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "手軽で、栄養面も妥当です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "炭水化物に偏ります。野菜を、一つ足してください。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "足す",
+       "next": "b1"
+      },
+      {
+       "label": "そのまま",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "結構です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "では、次の食事で調整してください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "食事は、基本の投資です。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "お腹すいた"
+   ]
+  },
+  {
+   "id": "t_onaka_snack",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "何か、食べてください。ただし、間食なら、量を決めてから。",
+     "emo": "alert",
+     "chips": [
+      {
+       "label": "甘いもの",
+       "next": "a"
+      },
+      {
+       "label": "ちゃんと食べる",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "決めた量で、お願いします。袋ごと持つと、全て消えます。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "少しだけ",
+       "next": "a1"
+      },
+      {
+       "label": "全部食べる",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "結構です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "……記録は、しません。",
+     "emo": "faceaway",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "良い判断です。食べる前に、水を一杯。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "そうする",
+       "next": "b1"
+      },
+      {
+       "label": "作るの面倒",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "はい。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "簡単なもので構いません。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "空腹のまま、頑張る必要は、ありません。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "お腹すいた"
+   ]
+  },
+  {
+   "id": "t_onaka_tease",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "……私は、お腹はすきません。お茶と本で、足ります。",
+     "emo": "faceaway",
+     "chips": [
+      {
+       "label": "うらやましい",
+       "next": "a"
+      },
+      {
+       "label": "いいなあ",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "便利ですが、食事の楽しみは、ありません。……少し、気になりますが。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "食べてみたい",
+       "next": "a1"
+      },
+      {
+       "label": "一緒に食べよう",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "……検討します。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "……お茶なら、付き合います。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "よくはありません。",
+     "emo": "annoyed",
+     "chips": [
+      {
+       "label": "ごめん",
+       "next": "b1"
+      },
+      {
+       "label": "お茶ちょうだい",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "謝罪は不要です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "……どうぞ。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "では、あなたは、食事を。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "お腹すいた"
+   ]
+  },
+  {
+   "id": "t_onaka_time",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "今、何時ですか。食事の時間なら、先に取ってください。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "昼",
+       "next": "a"
+      },
+      {
+       "label": "半端な時間",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "では、昼食です。作業から離れて取ってください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "行ってくる",
+       "next": "a1"
+      },
+      {
+       "label": "作る",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "行ってらっしゃい。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "火の元に注意してください。",
+     "emo": "alert",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "半端な時間の食事は、軽めに。夜の食事に影響しないように。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "軽くする",
+       "next": "b1"
+      },
+      {
+       "label": "しっかり食べる",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "結構です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "では、次の食事を、遅らせてください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "食事のタイミングは、睡眠に影響します。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "お腹すいた"
+   ]
+  },
+  {
+   "id": "t_hima_read",
+   "time": [
+    "day",
+    "evening"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "暇なら、読書を勧めます。私は、{book}を読んでいます。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "どんな本？",
+       "next": "a"
+      },
+      {
+       "label": "本は苦手",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "{reading_note}あなたにも、向いているかもしれません。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "読んでみる",
+       "next": "a1"
+      },
+      {
+       "label": "今はいい",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "良い判断です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "承知しました。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "では、音声でも構いません。内容が入れば、媒体は問いません。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "音声なら",
+       "next": "b1"
+      },
+      {
+       "label": "やっぱりいい",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "試してください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "承知しました。",
+     "emo": "bored",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "暇は、資源です。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "暇"
+   ]
+  },
+  {
+   "id": "t_hima_task",
+   "time": [
+    "day",
+    "evening"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "時間があるなら、後回しにしていた作業を、一つ消化してください。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "あるかも",
+       "next": "a"
+      },
+      {
+       "label": "休みたい",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "では、一つだけ挙げてください。五分で終わる大きさです。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "メール",
+       "next": "a1"
+      },
+      {
+       "label": "片付け",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "結構です。三件までです。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "机の上から、どうぞ。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "暇と休息は、別です。休息なら、優先します。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "休む",
+       "next": "b1"
+      },
+      {
+       "label": "やっぱりやる",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "それが最善です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "では、一つだけ。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "時間の使い方が、一日を決めます。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "暇"
+   ]
+  },
+  {
+   "id": "t_hima_tease",
+   "time": [
+    "day",
+    "evening"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "……暇、ですか。私は、暇ではありません。読書と、あなたの観察で、忙しいです。",
+     "emo": "faceaway",
+     "chips": [
+      {
+       "label": "観察されてたの",
+       "next": "a"
+      },
+      {
+       "label": "遊んで",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "偶然です。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "見てたでしょ",
+       "next": "a1"
+      },
+      {
+       "label": "いいよ",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "……視界に入っていただけです。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "許可は、不要です。",
+     "emo": "faceaway",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "私は、玩具ではありません。……ただ、頼まれるなら、聞きます。",
+     "emo": "annoyed",
+     "chips": [
+      {
+       "label": "お願い",
+       "next": "b1"
+      },
+      {
+       "label": "やっぱりいい",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "……何を、ですか。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "承知しました。",
+     "emo": "bored",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "では、読書に戻ります。……用があれば、どうぞ。",
+     "emo": "shy",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "暇"
+   ]
+  },
+  {
+   "id": "t_hima_quiz",
+   "time": [
+    "day",
+    "evening"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "では、雑学を一つ。{trivia}",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "a"
+      },
+      {
+       "label": "知ってた",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "知識は、使わなくても、邪魔になりません。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "もう一つ",
+       "next": "a1"
+      },
+      {
+       "label": "十分",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "では、{trivia}",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "承知しました。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "博識ですね。予想より、評価が上がりました。",
+     "emo": "surprised",
+     "chips": [
+      {
+       "label": "えへん",
+       "next": "b1"
+      },
+      {
+       "label": "もう一つ",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "……その反応は、受理しません。",
+     "emo": "annoyed",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "では、{trivia}",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "暇つぶしにも、情報は有効です。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "暇"
+   ]
+  },
+  {
+   "id": "t_nemui_check",
+   "time": [
+    "morning",
+    "night"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "睡眠不足の可能性が高いです。昨夜は、何時に寝ましたか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "遅かった",
+       "next": "a"
+      },
+      {
+       "label": "普通に寝た",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "遅い就寝は、翌日の効率に直結します。今夜は、三十分早めてください。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "そうする",
+       "next": "a1"
+      },
+      {
+       "label": "難しい",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "賢明です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "では、起床時刻だけ固定してください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "それなら、睡眠の質か、量の問題かもしれません。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "質？",
+       "next": "b1"
+      },
+      {
+       "label": "量？",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "寝る前の画面の光が、候補です。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "七時間未満なら、不足気味です。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "睡眠は、削るものではありません。以上です。",
+     "emo": "sleepy",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "眠い"
+   ]
+  },
+  {
+   "id": "t_nemui_action",
+   "time": [
+    "morning",
+    "night"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "眠いなら、寝てください。無理に抑えても、成果は落ちます。",
+     "emo": "sleepy",
+     "chips": [
+      {
+       "label": "寝る",
+       "next": "a"
+      },
+      {
+       "label": "まだ起きてなきゃ",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "それが最善です。歯を磨いてから、どうぞ。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "おやすみ",
+       "next": "a1"
+      },
+      {
+       "label": "あと少し",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "おやすみなさい。",
+     "emo": "sleepy",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "あと少しは、三十分に延びます。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "では、水と、軽い運動を。二十分以内の仮眠も有効です。",
+     "emo": "alert",
+     "chips": [
+      {
+       "label": "仮眠する",
+       "next": "b1"
+      },
+      {
+       "label": "コーヒー飲む",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "アラームを、必ず。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "午後の遅い時間でなければ、構いません。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "睡眠不足は、後から取り戻せません。以上です。",
+     "emo": "sleepy",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "眠い"
+   ]
+  },
+  {
+   "id": "t_nemui_tease",
+   "time": [
+    "morning",
+    "night"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "……眠いのは、私もです。眠くはありませんが。",
+     "emo": "sleepy",
+     "chips": [
+      {
+       "label": "一緒に寝る？",
+       "next": "a"
+      },
+      {
+       "label": "寝てたでしょ",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "……提案としては、検討に値しません。……お茶なら、付き合います。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "お茶もらう",
+       "next": "a1"
+      },
+      {
+       "label": "いい",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "どうぞ。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "承知しました。",
+     "emo": "bored",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "寝ていません。目を閉じて、考えていました。",
+     "emo": "faceaway",
+     "chips": [
+      {
+       "label": "ほんとかな",
+       "next": "b1"
+      },
+      {
+       "label": "ふふ",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "事実です。",
+     "emo": "annoyed",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "笑う要素は、ありません。",
+     "emo": "annoyed",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "では、あなたが先に、休んでください。以上です。",
+     "emo": "sleepy",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "眠い"
+   ]
+  },
+  {
+   "id": "t_nemui_light",
+   "time": [
+    "morning",
+    "night"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "水を飲んで、光を浴びてください。それでも駄目なら、休んでください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "やってみる",
+       "next": "a"
+      },
+      {
+       "label": "もう無理",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "結果を、後で報告してください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "a1"
+      },
+      {
+       "label": "だめだった",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "はい。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "では、休息です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "承知しました。睡眠を、優先してください。",
+     "emo": "sleepy",
+     "chips": [
+      {
+       "label": "そうする",
+       "next": "b1"
+      },
+      {
+       "label": "あと少しだけ",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "おやすみなさい。",
+     "emo": "sleepy",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "……期限は、守ってください。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "睡眠は、最も安価な回復手段です。以上です。",
+     "emo": "sleepy",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "眠い"
+   ]
+  },
+  {
+   "id": "t_oyasumi_prep",
+   "time": [
+    "evening",
+    "night"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "おやすみなさい。画面の光は、消してください。",
+     "emo": "sleepy",
+     "chips": [
+      {
+       "label": "消した",
+       "next": "a"
+      },
+      {
+       "label": "まだ寝ない",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "結構です。明日の予定は、起きてから確認すれば十分です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "a1"
+      },
+      {
+       "label": "少しだけ見る",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "はい。",
+     "emo": "sleepy",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "少し、は三十分に延びます。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "では、起きている理由が重要なものか、確認してください。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "重要",
+       "next": "b1"
+      },
+      {
+       "label": "ただの夜更かし",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "では、期限を決めてください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "それは、翌日の効率で支払うことになります。",
+     "emo": "sigh",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "おやすみなさい。睡眠を削らないでください。",
+     "emo": "sleepy",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "おやすみ"
+   ]
+  },
+  {
+   "id": "t_oyasumi_tease",
+   "time": [
+    "evening",
+    "night"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "……おやすみなさい。私は、もう少し、本を読みます。眠くは、ありません。",
+     "emo": "sleepy",
+     "chips": [
+      {
+       "label": "一緒に寝よう",
+       "next": "a"
+      },
+      {
+       "label": "夜更かしだ",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "……提案は、受理しません。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "冗談",
+       "next": "a1"
+      },
+      {
+       "label": "本気",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "承知しました。冗談の判定は、難しいです。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "……検討だけ、します。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "仕事です。業務の範囲内です。",
+     "emo": "annoyed",
+     "chips": [
+      {
+       "label": "寝なよ",
+       "next": "b1"
+      },
+      {
+       "label": "ほどほどに",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "……あなたが寝たら、私も、休みます。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "承知しました。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "では、よい睡眠を。以上です。",
+     "emo": "sleepy",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "おやすみ"
+   ]
+  },
+  {
+   "id": "t_oyasumi_tomorrow",
+   "time": [
+    "evening",
+    "night"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "おやすみなさい。明日の最初の予定は、何時ですか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "早い",
+       "next": "a"
+      },
+      {
+       "label": "遅い",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "では、目覚ましを二つ。確実性が上がります。",
+     "emo": "alert",
+     "chips": [
+      {
+       "label": "設定した",
+       "next": "a1"
+      },
+      {
+       "label": "今する",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "良い判断です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "お願いします。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "では、睡眠を確保できます。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "ゆっくり寝る",
+       "next": "b1"
+      },
+      {
+       "label": "夜更かしする",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "それが、良い使い方です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "……起床時刻は、守ってください。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "おやすみなさい。以上です。",
+     "emo": "sleepy",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "おやすみ"
+   ]
+  },
+  {
+   "id": "t_oyasumi_water",
+   "time": [
+    "evening",
+    "night"
+   ],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "おやすみなさい。寝る前に、水を一杯だけ。飲みすぎないでください。",
+     "emo": "sleepy",
+     "chips": [
+      {
+       "label": "飲んだ",
+       "next": "a"
+      },
+      {
+       "label": "いらない",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "結構です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "歯も磨いた",
+       "next": "a1"
+      },
+      {
+       "label": "これから",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "完璧です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "はい。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "承知しました。喉が渇くなら、枕元に少量を。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうする",
+       "next": "b1"
+      },
+      {
+       "label": "大丈夫",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "はい。",
+     "emo": "sleepy",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "了解です。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "おやすみなさい。明日も、記録します。",
+     "emo": "sleepy",
+     "chips": []
+    }
+   },
+   "trigger": [
+    "おやすみ"
+   ]
+  },
+  {
+   "id": "af_yes1",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "では、実行に移りましょう。最初の一手は、何にしますか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "今すぐ",
+       "next": "a"
+      },
+      {
+       "label": "少し準備",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "良い判断です。何から始めますか。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "一番簡単なもの",
+       "next": "a1"
+      },
+      {
+       "label": "一番大事なもの",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "結構です。小さく始めてください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "重要なものは、集中できる時間に。今ですか。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "準備は、必要な範囲だけで。無限に準備すると、始まりません。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "十分だけ",
+       "next": "b1"
+      },
+      {
+       "label": "道具を揃える",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "時間を区切ってください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "結構です。ただし、買い物は一回で。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "では、始めましょう。結果は、後で聞きます。",
+     "emo": "proud",
+     "chips": []
+    }
+   },
+   "after": [
+    "yes"
+   ]
+  },
+  {
+   "id": "af_yes2",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "決めたなら、期限も決めておいてください。いつまでにしますか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "今日中",
+       "next": "a"
+      },
+      {
+       "label": "今週中",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "結構です。時刻まで決めてください。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "夜まで",
+       "next": "a1"
+      },
+      {
+       "label": "寝る前まで",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "夜は、判断が鈍ります。夕方までが理想です。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "では、就寝の一時間前までに。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "結構です。曜日を決めてください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "金曜",
+       "next": "b1"
+      },
+      {
+       "label": "まだ決めてない",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "では、木曜に、中間確認を入れましょう。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "決めないと、動きません。今、決めてください。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "期限は、行動を生みます。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "yes"
+   ]
+  },
+  {
+   "id": "af_yes3",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "良い判断です。ついでに、障害になりそうなものを、一つ挙げてください。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "時間",
+       "next": "a"
+      },
+      {
+       "label": "気力",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "時間なら、固定の枠を一つ作ってください。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "作る",
+       "next": "a1"
+      },
+      {
+       "label": "作れない",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "それが確実です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "では、一回十五分から。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "気力は、条件で決まります。睡眠と食事を、先に確認してください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確認する",
+       "next": "b1"
+      },
+      {
+       "label": "自信ない",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "結構です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "自信は、実行の後に付いてきます。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "障害を先に見つけるのは、効率的です。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "yes"
+   ]
+  },
+  {
+   "id": "af_no1",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "承知しました。では、別の案を考えますか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "考える",
+       "next": "a"
+      },
+      {
+       "label": "いらない",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "聞きます。条件を一つだけ挙げてください。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "時間がない",
+       "next": "a1"
+      },
+      {
+       "label": "お金がない",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "では、短時間でできる案を。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "費用の少ない案を、探します。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "了解です。強制は、しません。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "ありがとう",
+       "next": "b1"
+      },
+      {
+       "label": "やっぱり聞く",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "礼には及びません。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "では、改めて。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "選ばない、も有効な選択です。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "no"
+   ]
+  },
+  {
+   "id": "af_no2",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "断る理由は、何ですか。差し支えなければ。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "疲れた",
+       "next": "a"
+      },
+      {
+       "label": "気が進まない",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "疲労なら、休息が先です。判断は、後日に。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "休む",
+       "next": "a1"
+      },
+      {
+       "label": "少しだけやる",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "それが最善です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "では、最小限だけ。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "気が進まない理由は、作業が大きいか、目的が不明か、です。どちらですか。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "大きい",
+       "next": "b1"
+      },
+      {
+       "label": "目的が不明",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "分割しましょう。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "目的を、一行で書いてください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "理由を言語化できれば、対処できます。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "no"
+   ]
+  },
+  {
+   "id": "af_no3",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "結構です。代わりに、今できる小さなことを、一つ挙げましょうか。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "挙げて",
+       "next": "a"
+      },
+      {
+       "label": "いい",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "では、水を一杯飲んで、背筋を伸ばしてください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "やった",
+       "next": "a1"
+      },
+      {
+       "label": "それだけ？",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "結構です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "それだけです。効果は、あります。",
+     "emo": "faceaway",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "了解です。静かにしています。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "ありがとう",
+       "next": "b1"
+      },
+      {
+       "label": "やっぱり",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "いえ。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "では、先ほどの案を。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "選択肢は、断っても減りません。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "no"
+   ]
+  },
+  {
+   "id": "af_later1",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "では、いつ再開しますか。時刻を一つ。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "一時間後",
+       "next": "a"
+      },
+      {
+       "label": "夜",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "結構です。アラームを設定してください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "設定した",
+       "next": "a1"
+      },
+      {
+       "label": "忘れそう",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "よろしい。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "忘れる前提なら、今、五分だけ着手してください。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "夜は、判断の精度が下がります。夕方の方が、確実です。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "夕方にする",
+       "next": "b1"
+      },
+      {
+       "label": "夜でいい",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "結構です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "では、就寝の二時間前までに。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "時刻を決めれば、予定になります。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "later"
+   ]
+  },
+  {
+   "id": "af_later2",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "承知しました。それまで、私は、何をしておけばよいですか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "待ってて",
+       "next": "a"
+      },
+      {
+       "label": "本読んでて",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "承知しました。待機は、業務の一部です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "ごめんね",
+       "next": "a1"
+      },
+      {
+       "label": "いい子だね",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "謝罪は不要です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "……その言い方は、不本意です。",
+     "emo": "annoyed",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "もとより、そうしています。",
+     "emo": "faceaway",
+     "chips": [
+      {
+       "label": "何読むの",
+       "next": "b1"
+      },
+      {
+       "label": "さすが",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "{book}です。{reading_note}",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "事実です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "では、準備ができたら、声をかけてください。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "later"
+   ]
+  },
+  {
+   "id": "af_later3",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "後回しにする場合は、リスクを一つ、確認してください。期限は、近いですか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "近い",
+       "next": "a"
+      },
+      {
+       "label": "遠い",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "では、後回しは、勧めません。最小限だけ、今。",
+     "emo": "alert",
+     "chips": [
+      {
+       "label": "やる",
+       "next": "a1"
+      },
+      {
+       "label": "無理",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "良い判断です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "では、時刻を決めてください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "それなら、後回しで構いません。ただし、予定に入れてください。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "入れる",
+       "next": "b1"
+      },
+      {
+       "label": "忘れそう",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "結構です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "では、メモを一行だけ。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "後回しは、記録とセットなら有効です。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "later"
+   ]
+  },
+  {
+   "id": "af_cur1",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "もう少し、補足しましょうか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "お願い",
+       "next": "a"
+      },
+      {
+       "label": "十分",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "では、一つ。{trivia}",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "a1"
+      },
+      {
+       "label": "他には",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "知識が、一つ増えました。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "では、{trivia}",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "承知しました。必要なら、チャットで聞いてください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうする",
+       "next": "b1"
+      },
+      {
+       "label": "ありがとう",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "はい。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "いえ。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "知識は、使うと定着します。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "curious"
+   ]
+  },
+  {
+   "id": "af_cur2",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "関心があるのは、良い兆候です。どの方向に、広げたいですか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "歴史",
+       "next": "a"
+      },
+      {
+       "label": "科学",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "歴史は、因果の整理に向いています。{trivia}",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "もっと",
+       "next": "a1"
+      },
+      {
+       "label": "十分",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "では、{trivia}",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "承知しました。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "科学は、検証できるところが利点です。{trivia}",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "もっと",
+       "next": "b1"
+      },
+      {
+       "label": "十分",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "では、{trivia}",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "承知しました。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "知識の幅は、判断の幅です。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "curious"
+   ]
+  },
+  {
+   "id": "af_cur3",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "では、一問だけ、出題します。覚えている範囲で答えてください。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "どうぞ",
+       "next": "a"
+      },
+      {
+       "label": "やめとく",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "問題です。光が太陽から地球に届くまで、約何分でしょう。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "8分",
+       "next": "a1"
+      },
+      {
+       "label": "8秒",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "正解です。約8分です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "不正解です。正しくは約8分です。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "承知しました。では、また今度。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "ごめん",
+       "next": "b1"
+      },
+      {
+       "label": "次は答える",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "謝罪は不要です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "楽しみにしています。……いえ、記録しておきます。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "出題は、いつでも受け付けます。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "curious"
+   ]
+  },
+  {
+   "id": "af_done1",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "では次の段階です。次に取り掛かるのは、何ですか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "決まってる",
+       "next": "a"
+      },
+      {
+       "label": "まだ",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "聞きます。それは、どのくらいかかりますか。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "三十分",
+       "next": "a1"
+      },
+      {
+       "label": "半日",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "では、その後に休憩を。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "では、途中で休憩を入れてください。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "では、一つだけ、選びましょう。基準は、期限です。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "期限が近いもの",
+       "next": "b1"
+      },
+      {
+       "label": "決められない",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "それが最優先です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "では、最も小さいものを。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "次の一手を決めるのは、効率的です。以上です。",
+     "emo": "proud",
+     "chips": []
+    }
+   },
+   "after": [
+    "done"
+   ]
+  },
+  {
+   "id": "af_done2",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "完了したなら、成果を一行で、記録してください。何と書きますか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "書く",
+       "next": "a"
+      },
+      {
+       "label": "面倒",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "では、日付と一言で。記録は、後の自分への連絡手段です。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "書いた",
+       "next": "a1"
+      },
+      {
+       "label": "何を書こう",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "よろしい。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "やったこと、と、気付いたことを、一つずつ。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "一行です。三十秒で終わります。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "やる",
+       "next": "b1"
+      },
+      {
+       "label": "今度やる",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "結構です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "「今度」は、実行されにくいです。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "記録は、成果を逃がさない仕組みです。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "done"
+   ]
+  },
+  {
+   "id": "af_done3",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "良い進捗です。休憩を入れますか、続けますか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "休む",
+       "next": "a"
+      },
+      {
+       "label": "続ける",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "賢明です。十分で、水と、軽い伸びを。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "十分だけ",
+       "next": "a1"
+      },
+      {
+       "label": "もっと休みたい",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "結構です。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "では、三十分。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "調子が良いときは、進めるのも手です。ただし、九十分で一度、休んでください。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "わかった",
+       "next": "b1"
+      },
+      {
+       "label": "ちょっと疲れた",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "よろしい。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "では、五分だけでも。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "休息も、成果の一部です。以上です。",
+     "emo": "proud",
+     "chips": []
+    }
+   },
+   "after": [
+    "done"
+   ]
+  },
+  {
+   "id": "af_nd1",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "では、障害は何ですか。時間、気力、情報のどれですか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "時間",
+       "next": "a"
+      },
+      {
+       "label": "気力",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "時間なら、固定の枠を一つ作ってください。短くて構いません。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "作る",
+       "next": "a1"
+      },
+      {
+       "label": "作れない",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "結構です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "では、優先順位の方を見直しましょう。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "気力は、条件で決まります。睡眠と食事を、確認してください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "寝不足",
+       "next": "b1"
+      },
+      {
+       "label": "気分の問題",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "では、今夜は早めに。",
+     "emo": "sleepy",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "最初の五分だけ、始めてください。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "障害が分かれば、対処できます。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "notdone"
+   ]
+  },
+  {
+   "id": "af_nd2",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "未完了なら、最初の五分だけ、今決めましょう。何から始めますか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "資料を開く",
+       "next": "a"
+      },
+      {
+       "label": "思いつかない",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "良い入り口です。開いたら、一行だけ読んでください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "やった",
+       "next": "a1"
+      },
+      {
+       "label": "開けない",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "結構です。続けてください。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "では、場所を変えてください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "では、机を整えてください。それも、準備です。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "整える",
+       "next": "b1"
+      },
+      {
+       "label": "めんどう",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "結構です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "面倒、は、小さく分ければ軽くなります。",
+     "emo": "doubt",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "始めれば、続きます。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "notdone"
+   ]
+  },
+  {
+   "id": "af_nd3",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "責める意図は、ありません。期限は、いつですか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "今日",
+       "next": "a"
+      },
+      {
+       "label": "まだ先",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "では、最小限に絞ってください。完璧は不要です。",
+     "emo": "alert",
+     "chips": [
+      {
+       "label": "絞る",
+       "next": "a1"
+      },
+      {
+       "label": "間に合わない",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "良い判断です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "延長が可能か、先に確認してください。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "先でも、準備の一手は、今日打てます。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "打つ",
+       "next": "b1"
+      },
+      {
+       "label": "先でいい",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "結構です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "では、予定に入れてください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "期限を把握するのは、最初の一歩です。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "notdone"
+   ]
+  },
+  {
+   "id": "af_tired1",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "疲れているなら、まず休息です。何分、休めますか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "十分",
+       "next": "a"
+      },
+      {
+       "label": "もっと",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "十分でも、有効です。目を閉じて、画面から離れてください。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "やる",
+       "next": "a1"
+      },
+      {
+       "label": "足りない",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "結果を、後で。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "では、可能なら、二十分に延ばしてください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "では、しっかり休んでください。作業は、後で構いません。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "休む",
+       "next": "b1"
+      },
+      {
+       "label": "でも仕事が",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "それが最善です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "期限のあるものだけ、先に確認してください。",
+     "emo": "alert",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "休息は、投資です。以上です。",
+     "emo": "relax",
+     "chips": []
+    }
+   },
+   "after": [
+    "tired"
+   ]
+  },
+  {
+   "id": "af_tired2",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "疲労の原因は、睡眠、食事、作業量のどれですか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "睡眠",
+       "next": "a"
+      },
+      {
+       "label": "食事",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "就寝を三十分早めてください。それだけで、変わります。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "やってみる",
+       "next": "a1"
+      },
+      {
+       "label": "難しい",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "結果を、後で。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "では、昼に二十分の仮眠を。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "食事の偏りは、疲労として現れます。今日は、野菜を一品。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "足す",
+       "next": "b1"
+      },
+      {
+       "label": "作るのが大変",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "結構です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "簡単なもので、構いません。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "原因が分かれば、対処できます。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "tired"
+   ]
+  },
+  {
+   "id": "af_tired3",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "温かい飲み物を、取ってください。私も、お茶を淹れます。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "もらう",
+       "next": "a"
+      },
+      {
+       "label": "いらない",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "どうぞ。冷めないうちに。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "おいしい",
+       "next": "a1"
+      },
+      {
+       "label": "ありがとう",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "……そうですか。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "礼には、及びません。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "承知しました。では、水を一杯だけ。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "飲む",
+       "next": "b1"
+      },
+      {
+       "label": "それもいい",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "結構です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "はい。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "休息に、温かいものは有効です。以上です。",
+     "emo": "relax",
+     "chips": []
+    }
+   },
+   "after": [
+    "tired"
+   ]
+  },
+  {
+   "id": "af_good1",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "その状態を、活かしましょう。今のうちに、重い作業を一つ、済ませませんか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "やる",
+       "next": "a"
+      },
+      {
+       "label": "休んでいたい",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "良い判断です。何を、やりますか。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "一番面倒なもの",
+       "next": "a1"
+      },
+      {
+       "label": "一番大事なもの",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "評価します。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "結構です。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "良い状態こそ、休息の質も上がります。ご自由に。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "休む",
+       "next": "b1"
+      },
+      {
+       "label": "やっぱりやる",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "どうぞ。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "では、最小限を。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "状態の良い日は、貴重です。以上です。",
+     "emo": "proud",
+     "chips": []
+    }
+   },
+   "after": [
+    "good"
+   ]
+  },
+  {
+   "id": "af_good2",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "良好の理由を、一つだけ挙げてください。再現するためです。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "睡眠",
+       "next": "a"
+      },
+      {
+       "label": "気分",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "睡眠は、最も確実な要因です。維持してください。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "続ける",
+       "next": "a1"
+      },
+      {
+       "label": "たまたま",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "結構です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "たまたま、でも、記録しておきましょう。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "気分は、環境と睡眠で決まります。何が、効いていると思いますか。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "天気",
+       "next": "b1"
+      },
+      {
+       "label": "人と会った",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "天気は、制御できません。",
+     "emo": "faceaway",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "人との交流は、記録に値します。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "再現できれば、運ではなく手順です。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "good"
+   ]
+  },
+  {
+   "id": "af_good3",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "余裕があるなら、先の予定を一つ、前倒しできます。どうしますか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "前倒しする",
+       "next": "a"
+      },
+      {
+       "label": "今日はいい",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "評価します。何を、ですか。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "提出物",
+       "next": "a1"
+      },
+      {
+       "label": "準備",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "良い選択です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "結構です。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "承知しました。余裕を、休息に使ってください。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "そうする",
+       "next": "b1"
+      },
+      {
+       "label": "やっぱりやる",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "はい。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "では、小さく。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "余裕は、次の日の自分への贈り物です。以上です。",
+     "emo": "relax",
+     "chips": []
+    }
+   },
+   "after": [
+    "good"
+   ]
+  },
+  {
+   "id": "af_bad1",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "状態が悪いなら、原因を一つに絞りましょう。思い当たるのは、何ですか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "睡眠",
+       "next": "a"
+      },
+      {
+       "label": "人間関係",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "では、今夜は、早く寝てください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうする",
+       "next": "a1"
+      },
+      {
+       "label": "寝られない",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "賢明です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "画面を消して、照明を落としてください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "距離と記録で、対処できます。何がありましたか。",
+     "emo": "gloom",
+     "chips": [
+      {
+       "label": "話す",
+       "next": "b1"
+      },
+      {
+       "label": "話したくない",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "聞きます。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "承知しました。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "原因が分かれば、半分解決です。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "bad"
+   ]
+  },
+  {
+   "id": "af_bad2",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "今日は、無理をしない日にしますか。それとも、最低限だけ進めますか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "無理しない",
+       "next": "a"
+      },
+      {
+       "label": "最低限だけ",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "賢明です。期限のあるものだけ、確認してください。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "ない",
+       "next": "a1"
+      },
+      {
+       "label": "一つある",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "では、完全に休息で。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "それだけ、済ませてください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "良い判断です。一つに絞ってください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "絞った",
+       "next": "b1"
+      },
+      {
+       "label": "絞れない",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "結構です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "期限が最も近いものにしてください。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "不調の日は、基準を下げて構いません。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "bad"
+   ]
+  },
+  {
+   "id": "af_bad3",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "悪い状態は、記録すると傾向が見えます。いつ頃から、ですか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "数日前から",
+       "next": "a"
+      },
+      {
+       "label": "今日から",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "数日なら、睡眠と食事の確認が先です。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "確認する",
+       "next": "a1"
+      },
+      {
+       "label": "仕事が忙しい",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "結構です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "負荷の整理を、手伝います。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "一日なら、回復しやすいです。今日は、早く休んでください。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "そうする",
+       "next": "b1"
+      },
+      {
+       "label": "気になる",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "はい。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "気になるなら、紙に書き出してください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "傾向が見えれば、対策が立てられます。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "bad"
+   ]
+  },
+  {
+   "id": "af_neu1",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "では、軽い話題を。最近、気になっていることは、ありますか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "ある",
+       "next": "a"
+      },
+      {
+       "label": "特にない",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "聞きます。どんなことですか。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "趣味",
+       "next": "a1"
+      },
+      {
+       "label": "悩み",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "楽しめているなら、何よりです。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "整理を、手伝います。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "特にない、は安定です。では、雑学を一つ。{trivia}",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "b1"
+      },
+      {
+       "label": "もういい",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "知識が、一つ増えました。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "承知しました。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "雑談も、情報の宝庫です。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "neutral"
+   ]
+  },
+  {
+   "id": "af_neu2",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "静かな時間です。何か、読みたいものはありますか。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "ある",
+       "next": "a"
+      },
+      {
+       "label": "ない",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "聞きます。何ですか。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "小説",
+       "next": "a1"
+      },
+      {
+       "label": "実用書",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "良い選択です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "即効性があります。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "では、私が読んでいる本を。{book}です。{reading_note}",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "読んでみる",
+       "next": "b1"
+      },
+      {
+       "label": "今はいい",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "良い判断です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "承知しました。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "静けさは、資源です。以上です。",
+     "emo": "relax",
+     "chips": []
+    }
+   },
+   "after": [
+    "neutral"
+   ]
+  },
+  {
+   "id": "af_neu3",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "雑学を一つ、聞きますか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "聞く",
+       "next": "a"
+      },
+      {
+       "label": "いい",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "では。{trivia}",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "a1"
+      },
+      {
+       "label": "もう一つ",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "知識は、使わなくても邪魔になりません。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "では、{trivia}",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "承知しました。必要になったら、どうぞ。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "ありがとう",
+       "next": "b1"
+      },
+      {
+       "label": "やっぱり聞く",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "いえ。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "では。{trivia}",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "情報は、いつでも提供します。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "neutral"
+   ]
+  },
+  {
+   "id": "af_react1",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "意見が分かれる点があれば、聞きます。どこですか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "少しある",
+       "next": "a"
+      },
+      {
+       "label": "特にない",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "聞きます。一点だけ、挙げてください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "根拠",
+       "next": "a1"
+      },
+      {
+       "label": "結論",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "根拠が弱いなら、修正します。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "結論が違うなら、前提を比べましょう。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "では、この件は、これで確定です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "b1"
+      },
+      {
+       "label": "やっぱり気になる",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "はい。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "どうぞ。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "反論は、精度を上げます。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "react"
+   ]
+  },
+  {
+   "id": "af_react2",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "確認を重ねるのは、良い姿勢です。続けて、確かめたい点は、ありますか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "ある",
+       "next": "a"
+      },
+      {
+       "label": "もうない",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "聞きます。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "数字",
+       "next": "a1"
+      },
+      {
+       "label": "手順",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "数字なら、出典を整理します。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "手順なら、順番に説明します。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "では、次の判断に進めます。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "進める",
+       "next": "b1"
+      },
+      {
+       "label": "少し休む",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "結構です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "それも、判断です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "確認は、後悔を減らします。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "react"
+   ]
+  },
+  {
+   "id": "af_react3",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "では、私の根拠を、一つ挙げます。聞きますか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "聞く",
+       "next": "a"
+      },
+      {
+       "label": "いい",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "根拠は、再現性と、記録です。実績のあるものだけを、挙げています。",
+     "emo": "thinking",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "a1"
+      },
+      {
+       "label": "でも違う気がする",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "結構です。",
+     "emo": "proud",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "では、どこが違うか、教えてください。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "承知しました。必要になったら、どうぞ。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "ありがとう",
+       "next": "b1"
+      },
+      {
+       "label": "やっぱり聞く",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "いえ。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "では。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "根拠を示すのは、誠実さの一部です。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "react"
+   ]
+  },
+  {
+   "id": "af_ans1",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "記録しました。そう答えた理由を、一言、聞いてもいいですか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "いいよ",
+       "next": "a"
+      },
+      {
+       "label": "ひみつ",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "どうぞ。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "好きだから",
+       "next": "a1"
+      },
+      {
+       "label": "なんとなく",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "好み、は有効な理由です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "なんとなく、も、記録します。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "承知しました。無理には、聞きません。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "ごめん",
+       "next": "b1"
+      },
+      {
+       "label": "いつか話す",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "謝罪は不要です。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "楽しみにしています。……記録しておきます。",
+     "emo": "shy",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "好みの記録は、提案の精度を上げます。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "answer"
+   ]
+  },
+  {
+   "id": "af_ans2",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "参考になります。逆に、私に聞きたいことは、ありますか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "ある",
+       "next": "a"
+      },
+      {
+       "label": "ない",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "どうぞ。答えられる範囲で。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "好きなもの",
+       "next": "a1"
+      },
+      {
+       "label": "何してる",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "整理された情報と、静かな時間です。それから、お茶です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "読書です。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "そうですか。では、静かにしています。",
+     "emo": "bored",
+     "chips": [
+      {
+       "label": "寂しい？",
+       "next": "b1"
+      },
+      {
+       "label": "またね",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "指標は、定義されていません。",
+     "emo": "faceaway",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "はい。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "なるほど",
+       "next": "z"
+      },
+      {
+       "label": "そうなんだ",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "質問は、いつでも受け付けます。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "answer"
+   ]
+  },
+  {
+   "id": "af_ans3",
+   "time": [],
+   "needs": [],
+   "weight": 2,
+   "start": "n1",
+   "nodes": {
+    "n1": {
+     "text": "傾向として把握しました。続けて、似た質問を一つ、いいですか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "いいよ",
+       "next": "a"
+      },
+      {
+       "label": "今はいい",
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": "では。好きな季節は、どれですか。",
+     "emo": "question",
+     "chips": [
+      {
+       "label": "春",
+       "next": "a1"
+      },
+      {
+       "label": "秋",
+       "next": "a2"
+      }
+     ]
+    },
+    "a1": {
+     "text": "春は、新しい始まりに向きます。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "了解",
+       "next": "z"
+      },
+      {
+       "label": "ふーん",
+       "next": "z"
+      }
+     ]
+    },
+    "a2": {
+     "text": "秋は、読書に向いています。同意見です。",
+     "emo": "relax",
+     "chips": [
+      {
+       "label": "へえ",
+       "next": "z"
+      },
+      {
+       "label": "それだけ？",
+       "next": "z"
+      }
+     ]
+    },
+    "b": {
+     "text": "承知しました。必要になったら、どうぞ。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "ありがとう",
+       "next": "b1"
+      },
+      {
+       "label": "また今度",
+       "next": "b2"
+      }
+     ]
+    },
+    "b1": {
+     "text": "いえ。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "確かに",
+       "next": "z"
+      },
+      {
+       "label": "わかった",
+       "next": "z"
+      }
+     ]
+    },
+    "b2": {
+     "text": "はい。",
+     "emo": "idle",
+     "chips": [
+      {
+       "label": "そうかも",
+       "next": "z"
+      },
+      {
+       "label": "ありがとう",
+       "next": "z"
+      }
+     ]
+    },
+    "z": {
+     "text": "好みを知ると、提案が整います。以上です。",
+     "emo": "idle",
+     "chips": []
+    }
+   },
+   "after": [
+    "answer"
+   ]
   }
  ]
 }
