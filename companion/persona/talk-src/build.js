@@ -1,0 +1,34 @@
+const fs=require("fs");
+const slots=require("./d-slots.js");
+const initiate=require("./d-init.js");
+const rules=require("./d-rules.js");
+const f=(t,e)=>({text:t,emo:e});
+const farewell=[
+f("はい。また、必要なときに呼んでください。","idle"),
+f("承知しました。私は読書に戻ります。","idle"),
+f("お疲れさまでした。水分を取ってください。","relax"),
+f("では、また。","idle"),
+f("了解です。無理をしないでください。","relax"),
+f("気を付けて。","idle"),
+f("承知しました。次の報告を待ちます。","idle"),
+f("はい。今日の作業の続きは、あなたの判断に任せます。","idle"),
+f("では、お茶を淹れ直して待ちます。","relax"),
+f("承知しました。また話しましょう。","idle"),
+f("はい。睡眠と食事は、確保してください。","idle"),
+f("承知しました。私は待機しています。","idle"),
+f("了解です。本の続きを読みます。","relax"),
+f("はい。戻る時刻は、決めなくて構いません。","idle"),
+f("承知しました。静かに待ちます。","relax"),
+f("また後で。水を飲むのを忘れないでください。","idle"),
+f("はい。気が向いたら、また来てください。","shy"),
+f("承知しました。次回は、結論から聞きます。","idle"),
+f("それでは。体調だけは、管理してください。","idle"),
+f("はい。また。","idle"),
+f("では、また。先に離れるのは、あなたの方ですが。","faceaway"),
+f("了解です。留守の間、本を一冊進めておきます。","relax"),
+f("承知しました。戻ったら、成果を一つ報告してください。","idle"),
+f("また会いましょう。記録は、残しておきます。","fond")
+];
+const data={version:1,slots,initiate,rules,farewell};
+fs.writeFileSync(require("path").join(__dirname,"..","talk.json"),JSON.stringify(data,null,1));
+console.log("written");
