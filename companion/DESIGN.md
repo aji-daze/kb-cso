@@ -8,7 +8,9 @@
 | OS | Androidのみ |
 | 推論 | ローカルLLM ＋ 無料枠の外部API（§3） |
 | 3D | コードで生成（`model/`）。Blenderは使わない |
-| 更新 | Claude等にリポジトリを編集させて更新する前提（§10） |
+| 更新 | Claude等にリポジトリを編集させて更新する前提（§9） |
+| 基盤（変更） | React Nativeをやめ、**Kotlin＋WebView**にする。既存の `android-memo/` と同じ署名鍵・APKビルド手順・GitHub Pages配布・更新チェックをそのまま流用できるため。画面は `companion/web/` のHTML/JSなので、Claudeが直接編集できる |
+| ローカルLLM（変更） | llama.rnではなく **MediaPipe LLM Inference**（Gemma系の .task モデル）。Gradleの依存を1つ追加するだけで済み、NDKのビルドが要らない。モデルファイルは設定画面から読み込む |
 
 ## 0. 結論
 
