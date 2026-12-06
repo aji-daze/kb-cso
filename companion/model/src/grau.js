@@ -407,6 +407,7 @@ function setEmotion(name) {
 // idle autonomy: when nobody talks, pick behaviours by time of day
 let lastInput = performance.now(), autoNext = 8000;
 function autonomy(now) {
+  if (grab || dropping) { lastInput = now; return; }
   if (params.has('noauto')) return;
   if (now - lastInput < autoNext) return;
   lastInput = now; autoNext = 9000 + Math.random() * 12000;
@@ -504,9 +505,18 @@ function tick() {
     case 'peek': yaw = 0.4 + Math.sin(t * 0.8) * 0.06; roll = -0.05; break;
     case 'faceaway': yaw = Math.PI * Math.min(1, k * 2); break;
   }
-  root.position.y += (y - root.position.y) * Math.min(1, dt * 12);
+  if (grab) {   // dangling from the finger: stretched, swinging with the drag velocity
+    sy *= 1.07; sxz *= 0.96; roll = Math.max(-0.5, Math.min(0.5, -grab.vx * 0.25)); pitch = 0.08; armSwing = 0.5 + Math.sin(t * 9) * 0.25;
+    grab.vx *= Math.max(0, 1 - dt * 4);
+    root.position.y += (grab.wy - root.position.y) * Math.min(1, dt * 14);
+  } else {
+    const wasUp = root.position.y > 0.25;
+    root.position.y += (y - root.position.y) * Math.min(1, dt * (dropping ? 9 : 12));
+    if (dropping && root.position.y - y < 0.03) { dropping = false; squish = 1.3; if (wasUp || true) setEmotion(Math.random() < 0.5 ? 'annoyed' : 'tsun'); }
+  }
   // peek: body half hidden behind the left edge of the screen, looking toward the centre
-  root.position.x += ((m === 'peek' ? -viewHalfW + 0.15 : 0) - root.position.x) * Math.min(1, dt * (m === 'peek' ? 2.5 : 6));
+  if (grab) root.position.x += (grab.wx - root.position.x) * Math.min(1, dt * 14);
+  else root.position.x += ((m === 'peek' ? -viewHalfW + 0.15 : 0) - root.position.x) * Math.min(1, dt * (m === 'peek' ? 2.5 : 6));
   shadow.position.x = root.position.x;
   // sip: lift the mug for a moment every 5 s
   const ph = t % 5, sip = m === 'sip' && ph < 1.2 ? Math.sin(ph / 1.2 * Math.PI) : 0;
@@ -514,7 +524,8 @@ function tick() {
   squish = Math.max(0, squish - dt * 4); sy *= 1 - squish * 0.12; sxz *= 1 + squish * 0.07;
   squash.scale.set(sxz, sy, sxz); squash.position.y = -(1 - sy) * 0.9;
   if (yawOverride !== null) yaw = yawOverride;
-  if (!gesture) { lookX *= Math.max(0, 1 - dt * 2); lookY *= Math.max(0, 1 - dt * 2); }
+  if (performance.now() < gazeUntil) { lookX += (gazeX - lookX) * Math.min(1, dt * 8); lookY += (gazeY - lookY) * Math.min(1, dt * 8); }
+  else if (!gesture) { lookX *= Math.max(0, 1 - dt * 2); lookY *= Math.max(0, 1 - dt * 2); }
   turn.rotation.y += (yaw + lookX * 0.15 - turn.rotation.y) * Math.min(1, dt * 6);
   turn.rotation.z += (roll - turn.rotation.z) * Math.min(1, dt * 6);
   turn.rotation.x += (pitch - lookY * 0.06 - turn.rotation.x) * Math.min(1, dt * 6);
@@ -538,7 +549,7 @@ function tick() {
     PROPS.puff.position.set(1.05 + k2 * 0.5, -0.2 + root.position.y, 0.6);
     PROPS.puff.scale.setScalar(0.25 + k2 * 0.4); PROPS.puff.material.opacity = 1 - k2;
   }
-  feet.forEach(f => { f.position.y = -0.86; });
+  feet.forEach((f, i) => { f.position.y = grab ? -0.9 + Math.sin(t * 7 + i * Math.PI) * 0.04 : -0.86; });
   if (symbol.visible) { symbol.position.set(0.95, 1.25 + root.position.y + Math.sin(t * 2.5) * 0.05, 0.3); symbol.material.opacity = Math.min(1, stateT * 4); }
   shadow.scale.setScalar(1 - root.position.y * 0.6);
   const ck = composeK + ((composeOn ? 1 : 0) - composeK) * Math.min(1, dt * 5);
@@ -569,6 +580,25 @@ function hitPart(x, y) {
 }
 let squish = 0, gesture = null, pokes = [], petTotal = 0, petStart = 0, petFace = false;
 let lastPet = 0;
+// gaze: sometimes Grau glances at the spot that was touched
+let gazeX = 0, gazeY = 0, gazeUntil = 0;
+const _p = new THREE.Vector3();
+function glanceAt(x, y, prob, ms) {
+  if (Math.random() > prob) return;
+  _p.set(0, 0.1, 0); root.localToWorld(_p); _p.project(camera);
+  const cx = (_p.x + 1) / 2 * innerWidth, cy = (1 - _p.y) / 2 * innerHeight, r = Math.min(innerWidth, innerHeight) * 0.28;
+  gazeX = Math.max(-1, Math.min(1, (x - cx) / r)) * 1.1; gazeY = Math.max(-1, Math.min(1, (y - cy) / r)) * 1.2;
+  gazeUntil = performance.now() + (ms || 1400);
+}
+// grab: long press lifts Grau; it follows the finger and drops back on release
+let grab = null, dropping = false;
+const grabPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), _w = new THREE.Vector3();
+function pointerWorld(x, y) { ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(grabPlane, _w) ? _w : null; }
+function moveGrab(x, y) {
+  const w = pointerWorld(x, y); if (!w || !grab) return;
+  const nx = w.x - grab.ox, ny = Math.max(0, w.y - grab.oy);
+  grab.vx += (nx - grab.wx) * 6; grab.wx = Math.max(-viewHalfW + 0.6, Math.min(viewHalfW - 0.6, nx)); grab.wy = Math.min(1.6, ny);
+}
 function emit(kind, part, count) { if (kind === 'pet' || kind === 'pet_long' || kind === 'hold') lastPet = performance.now(); post({ type: 'touch', kind, part, count }); }
 addEventListener('pointerdown', e => {
   lastInput = performance.now();
@@ -576,12 +606,22 @@ addEventListener('pointerdown', e => {
   if (!part) return;
   gesture = { part, x: e.clientX, y: e.clientY, t: performance.now(), dist: 0, petting: false, held: false };
   gesture.holdTimer = setTimeout(() => {
-    if (gesture && !gesture.petting && gesture.dist < 14) { gesture.held = true; setEmotion('tsun'); emit('hold', gesture.part, 1); }
+    if (gesture && !gesture.petting && gesture.dist < 14) {
+      gesture.held = true; emit('hold', gesture.part, 1);
+      const w = pointerWorld(gesture.x, gesture.y);
+      if (w && !action) {
+        grab = { ox: w.x - root.position.x, oy: w.y - 0.35 - root.position.y, wx: root.position.x, wy: 0.35, vx: 0 };
+        setEmotion('surprised'); setTimeout(() => { if (grab) setEmotion('tsun'); }, 700);
+      } else setEmotion('tsun');
+    }
   }, 650);
 });
 addEventListener('pointermove', e => {
-  if (gesture) { lookX = (e.clientX / innerWidth - 0.5) * 1.2; lookY = (e.clientY / innerHeight - 0.5) * 1.2; } lastInput = performance.now();
+  lastInput = performance.now();
   if (!gesture) return;
+  if (grab) { moveGrab(e.clientX, e.clientY); gesture.x = e.clientX; gesture.y = e.clientY; return; }
+  if (gesture.held) return;
+  lookX = (e.clientX / innerWidth - 0.5) * 1.2; lookY = (e.clientY / innerHeight - 0.5) * 1.2;
   const d = Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y);
   gesture.x = e.clientX; gesture.y = e.clientY; gesture.dist += d;
   if (gesture.dist > 40 && hitPart(e.clientX, e.clientY)) {
@@ -600,10 +640,12 @@ function endGesture() {
   if (!gesture) return;
   clearTimeout(gesture.holdTimer);
   const g = gesture; gesture = null;
+  if (grab) { grab = null; dropping = true; lastInput = performance.now(); return; }
   if (g.petting) { setTimeout(() => { petFace = false; }, 1500); return; }
   if (g.held || g.dist > 14 || performance.now() - g.t > 600) return;
   const now = performance.now(); pokes = pokes.filter(x => now - x < 2500); pokes.push(now);
   const n = pokes.length; squish = 1;
+  glanceAt(g.x, g.y, n >= 3 ? 0.9 : 0.6, 1500);
   const kind = n >= 5 ? 'poke_many' : n >= 2 ? 'poke_repeat' : 'poke';
   setEmotion(n >= 5 ? 'annoyed' : n >= 3 ? 'doubt' : g.part === 'belly' ? 'surprised' : g.part === 'head' ? 'question' : 'alert');
   emit(kind, g.part, n);

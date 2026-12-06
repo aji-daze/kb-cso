@@ -129,7 +129,7 @@
     const notes = (await dbAll('notes')).slice(-8).map(n => '- ' + n.text).join('\n') || '（なし）';
     const now = new Date().toLocaleString('ja-JP', { dateStyle: 'full', timeStyle: 'short' });
     let sys = persona.system
-      .replace(/\{maxSentences\}/g, String(Math.round(2 + verb * 12)))
+      .replace(/\{maxSentences\}/g, o.touch ? '2' : String(Math.round(2 + verb * 12)))
       .replace(/\{profile\}/g, profile).replace(/\{memories\}/g, mems).replace(/\{notes\}/g, notes).replace(/\{now\}/g, now);
     if (direct < 0.35) sys += '\n指摘はより婉曲に。'; else if (direct > 0.65) sys += '\n指摘は率直に。';
     const rdef = roomsOf()[rm] || {};
@@ -148,7 +148,11 @@
     const msgs = [{ role: 'system', content: sys }];
     ((lg !== 'ja' && persona.fewshot_en) || persona.fewshot || []).slice(0, rm === 'talk' ? 10 : 4).forEach(f => { msgs.push({ role: 'user', content: f.user }, { role: 'assistant', content: f.assistant }); });
     const hist = (await dbAll('messages')).filter(m => (m.room || 'talk') === rm).slice(-16);
-    hist.forEach(m => msgs.push({ role: m.role, content: m.raw || m.text }));
+    (o.touch ? hist.slice(-6) : hist).forEach(m => msgs.push({ role: m.role, content: m.raw || m.text }));
+    if (o.touch) {   // the model tends to ignore length rules buried in the system prompt: restate them on the last turn
+      const last = msgs[msgs.length - 1];
+      if (last && last.role === 'user') last.content += '\n\n（ふれあい画面での返答：1〜3文、80文字程度まで。「結論から言えば」などの前置き・見出し・箇条書きは使わない。長い説明が要るなら要点だけ答えて「続きはチャットで」と添える。）';
+    }
     return msgs;
   }
   let lastSystem = '';
@@ -468,7 +472,12 @@
   const replyBox = $('reply');
   let cur = { text: '', emo: 'idle', chips: [] }, chipMode = 'quick', touchLastTs = 0, tUser = [], panelTimer = null;
   const TQUICK = ['話して', 'おはよう', 'ありがとう', '疲れた', 'またね'];
-  function setPanel(t, src) { $('rtext').textContent = t || ''; $('srcTag').textContent = t && src ? src : ''; replyBox.hidden = !t; }
+  function setPanel(t, src) {
+    const el = $('rtext'); el.textContent = t || ''; $('srcTag').textContent = t && src ? src : ''; replyBox.hidden = !t;
+    el.classList.remove('more'); el.scrollTop = 0;
+    requestAnimationFrame(() => el.classList.toggle('long', el.scrollHeight > el.clientHeight + 4));
+  }
+  $('rtext').addEventListener('click', () => { const el = $('rtext'); if (el.classList.contains('long') || el.classList.contains('more')) el.classList.toggle('more'); });
   const srcOf = () => cur.src === undefined ? '定型' : cur.src;
   async function logTouch(role, text) {
     touchLastTs = Date.now();

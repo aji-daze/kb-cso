@@ -88,7 +88,9 @@ input[type=range]{padding:0;width:100%}
 /* ふれあい: short template line on top (max 3 lines), chip buttons at the bottom */
 #reply{position:absolute;top:10px;left:12px;right:12px;z-index:3}
 #reply[hidden]{display:none}
-#rtext{max-height:22vh;overflow:hidden;padding:10px 14px;background:rgba(38,46,64,.92);border:1px solid var(--line);border-radius:16px;font-size:16px;line-height:1.55;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+#rtext{max-height:26vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:10px 14px;background:rgba(38,46,64,.94);border:1px solid var(--line);border-radius:16px;font-size:16px;line-height:1.55;white-space:pre-wrap;transition:max-height .2s}
+#rtext.more{max-height:58vh}
+#rtext.long{cursor:pointer}
 #srcTag{font-size:10.5px;color:var(--muted);text-align:right;margin:2px 8px 0;min-height:1em}
 #touch.composing #reply{position:fixed;top:auto;bottom:calc(var(--cbH,60px) + 8px)}
 #tchips .pen{border-style:dashed;padding:8px 14px}
