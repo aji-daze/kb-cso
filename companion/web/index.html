@@ -9,6 +9,7 @@
 <body>
 <header id="top">
   <div class="title">Grau</div>
+  <button id="logBtn" type="button">ログ</button>
   <nav id="tabs">
     <button data-tab="chat" class="on">チャット</button>
     <button data-tab="memory">記憶</button>
@@ -18,7 +19,7 @@
 
 <main>
   <section id="chat" class="tab on">
-    <div id="stage"><iframe id="char" src="grau3d.html" title="Grau"></iframe><div id="touchBubble" role="status"></div></div>
+    <div id="stage"><iframe id="char" src="grau3d.html" title="Grau"></iframe><div id="reply" hidden aria-live="polite"></div><div id="touchBubble" role="status"></div></div>
     <div id="log" role="log" aria-live="polite"></div>
     <div id="chips"></div>
     <form id="inputBar" autocomplete="off">

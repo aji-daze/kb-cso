@@ -105,6 +105,8 @@
   async function styleVals() {
     const st = persona.style || {};
     const def = Math.min(1, Math.max(0, ((st.maxSentences || 8) - 2) / 12));
+    // v2: older installs stored a short default; reset once so AI replies become longer
+    if (await getSetting('styleVer', 1) < 2) { await setSetting('verbosity', def); await setSetting('styleVer', 2); }
     return { verb: await getSetting('verbosity', def), direct: await getSetting('directness', st.directness != null ? st.directness : 0.5) };
   }
   async function buildMessages(userText) {
@@ -117,8 +119,10 @@
       .replace(/\{maxSentences\}/g, String(Math.round(2 + verb * 12)))
       .replace(/\{profile\}/g, profile).replace(/\{memories\}/g, mems).replace(/\{notes\}/g, notes).replace(/\{now\}/g, now);
     if (direct < 0.35) sys += '\n指摘はより婉曲に。'; else if (direct > 0.65) sys += '\n指摘は率直に。';
+    const n = Math.max(6, Math.round(2 + verb * 12));
+    sys += '\n\n# 返答の長さ（重要）\n会話例は口調の見本であり、長さの見本ではない。短く切り上げない。\n- 挨拶や短い一言にも2〜4文で返し、関連する話題を一つ広げるか、質問を一つ返す。\n- 質問・相談・意見を求められたら、結論→理由→具体策の順に' + n + '文以上で詳しく書く。必要なら箇条書きを使う。';
     const msgs = [{ role: 'system', content: sys }];
-    (persona.fewshot || []).forEach(f => { msgs.push({ role: 'user', content: f.user }, { role: 'assistant', content: f.assistant }); });
+    (persona.fewshot || []).slice(0, 10).forEach(f => { msgs.push({ role: 'user', content: f.user }, { role: 'assistant', content: f.assistant }); });
     const hist = (await dbAll('messages')).slice(-16);
     hist.forEach(m => msgs.push({ role: m.role, content: m.raw || m.text }));
     return msgs;
@@ -588,10 +592,28 @@
     setBusy(false);
     scheduleIdle();
   }
-  window.grauBack = () => { if (!menu.hidden) { closeMenu(); return true; } if (!$('chat').classList.contains('on')) { showTab('chat'); return true; } return false; };
+  window.grauBack = () => { if (!menu.hidden) { closeMenu(); return true; } if (document.body.classList.contains('logview')) { setLogView(false); return true; } if (!$('chat').classList.contains('on')) { showTab('chat'); return true; } return false; };
 
   /* ---------- tabs ---------- */
+  // chat screen shows only the latest Grau reply over the 3D stage; the full log opens on demand
+  const replyBox = $('reply');
+  function syncReply() {
+    const rows = log.querySelectorAll('.m.grau'); const r = rows[rows.length - 1]; const b = r && r.querySelector('.b');
+    if (!b) { replyBox.hidden = true; return; }
+    const stream = b.classList.contains('stream');
+    replyBox.innerHTML = b.innerHTML; replyBox.classList.toggle('stream', stream); replyBox.hidden = false;
+    if (stream) replyBox.scrollTop = replyBox.scrollHeight;
+  }
+  new MutationObserver(syncReply).observe(log, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+  syncReply();
+  const logBtn = $('logBtn');
+  function setLogView(on) {
+    document.body.classList.toggle('logview', on); logBtn.classList.toggle('on', on); logBtn.textContent = on ? '閉じる' : 'ログ';
+    if (on) { showTab('chat'); setTimeout(toBottom, 0); }
+  }
+  logBtn.onclick = () => setLogView(!document.body.classList.contains('logview'));
   function showTab(n) {
+    if (n !== 'chat' && document.body.classList.contains('logview')) setLogView(false);
     document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === n));
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === n));
     if (n === 'memory') renderMemory(); if (n === 'settings') renderSettings();
