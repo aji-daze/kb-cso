@@ -21,14 +21,21 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(COL.bg);
 const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 50);
 // keep body + arms + floating symbol in frame for any aspect ratio
-let viewHalfW = 2;
+let viewHalfW = 2, camBase = { shift: 0, d: 6, t: 0.3 }, composeK = 0, composeOn = false;
+// compose mode (keyboard open on the parent page): slide the character up into the top part of the screen
+function applyCamera() {
+  const { shift, d, t } = camBase;
+  const sh = shift * (1 - composeK) + (-0.42 * d * t) * composeK;
+  camera.position.set(0, 0.45 + sh, d); camera.lookAt(0, 0.2 + sh, 0);
+}
 function fitCamera() {
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   // character takes ~55% of the width on tall phone screens
   const d = Math.max(1.45 / t, 2.0 / (t * camera.aspect));
   // tall screens: keep the character in the lower part so the reply text above it does not cover it
   const shift = camera.aspect < 0.9 ? (0.9 - camera.aspect) * 0.9 * d * t : 0;
-  camera.position.set(0, 0.45 + shift, d); camera.lookAt(0, 0.2 + shift, 0);
+  camBase = { shift, d, t };
+  applyCamera();
   viewHalfW = d * t * camera.aspect;
 }
 fitCamera();
@@ -461,6 +468,8 @@ function tick() {
   feet.forEach(f => { f.position.y = -0.86; });
   if (symbol.visible) { symbol.position.set(0.95, 1.25 + root.position.y + Math.sin(t * 2.5) * 0.05, 0.3); symbol.material.opacity = Math.min(1, stateT * 4); }
   shadow.scale.setScalar(1 - root.position.y * 0.6);
+  const ck = composeK + ((composeOn ? 1 : 0) - composeK) * Math.min(1, dt * 5);
+  if (Math.abs(ck - composeK) > 1e-4) { composeK = ck; applyCamera(); }
   autonomy(performance.now());
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
@@ -537,6 +546,7 @@ function onMessage(e) {
   try { const m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
     // right after petting keep the tsundere face instead of a template's soft emotion
     if (m.type === 'emotion' && performance.now() - lastPet < 3000 && ['fond', 'sulk', 'shy', 'relax', 'happy'].includes(m.value)) return;
+    if (m.type === 'compose') { composeOn = !!m.value; return; }
     if (m.type === 'emotion') { setEmotion(m.value); lastInput = performance.now(); }
   } catch {}
 }
