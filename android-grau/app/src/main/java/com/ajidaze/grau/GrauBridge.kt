@@ -67,6 +67,23 @@ class GrauBridge(private val act: Activity, private val web: WebView, private va
         act.runOnUiThread { try { act.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) {} }
     }
 
+    /** CORS の影響を受けない GET（ニュースRSS用）。結果は window.grauOnHttp(id, ok, body) で返す */
+    @JavascriptInterface
+    fun httpGet(id: String, url: String) {
+        if (!url.startsWith("https://")) { js("window.grauOnHttp&&window.grauOnHttp(${q(id)},false,'')"); return }
+        Thread {
+            var ok = false; var body = ""
+            try {
+                val c = URL(url).openConnection() as HttpURLConnection
+                c.connectTimeout = 10000; c.readTimeout = 10000
+                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Android) Grau")
+                if (c.responseCode == 200) { body = c.inputStream.bufferedReader().use { it.readText() }; ok = true }
+                c.disconnect()
+            } catch (_: Exception) {}
+            js("window.grauOnHttp&&window.grauOnHttp(${q(id)},$ok,${q(body)})")
+        }.start()
+    }
+
     /* ---- 通知 ---- */
     @JavascriptInterface
     fun setTalkQueue(json: String) = Notifier.setQueue(act, json)

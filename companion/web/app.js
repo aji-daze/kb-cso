@@ -18,7 +18,8 @@
   ];
 
   let persona = FALLBACK_PERSONA;
-  let lang = 'ja';
+  let lang = 'ja', room = 'talk', fbOn = true, lastMsgTs = 0, bookCache = [], newsItems = [], newsTs = 0;
+  const ROOM_ORDER = ['talk', 'advice', 'books', 'news', 'hobby', 'write', 'english'];
   let busy = false, summing = false, curAbort = null, curLocalId = null;
   let idleTimer = null;
 
@@ -36,11 +37,11 @@
   }
 
   /* ---------- IndexedDB ---------- */
-  const STORES = { messages: { keyPath: 'id', autoIncrement: true }, profile: { keyPath: 'key' }, summaries: { keyPath: 'id', autoIncrement: true }, notes: { keyPath: 'id', autoIncrement: true }, settings: { keyPath: 'key' }, usage: { keyPath: 'key' }, touchlog: { keyPath: 'id', autoIncrement: true } };
+  const STORES = { messages: { keyPath: 'id', autoIncrement: true }, profile: { keyPath: 'key' }, summaries: { keyPath: 'id', autoIncrement: true }, notes: { keyPath: 'id', autoIncrement: true }, settings: { keyPath: 'key' }, usage: { keyPath: 'key' }, touchlog: { keyPath: 'id', autoIncrement: true }, books: { keyPath: 'id', autoIncrement: true } };
   let db;
   function openDB() {
     return new Promise((res, rej) => {
-      const r = indexedDB.open('grau', 3);
+      const r = indexedDB.open('grau', 4);
       r.onupgradeneeded = () => { for (const n in STORES) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n, STORES[n]); };
       r.onsuccess = () => { db = r.result; res(); };
       r.onerror = () => rej(r.error);
@@ -110,7 +111,18 @@
     if (await getSetting('styleVer', 1) < 2) { await setSetting('verbosity', def); await setSetting('styleVer', 2); }
     return { verb: await getSetting('verbosity', def), direct: await getSetting('directness', st.directness != null ? st.directness : 0.5) };
   }
-  async function buildMessages(userText) {
+  const roomsOf = () => (persona.rooms && Object.keys(persona.rooms).length) ? persona.rooms : { talk: { name: '雑談', temperature: 0.8, prompt: '', starters: [] } };
+  const langFor = (r) => r === 'english' ? (fbOn ? 'learn' : 'en') : 'ja';
+  function booksText() {
+    const list = bookCache.slice(-30).reverse().map(b => '『' + b.title + '』' + (b.author ? '(' + b.author + ')' : '') + ' ' + b.status + (b.note ? ': ' + b.note : ''));
+    return list.join('\n') || '（まだ登録なし）';
+  }
+  function newsText() {
+    return newsItems.map((n, i) => (i + 1) + '. ' + n.title + (n.desc ? ' — ' + n.desc : '') + (n.date ? ' (' + n.date + ')' : '')).join('\n') || '（取得できていません）';
+  }
+  async function buildMessages(userText, o) {
+    o = o || {};
+    const rm = o.room || room, lg = o.lang || lang;
     const { verb, direct } = await styleVals();
     const profile = (await dbAll('profile')).map(p => '- ' + p.key + ': ' + p.value).join('\n') || '（まだ何も知らない）';
     const mems = (await retrieveMemories(userText)).map(t => '- ' + t.replace(/\n+/g, ' / ')).join('\n') || '（なし）';
@@ -120,19 +132,25 @@
       .replace(/\{maxSentences\}/g, String(Math.round(2 + verb * 12)))
       .replace(/\{profile\}/g, profile).replace(/\{memories\}/g, mems).replace(/\{notes\}/g, notes).replace(/\{now\}/g, now);
     if (direct < 0.35) sys += '\n指摘はより婉曲に。'; else if (direct > 0.65) sys += '\n指摘は率直に。';
+    const rdef = roomsOf()[rm] || {};
+    if (rdef.prompt) sys += '\n' + rdef.prompt.replace(/\{books\}/g, booksText()).replace(/\{newsTime\}/g, newsTs ? new Date(newsTs).toLocaleString('ja-JP', { dateStyle: 'short', timeStyle: 'short' }) : '不明').replace(/\{news\}/g, newsText());
     const n = Math.max(6, Math.round(2 + verb * 12));
-    if (lang === 'ja') {
-  sys += '\n\n# 返答の長さ（重要）\n会話例は口調の見本であり、長さの見本ではない。短く切り上げない。\n- 挨拶や短い一言にも2〜4文で返し、関連する話題を一つ広げるか、質問を一つ返す。\n- 質問・相談・意見を求められたら、結論→理由→具体策の順に' + n + '文以上で詳しく書く。必要なら箇条書きを使う。';
+    if (o.touch) {
+      sys += '\n' + (persona.touchChat || '');
+    } else if (lg === 'ja') {
+      sys += '\n\n# 返答の長さ（重要）\n会話例は口調の見本であり、長さの見本ではない。短く切り上げない。\n- 挨拶や短い一言にも2〜4文で返し、関連する話題を一つ広げるか、質問を一つ返す。\n- 質問・相談・意見を求められたら、結論→理由→具体策の順に' + n + '文以上で詳しく書く。必要なら箇条書きを使う。';
     } else {
       sys += '\n\n# Reply length (important)\nThe examples show tone, not length. Do not cut replies short.\n- Even short greetings get 2-4 sentences: add one related remark or ask one question.\n- For questions, requests for advice or opinions, write at least ' + n + ' sentences: conclusion, reasons, concrete steps. Use bullet points when helpful.';
     }
-    sys += (persona.lang && persona.lang[lang]) || '';
+    if (!o.touch) sys += (persona.lang && persona.lang[lg]) || '';
+    lastSystem = sys;
     const msgs = [{ role: 'system', content: sys }];
-    ((lang !== 'ja' && persona.fewshot_en) || persona.fewshot || []).slice(0, 10).forEach(f => { msgs.push({ role: 'user', content: f.user }, { role: 'assistant', content: f.assistant }); });
-    const hist = (await dbAll('messages')).slice(-16);
+    ((lg !== 'ja' && persona.fewshot_en) || persona.fewshot || []).slice(0, rm === 'talk' ? 10 : 4).forEach(f => { msgs.push({ role: 'user', content: f.user }, { role: 'assistant', content: f.assistant }); });
+    const hist = (await dbAll('messages')).filter(m => (m.room || 'talk') === rm).slice(-16);
     hist.forEach(m => msgs.push({ role: m.role, content: m.raw || m.text }));
     return msgs;
   }
+  let lastSystem = '';
 
   /* ---------- backends ---------- */
   const providers = () => lsGet('grau.providers', []);
@@ -303,10 +321,8 @@
   }
   function metaOf(m) {
     const meta = el('div', { class: 'meta' }, hhmm(m.ts));
-    if (m.role === 'assistant') {
-      const s = srcLabel(m); if (s) meta.append('・' + s + (m.lang === 'en' ? '・英語' : m.lang === 'learn' ? '・学習' : ''));
-      meta.append(el('button', { class: 'more', 'aria-label': 'メニュー', onclick: (e) => { e.stopPropagation(); openMenu(m, e.currentTarget); } }, '⋯'));
-    }
+    if (m.role === 'assistant') { const s = srcLabel(m); if (s) meta.append('・' + s + (m.lang === 'en' ? '・英語' : m.lang === 'learn' ? '・学習' : '')); }
+    meta.append(el('button', { class: 'more', 'aria-label': 'メニュー', onclick: (e) => { e.stopPropagation(); openMenu(m, e.currentTarget); } }, '⋯'));
     return meta;
   }
   function buildRow(m, animate) {
@@ -316,7 +332,8 @@
     const row = el('div', { class: 'm ' + (m.role === 'user' ? 'user' : 'grau') + (animate ? ' in' : '') });
     if (m.role === 'assistant') row.append(el('div', { class: 'av' }));
     row.append(col);
-    if (m.role === 'assistant') attachHold(b, m);
+    row._m = m;
+    attachHold(b, m);
     return row;
   }
   function addMsg(m, animate) {
@@ -337,7 +354,7 @@
   }
   async function finishGrau(h, m) {
     m.role = 'assistant'; m.ts = Date.now();
-    m.id = await dbPut('messages', m); history.push(m);
+    m.room = m.room || room; m.id = await dbPut('messages', m); lastMsgTs = m.ts; history.push(m);
     const stick = nearBottom();
     h.row.replaceWith(buildRow(m, false));
     if (stick) toBottom();
@@ -346,15 +363,22 @@
   /* ---------- menu (long-press / ⋯) ---------- */
   const menu = $('menu');
   function closeMenu() { menu.hidden = true; }
-  function openMenu(m, anchor) {
+  function popMenu(anchor, items) {
     menu.textContent = '';
-    const item = (label, fn) => menu.append(el('button', { type: 'button', onclick: async () => { closeMenu(); await fn(); } }, label));
-    item('コピー', () => { copyText(m.text); toast('コピーしました'); });
-    item(m.noMem ? '記憶させない（設定済み）' : '記憶させない', () => noMemory(m));
+    items.forEach(([label, fn]) => menu.append(el('button', { type: 'button', onclick: async (e) => { if (items.keep && items.keep(label)) return; closeMenu(); await fn(); } }, label)));
     menu.hidden = false;
     const r = anchor.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
     menu.style.left = Math.max(8, Math.min(window.innerWidth - mw - 8, r.left)) + 'px';
     menu.style.top = Math.max(8, r.top - mh - 4 > 8 ? r.top - mh - 4 : r.bottom + 4) + 'px';
+  }
+  function openMenu(m, anchor) {
+    const items = [['コピー', () => { copyText(m.text); toast('コピーしました'); }]];
+    const lastA = [...history].reverse().find(x => x.role === 'assistant');
+    if (m.role === 'assistant') {
+      if (m === lastA && !busy && history.indexOf(m) > 0) items.push(['再生成', () => regen(m)]);
+      items.push([m.noMem ? '記憶させない（設定済み）' : '記憶させない', () => noMemory(m)]);
+    } else if (!busy) items.push(['編集して再送', () => editResend(m)]);
+    popMenu(anchor, items);
   }
   document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); }, true);
   function attachHold(node, m) {
@@ -414,20 +438,12 @@
     send(t);
   });
 
-  /* ---------- language mode ---------- */
-  function paintLang() {
-    document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
-    msgBox.placeholder = lang === 'ja' ? 'メッセージ' : lang === 'en' ? 'Message' : 'Write in English';
-  }
-  async function setLang(v) { lang = v; await setSetting('lang', v); paintLang(); }
-  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
-
   /* ---------- talk (token-free) ---------- */
   let talkReady = false;
   async function talkCtx(now) {
     const profile = await dbAll('profile');
     const sums = (await dbAll('summaries')).map(s => s.text);
-    const users = history.filter(m => m.role === 'user' && !m.noMem).map(m => m.text).concat(tUser);
+    const users = (await dbAll('messages')).filter(m => m.role === 'user' && !m.noMem).slice(-8).map(m => m.text).concat(tUser);
     return window.GrauTalk.buildCtx(profile, sums, users, now);
   }
   const BYE = /^(またね|じゃあね|じゃね|ばいばい|バイバイ)[。.～〜]?$/;
@@ -439,8 +455,7 @@
   async function goodbye(userText) {
     if (busy) return;
     setBusy(true); stopped = false; lastInput = Date.now();
-    const um = { role: 'user', text: userText || 'またね', ts: Date.now() };
-    um.id = await dbPut('messages', um); addMsg(um, true); toBottom();
+    const um = await saveMsg({ role: 'user', text: userText || 'またね', ts: Date.now(), room: 'talk' }); addMsg(um, true); toBottom();
     const h = startGrauRow(); emote('thinking');
     await sleep(550 + Math.random() * 300);
     const f = window.GrauTalk.farewell(await talkCtx());
@@ -452,7 +467,8 @@
   const replyBox = $('reply');
   let cur = { text: '', emo: 'idle', chips: [] }, chipMode = 'quick', touchLastTs = 0, tUser = [], panelTimer = null;
   const TQUICK = ['話して', 'おはよう', 'ありがとう', '疲れた', 'またね'];
-  function setPanel(t) { replyBox.textContent = t || ''; replyBox.hidden = !t; }
+  function setPanel(t, src) { $('rtext').textContent = t || ''; $('srcTag').textContent = t && src ? src : ''; replyBox.hidden = !t; }
+  const srcOf = () => cur.src === undefined ? '定型' : cur.src;
   async function logTouch(role, text) {
     touchLastTs = Date.now();
     if (role === 'user') tUser.push(text), tUser = tUser.slice(-10);
@@ -474,6 +490,7 @@
     if (cur.chips && cur.chips.length) { chipMode = cur.dlg ? 'dlg' : 'follow'; labels = cur.chips.filter(x => x !== 'またね').concat(['またね']); }
     else { chipMode = 'quick'; labels = quickLabels(); }
     labels.forEach(c => box.append(el('button', { type: 'button', onclick: () => onTChip(c) }, c)));
+    box.append(el('button', { type: 'button', class: 'pen', 'aria-label': '自由に話す', onclick: openCompose }, '✎'));
     box.scrollTop = 0;
   }
   const DLG_KEY = 'grau.dialog', MIN30 = 30 * 60 * 1000;
@@ -489,7 +506,7 @@
     cur = { text: node.text, emo: node.emo, chips: node.chips.map(c => c.label), dchips: node.chips, dlg: end ? null : { id, node: nodeId } };
     if (end) { const m = miniSet(null, 'ほかには'); cur.chips = m.chips; cur.quickSet = m.quickSet; }
     saveDlg(); clearTimeout(panelTimer);
-    setPanel(cur.text); emote(cur.emo); renderTChips();
+    setPanel(cur.text, srcOf()); emote(cur.emo); renderTChips();
     await logTouch('grau', cur.text);
   }
   // after a one-shot reply or a finished dialog: 「ほかには」 + 2 time-appropriate quick buttons + 「またね」
@@ -511,15 +528,15 @@
     await showDialogNode(d.id, d.start, node); return true;
   }
   async function showLine(line, record) {
-    cur = { text: line.text, emo: line.emo || 'idle', chips: line.chips || [], quickSet: line.quickSet || [], hold: !!line.hold }; saveDlg();
+    cur = { text: line.text, emo: line.emo || 'idle', chips: line.chips || [], quickSet: line.quickSet || [], hold: !!line.hold, src: line.src, newsTitle: line.newsTitle }; saveDlg();
     clearTimeout(panelTimer);
-    setPanel(cur.text); emote(cur.emo); renderTChips();
+    setPanel(cur.text, srcOf()); emote(cur.emo); renderTChips();
     if (record !== false) await logTouch('grau', cur.text);
   }
   // touch reactions replace the panel text for ~4s, then it is restored
   function flashPanel(text) {
     setPanel(text); clearTimeout(panelTimer);
-    panelTimer = setTimeout(() => setPanel(cur.text), 4000);
+    panelTimer = setTimeout(() => setPanel(cur.text, srcOf()), 4000);
   }
   async function onTChip(label) {
     lastInput = Date.now(); holdSeq++;
@@ -537,8 +554,10 @@
       }
     }
     if (label === 'またね') { const f = T.farewell(ctx); await showLine({ text: f.text, emo: f.emo }); setTimeout(() => emote('thinking'), 3000); return; }
+    if (label === 'チャットで続ける') { await setRoom('talk'); showTab('chat'); return; }
+    if (label === '詳しく' && cur.newsTitle) { await setRoom('news'); showTab('chat'); msgBox.value = 'このニュースについて：' + cur.newsTitle; autosize(); syncSend(); return; }
     if (label === 'チャットで聞く') { msgBox.value = 'さっきの話を詳しく：' + cur.text; autosize(); syncSend(); showTab('chat'); return; }
-    if (label === '話して') { if (Math.random() < 0.6 && await startDialog(ctx)) return; const it = T.pickInitiate(ctx); await showLine(it ? { text: it.text, emo: it.emo, chips: it.replies } : { text: '今は、話すことがありません。', emo: 'idle' }); return; }
+    if (label === '話して') { const nl = await newsLine(); if (nl) { await showLine(nl); return; } if (Math.random() < 0.6 && await startDialog(ctx)) return; const it = T.pickInitiate(ctx); await showLine(it ? { text: it.text, emo: it.emo, chips: it.replies } : { text: '今は、話すことがありません。', emo: 'idle' }); return; }
     if (label === 'ほかには' || label === 'それで？') {
       if (await startDialog(ctx)) return;
       const it = T.pickInitiate(ctx); await showLine(it ? { text: it.text, emo: it.emo, chips: it.replies } : { text: '今は、話すことがありません。', emo: 'idle' }); return;
@@ -595,10 +614,11 @@
   const HOUR3 = 3 * 3600 * 1000, MIN10 = 10 * 60 * 1000;
   async function maybeInitiate(reason) {
     if (busy || summing || !talkReady) return false;
-    const lastChat = history.length ? history[history.length - 1].ts : 0;
+    const lastChat = lastMsgTs;
     if (reason === 'resume' && Date.now() - Math.max(lastChat, touchLastTs) < HOUR3) return false;
     dlgExpired();
     if (cur.dlg) return false;
+    { const nl = await newsLine(); if (nl) { showTab('touch'); await showLine(nl); return true; } }
     if (reason === 'idle' && Math.random() < 0.5) { const c = await talkCtx(); showTab('touch'); if (await startDialog(c)) return true; }
     const item = window.GrauTalk.pickInitiate(await talkCtx());
     if (!item) return false;
@@ -614,6 +634,134 @@
       if (document.hidden || busy || rest > 0 || !$('touch').classList.contains('on') || (cur.chips && cur.chips.length)) return armIdle(Math.max(rest, 60000));
       idleDone = true; await maybeInitiate('idle');
     }, ms);
+  }
+
+  /* ---------- ふれあい: free text (compose) ---------- */
+  const compose = $('compose'), cmsg = $('cmsg'), stageEl = $('stage');
+  let composing = false, composeBusy = false;
+  const postCompose = (v) => { try { frame.contentWindow.postMessage(JSON.stringify({ type: 'compose', value: v }), '*'); } catch (e) {} };
+  const setCbH = () => document.documentElement.style.setProperty('--cbH', compose.offsetHeight + 'px');
+  function openCompose() {
+    if (composing || busy) return;
+    composing = true;
+    const sh = stageEl.offsetHeight; stageEl.style.height = sh + 'px'; stageEl.style.flex = 'none';   // keep the iframe size while the keyboard resizes the WebView
+    $('touch').classList.add('composing'); $('tchips').style.display = 'none'; compose.hidden = false;
+    setCbH(); postCompose(true); cmsg.focus();
+  }
+  function closeCompose() {
+    if (!composing) return;
+    composing = false; compose.hidden = true; $('tchips').style.display = ''; $('touch').classList.remove('composing');
+    stageEl.style.flex = ''; stageEl.style.height = ''; cmsg.blur(); postCompose(false);
+  }
+  cmsg.addEventListener('input', () => {
+    cmsg.style.height = 'auto'; cmsg.style.height = Math.min(cmsg.scrollHeight, parseFloat(getComputedStyle(cmsg).lineHeight) * 4 + 20) + 'px';
+    $('csend').disabled = !cmsg.value.trim(); setCbH();
+  });
+  $('cclose').onclick = () => closeCompose();
+  $('csend').addEventListener('mousedown', (e) => e.preventDefault());
+  compose.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const t = cmsg.value.trim(); if (!t || busy) return;
+    cmsg.value = ''; cmsg.style.height = ''; $('csend').disabled = true;
+    closeCompose(); composeSend(t);
+  });
+  replyBox.addEventListener('click', () => { if (composeBusy) { stopped = true; if (curAbort) curAbort.abort(); if (curLocalId && NATIVE) window.GrauNative.cancel(curLocalId); } });
+  async function composeSend(text) {
+    lastInput = Date.now(); holdSeq++; sayYou(text); tUser.push(text); tUser = tUser.slice(-10);
+    await logTouch('user', text);
+    const ctx = await talkCtx(), T = window.GrauTalk;
+    await saveMsg({ role: 'user', text, ts: Date.now(), room: 'talk' });
+    if (talkReady && text.length <= 30 && await getSetting('talkRules', true)) {
+      const r = T.matchRule(text, ctx);
+      if (r) {
+        await saveMsg({ role: 'assistant', text: r.text, raw: r.text, emo: r.emo, src: 'rule', ts: Date.now(), room: 'talk' });
+        const m = miniSet(ctx, 'ほかには');
+        await showLine({ text: r.text, emo: r.emo, chips: m.chips, quickSet: m.quickSet, src: '定型' }); return;
+      }
+    }
+    setBusy(true); composeBusy = true; stopped = false;
+    cur = { text: '…', emo: 'thinking', chips: [], hold: true }; setPanel('…', ''); renderTChips(); emote('thinking');
+    const saved = lang; lang = 'ja';
+    let res = null, err = null;
+    try {
+      const msgs = await buildMessages(text, { room: 'talk', lang: 'ja', touch: true });
+      res = await route(text, msgs, { maxTokens: 200, apiMaxTokens: 300, temperature: (roomsOf().talk || {}).temperature || 0.8 }, (acc) => setPanel(cleanText(acc) || '…', ''));
+    } catch (e) { err = e; } finally { lang = saved; }
+    const raw = res && res.raw;
+    let shown, emo = 'idle', src = '', meta = {};
+    if (res == null && !err) { shown = NO_BACKEND; emo = 'sigh'; }
+    else if (err && !raw) { shown = stopped ? '（中断しました）' : '応答に失敗しました（' + err.message + '）'; emo = 'gloom'; }
+    else { shown = cleanText(raw) || '…'; emo = parseEmo(raw); src = res.src === 'api' ? 'API(' + res.prov + ')' : '端末'; meta = { src: res.src, prov: res.prov }; }
+    await saveMsg(Object.assign({ role: 'assistant', text: shown, raw: raw || shown, emo, ts: Date.now(), room: 'talk' }, meta));
+    composeBusy = false; setBusy(false);
+    await showLine({ text: shown, emo, chips: raw ? ['チャットで続ける'] : [], src });
+  }
+
+  /* ---------- bookshelf ---------- */
+  async function loadBooks() { bookCache = await dbAll('books'); }
+  function openBookForm() { ['bkTitle', 'bkAuthor', 'bkNote'].forEach(i => $(i).value = ''); $('bkStatus').value = '読みたい'; $('bookDlg').hidden = false; $('bkTitle').focus(); }
+  $('bkClose').onclick = () => { $('bookDlg').hidden = true; };
+  $('bookForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const title = $('bkTitle').value.trim(); if (!title) return;
+    await dbPut('books', { title, author: $('bkAuthor').value.trim(), status: $('bkStatus').value, note: $('bkNote').value.trim(), ts: Date.now() });
+    await loadBooks(); $('bookDlg').hidden = true; toast('本棚に追加しました');
+    if ($('memory').classList.contains('on')) renderBooks();
+  });
+  $('addBookMem').onclick = openBookForm;
+  async function renderBooks() {
+    const box = $('bookList'); box.textContent = '';
+    for (const b of bookCache.slice().reverse()) {
+      const sel = el('select', { onchange: async () => { b.status = sel.value; await dbPut('books', b); } }, ...['読みたい', '読書中', '読了'].map(s => el('option', { selected: s === b.status }, s)));
+      box.append(el('div', { class: 'book' }, el('div', { class: 't' }, '『' + b.title + '』' + (b.author ? ' ' + b.author : ''), b.note ? el('small', null, b.note) : ''), sel,
+        twoTap(el('button', { class: 'danger' }, '削除'), async () => { await dbDel('books', b.id); await loadBooks(); renderBooks(); })));
+    }
+    if (!box.firstChild) box.append(el('div', { class: 'small' }, 'まだ登録がありません'));
+  }
+
+  /* ---------- news (NHK RSS via native httpGet) ---------- */
+  let newsOn = true;
+  const NEWS_FEEDS = ['cat0', 'cat4', 'cat5', 'cat6', 'cat3'].map(c => 'https://www3.nhk.or.jp/rss/news/' + c + '.xml');
+  const NEWS_FIXTURE = ['政府が来年度予算案の概算要求を決定', '日銀が金融政策を現状維持', '国際会議で気候変動対策の新たな枠組みに合意', '新型ロケットの打ち上げに成功', '全国で記録的な寒波、交通に影響'].map((t, i) => ({ title: t, desc: 'テスト用の見出しです。', ts: Date.now() - i * 3600e3 }));
+  const httpCbs = {};
+  window.grauOnHttp = (id, ok, body) => { const c = httpCbs[id]; if (c) { delete httpCbs[id]; c(ok, body); } };
+  function httpGet(url) {
+    return new Promise((res) => {
+      if (!NATIVE || !window.GrauNative.httpGet) return res(null);
+      const id = 'h' + Date.now() + Math.random().toString(36).slice(2, 5);
+      const to = setTimeout(() => { delete httpCbs[id]; res(null); }, 15000);
+      httpCbs[id] = (ok, body) => { clearTimeout(to); res(ok ? body : null); };
+      window.GrauNative.httpGet(id, url);
+    });
+  }
+  function parseRss(xml) {
+    try {
+      const d = new DOMParser().parseFromString(xml, 'text/xml');
+      const tx = (i, t) => { const n = i.getElementsByTagName(t)[0]; return n ? n.textContent.trim() : ''; };
+      return [...d.getElementsByTagName('item')].map(i => ({ title: tx(i, 'title'), desc: tx(i, 'description').replace(/<[^>]*>/g, '').slice(0, 90), ts: Date.parse(tx(i, 'pubDate')) || 0 })).filter(x => x.title);
+    } catch (e) { return []; }
+  }
+  const fmtDate = (ts) => ts ? new Date(ts).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  async function refreshNews(force) {
+    if (!newsOn) return;
+    if (!force && newsTs && Date.now() - newsTs < 3 * 3600e3) return;
+    let items = [];
+    if (!NATIVE) items = NEWS_FIXTURE;
+    else { const bodies = await Promise.all(NEWS_FEEDS.map(httpGet)); bodies.forEach(b => { if (b) items = items.concat(parseRss(b)); }); }
+    const seen = new Set();
+    items = items.filter(x => !seen.has(x.title) && seen.add(x.title)).sort((p, q) => q.ts - p.ts).slice(0, 15).map(x => Object.assign(x, { date: fmtDate(x.ts) }));
+    if (!items.length) return;
+    newsItems = items; newsTs = Date.now();
+    await setSetting('newsCache', { items, ts: newsTs });
+  }
+  async function newsLine(force) {
+    if (!newsOn || !newsItems.length) return null;
+    const k = today(); let s = await getSetting('newsShown', { d: '', n: 0 });
+    if (s.d !== k) s = { d: k, n: 0 };
+    if (s.n >= 2 || (!force && Math.random() > 0.25)) return null;
+    s.n++; await setSetting('newsShown', s);
+    const it = newsItems[Math.floor(Math.random() * Math.min(newsItems.length, 8))];
+    return { text: '今日のニュースです。' + it.title + '。', emo: 'question', chips: ['詳しく', 'へえ'], newsTitle: it.title, src: '定型' };
   }
 
   /* ---------- notifications (native) ---------- */
@@ -660,6 +808,7 @@
     if (!window.__grauReady) return;
     window.grauCheckPending();
     await sleep(50);
+    refreshNews(false);
     await maybeInitiate('resume');
     pushQueue();
   }
@@ -667,18 +816,22 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) onShow(); });
 
   /* ---------- chat ---------- */
-  async function send(text) {
+  async function saveMsg(m) { m.room = m.room || 'talk'; m.id = await dbPut('messages', m); lastMsgTs = m.ts; return m; }
+  async function send(text, opts) {
+    opts = opts || {};
     if (busy) return;
-    if (talkReady && lang === 'ja' && BYE.test(text.trim())) return goodbye(text.trim());
+    if (talkReady && room === 'talk' && lang === 'ja' && !opts.regen && BYE.test(text.trim())) return goodbye(text.trim());
     setBusy(true); stopped = false;
     clearTimeout(idleTimer); lastInput = Date.now();
-    const um = { role: 'user', text, ts: Date.now() };
-    um.id = await dbPut('messages', um);
-    addMsg(um, true); toBottom();
+    const rm = room, lg = lang;
+    const st = $('starters'); if (st) st.remove();
+    let um = opts.regen;
+    if (!um) { um = await saveMsg({ role: 'user', text, ts: Date.now(), room: rm }); addMsg(um, true); }
+    toBottom();
     const h = startGrauRow(); emote('thinking');
 
-    // 1) 定型（トークンを使わない）
-    if (talkReady && lang === 'ja' && text.length <= 30 && await getSetting('talkRules', true)) {
+    // 1) 定型（トークンを使わない）: 雑談 + 日本語のみ
+    if (talkReady && rm === 'talk' && lg === 'ja' && text.length <= 30 && await getSetting('talkRules', true)) {
       const ctx = await talkCtx();
       const r = window.GrauTalk.matchRule(text, ctx);
       if (r) {
@@ -692,21 +845,99 @@
     // 2) LLM
     let res = null, err = null;
     try {
-      const msgs = await buildMessages(text);
+      const msgs = await buildMessages(text, { room: rm, lang: lg });
       const sv = await styleVals();
-      res = await route(text, msgs, { maxTokens: Math.round(120 + sv.verb * 500), apiMaxTokens: 1500, temperature: 0.7 }, (acc) => h.update(cleanText(acc)));
+      const temp = (roomsOf()[rm] || {}).temperature || 0.7;
+      res = await route(text, msgs, { maxTokens: Math.round(120 + sv.verb * 500), apiMaxTokens: 1500, temperature: temp }, (acc) => h.update(cleanText(acc)));
     } catch (e) { err = e; }
     const raw = res && res.raw;
     let shown, emo = 'idle', meta = {};
     if (res == null && !err) { shown = NO_BACKEND; emo = 'sigh'; }
     else if (err && !raw) { shown = stopped ? '（中断しました）' : '応答に失敗しました（' + err.message + '）。設定を確認してください。'; emo = 'gloom'; }
-    else { shown = cleanText(raw) || '…'; emo = parseEmo(raw); meta = { src: res.src, prov: res.prov, lang }; }
-    await finishGrau(h, Object.assign({ text: shown, raw: raw || shown, emo }, meta));
+    else { shown = cleanText(raw) || '…'; emo = parseEmo(raw); meta = { src: res.src, prov: res.prov, lang: lg === 'ja' ? undefined : lg }; }
+    await finishGrau(h, Object.assign({ text: shown, raw: raw || shown, emo, room: rm }, meta));
     emote(emo);
     setBusy(false);
     scheduleIdle();
   }
-  window.grauBack = () => { if (!menu.hidden) { closeMenu(); return true; } if (!$('touch').classList.contains('on')) { showTab('touch'); return true; } return false; };
+
+  /* ---------- rooms ---------- */
+  const roomName = (r) => (roomsOf()[r] || {}).name || r;
+  function paintRoom() {
+    const box = $('rooms'); box.textContent = '';
+    ROOM_ORDER.filter(r => roomsOf()[r]).forEach(r => box.append(el('button', { type: 'button', class: r === room ? 'on' : '', 'data-room': r, onclick: () => setRoom(r) }, roomName(r))));
+    const on = box.querySelector('.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+    $('tgFb').hidden = room !== 'english'; $('addBookBtn').hidden = room !== 'books';
+    $('roomTools').hidden = room !== 'english' && room !== 'books';
+    $('tgFb').textContent = '添削 ' + (fbOn ? 'ON' : 'OFF');
+    msgBox.placeholder = room === 'english' ? (fbOn ? 'Write in English' : 'Message') : 'メッセージ';
+  }
+  async function loadRoom() {
+    const all = (await dbAll('messages')).filter(m => (m.room || 'talk') === room);
+    history = []; lastDay = ''; log.textContent = '';
+    all.slice(-80).forEach(m => addMsg(m, false));
+    if (!history.length) showStarters();
+    toBottom(); wasNear = true; applySearch();
+  }
+  function showStarters() {
+    const r = roomsOf()[room] || {}; const box = el('div', { id: 'starters' }, el('div', { class: 't' }, r.name ? r.name + 'の話題' : ''));
+    (r.starters || []).forEach(s => box.append(el('button', { type: 'button', onclick: () => { msgBox.value = s; autosize(); syncSend(); msgBox.focus(); } }, s)));
+    if (r.starters && r.starters.length) log.append(box);
+  }
+  async function setRoom(r, silent) {
+    if (!roomsOf()[r]) r = 'talk';
+    if (busy && r !== room) { toast('応答中です'); return; }
+    room = r; lang = langFor(r); await setSetting('room', r);
+    closeSearch(); paintRoom(); await loadRoom();
+    if (r === 'news') refreshNews(false);
+  }
+  $('tgFb').onclick = async () => { fbOn = !fbOn; await setSetting('fbOn', fbOn); lang = langFor(room); paintRoom(); };
+  $('addBookBtn').onclick = () => openBookForm();
+
+  /* ---------- room menu / search / scroll button ---------- */
+  let resetArmed = false;
+  $('roomMenuBtn').onclick = (e) => {
+    e.stopPropagation(); resetArmed = false;
+    const items = [['会話をリセット', async () => {
+      if (busy) return toast('応答中です');
+      for (const m of (await dbAll('messages')).filter(x => (x.room || 'talk') === room)) await dbDel('messages', m.id);
+      await loadRoom(); toast(roomName(room) + 'の会話を消しました');
+    }]];
+    items.keep = (label) => { if (!resetArmed) { resetArmed = true; const b = [...menu.children].find(x => x.textContent === label); if (b) b.textContent = '本当に消す'; return true; } return false; };
+    popMenu($('roomMenuBtn'), items);
+    menu.style.top = ($('roomMenuBtn').getBoundingClientRect().bottom + 4) + 'px';
+  };
+  function applySearch() {
+    const q = $('searchIn').value.trim().toLowerCase();
+    let any = false;
+    [...log.children].forEach(c => {
+      if (c.classList.contains('day')) c.classList.toggle('hide', !!q);
+      else if (c._m) { const hit = !!q && (c._m.text || '').toLowerCase().includes(q); c.classList.toggle('hit', hit); c.classList.toggle('hide', !!q && !hit); any = any || hit; }
+    });
+  }
+  function closeSearch() { $('searchBar').hidden = true; $('searchIn').value = ''; applySearch(); }
+  $('srchBtn').onclick = () => { const s = $('searchBar'); if (s.hidden) { s.hidden = false; $('searchIn').focus(); } else closeSearch(); };
+  $('searchX').onclick = closeSearch;
+  $('searchIn').addEventListener('input', applySearch);
+  const tbb = $('toBottomBtn');
+  log.addEventListener('scroll', () => { tbb.hidden = nearBottom(); });
+  tbb.onclick = () => { toBottom(); tbb.hidden = true; };
+
+  /* ---------- regenerate / edit & resend ---------- */
+  async function regen(m) {
+    const i = history.indexOf(m); const prev = history[i - 1];
+    if (!prev || prev.role !== 'user' || busy) return;
+    await dbDel('messages', m.id); history.splice(i, 1);
+    const row = [...log.children].find(c => c._m === m); if (row) row.remove();
+    await send(prev.text, { regen: prev });
+  }
+  async function editResend(m) {
+    const i = history.indexOf(m);
+    for (const x of history.slice(i)) await dbDel('messages', x.id);
+    await loadRoom();
+    msgBox.value = m.text; autosize(); syncSend(); msgBox.focus();
+  }
+  window.grauBack = () => { if (composing) { closeCompose(); return true; } if (!$('bookDlg').hidden) { $('bookDlg').hidden = true; return true; } if (!menu.hidden) { closeMenu(); return true; } if (!$('touch').classList.contains('on')) { showTab('touch'); return true; } return false; };
 
   /* ---------- tabs ---------- */
   function showTab(n) {
@@ -714,7 +945,8 @@
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === n));
     if (n === 'memory') renderMemory(); if (n === 'settings') renderSettings();
     if (n === 'touch' && window.__grauReady) dlgExpired();
-    if (n === 'chat') { setTimeout(toBottom, 0); wasNear = true; }
+    if (n === 'chat') { if (!busy) loadRoom(); setTimeout(toBottom, 0); wasNear = true; }
+    if (n !== 'touch') closeCompose();
   }
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
 
@@ -725,6 +957,7 @@
     return btn;
   }
   async function renderMemory() {
+    renderBooks();
     const pl = $('profileList'); pl.textContent = '';
     for (const p of await dbAll('profile')) {
       const v = el('textarea', { value: p.value, rows: 1 });
@@ -788,6 +1021,7 @@
     renderLlm(); renderProviders(); renderPresets();
     $('tmpl').value = await getSetting('tmpl', 'gemma');
     $('talkRules').checked = await getSetting('talkRules', true);
+    $('newsOn').checked = newsOn;
     const nc = notifCfg();
     $('notifOn').disabled = $('notifT1').disabled = $('notifT2').disabled = !nc;
     if (nc) { $('notifOn').checked = nc.enabled; $('notifT1').value = nc.t1; $('notifT2').value = nc.t2; }
@@ -798,6 +1032,7 @@
   function styleText(v, d) { $('styleText').textContent = '返答は約' + Math.round(2 + v * 12) + '文以内 / 指摘: ' + (d < 0.35 ? '婉曲' : d > 0.65 ? '率直' : '標準'); }
   $('sVerb').oninput = async (e) => { await setSetting('verbosity', +e.target.value); styleText(+e.target.value, +$('sDirect').value); };
   $('sDirect').oninput = async (e) => { await setSetting('directness', +e.target.value); styleText(+$('sVerb').value, +e.target.value); };
+  $('newsOn').onchange = async (e) => { newsOn = e.target.checked; await setSetting('newsOn', newsOn); if (newsOn) refreshNews(true); };
   $('talkRules').onchange = (e) => setSetting('talkRules', e.target.checked);
   function saveNotif() {
     if (!NATIVE || !window.GrauNative.setNotify) return;
@@ -812,7 +1047,7 @@
   $('dlModel').onclick = () => { const u = $('dlUrl').value.trim(); if (!u) return; NATIVE ? window.GrauNative.downloadModel(u) : toast('アプリ版でのみ使えます'); };
   $('dlCancel').onclick = () => NATIVE && window.GrauNative.cancelDownload();
   $('delModel').onclick = () => NATIVE && window.GrauNative.deleteModel();
-  $('clearChat').onclick = async () => { await dbClear('messages'); await setSetting('lastSummarized', 0); history = []; lastDay = ''; log.textContent = ''; toast('会話履歴を消しました'); };
+  $('clearChat').onclick = async () => { await dbClear('messages'); await setSetting('lastSummarized', 0); await loadRoom(); toast('会話履歴を消しました'); };
 
   /* ---------- export / import ---------- */
   async function exportAll() {
@@ -874,17 +1109,20 @@
     await openDB();
     persona = await loadPersona();
     talkReady = !!(await window.GrauTalk.load());
-    lang = await getSetting('lang', 'ja'); paintLang();
-    const stored = await dbAll('messages');
-    stored.slice(-80).forEach(m => addMsg(m, false));
-    toBottom();
+    newsOn = await getSetting('newsOn', true); fbOn = await getSetting('fbOn', true);
+    const nc = await getSetting('newsCache', null); if (nc) { newsItems = nc.items || []; newsTs = nc.ts || 0; }
+    await loadBooks();
+    lastMsgTs = (await dbAll('messages')).reduce((t, m) => Math.max(t, m.ts || 0), 0);
+    room = await getSetting('room', 'talk'); if (!roomsOf()[room]) room = 'talk'; lang = langFor(room);
+    paintRoom(); await loadRoom();
     const tl = await dbAll('touchlog');
     tUser = tl.filter(r => r.role === 'user').slice(-10).map(r => r.text);
     if (tl.length) touchLastTs = tl[tl.length - 1].ts;
     const lg = [...tl].reverse().find(r => r.role === 'grau');
     cur = { text: lg ? lg.text : 'ご用件をどうぞ。', emo: 'idle', chips: [] };
     try { const s = JSON.parse(localStorage.getItem('grau.dialog')); if (s && s.cur && s.cur.dlg && Date.now() - s.ts < 30 * 60 * 1000) cur = s.cur; } catch (e) {}
-    setPanel(cur.text); renderTChips();
+    setPanel(cur.text, srcOf()); renderTChips();
+    refreshNews(false);
     if (!providers().length && !(await getSetting('seeded', false))) {
       saveProviders(PRESETS.map(p => ({ id: mkId(), name: p.name, base: p.base, model: p.model, key: '', cap: 200 })));
       await setSetting('seeded', true);
@@ -904,6 +1142,6 @@
     await maybeInitiate('resume');
     pushQueue();
     armIdle(MIN10);
-    window.grauDebug = { initiate: async () => { const it = window.GrauTalk.pickInitiate(await talkCtx()); if (it) await postInitiate(it); return !!it; }, history: () => history, cur: () => cur, talkReady: () => talkReady, queue: pushQueue };
+    window.grauDebug = { initiate: async () => { const it = window.GrauTalk.pickInitiate(await talkCtx()); if (it) await postInitiate(it); return !!it; }, history: () => history, cur: () => cur, lastSystem: () => lastSystem, setRoom, books: () => bookCache, news: () => newsItems, newsLine: async () => { const l = await newsLine(true); if (l) await showLine(l); return !!l; }, room: () => room, talkReady: () => talkReady, queue: pushQueue };
   })();
 })();
