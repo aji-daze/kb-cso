@@ -96,6 +96,124 @@ function makeBook() {
 }
 const book = makeBook(); book.visible = false; turn.add(book);
 
+function std(c, o = {}) { return new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...o }); }
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function star4(g, x, y, s, color) {
+  g.beginPath(); g.moveTo(x, y - s); g.quadraticCurveTo(x, y, x + s * 0.8, y); g.quadraticCurveTo(x, y, x, y + s);
+  g.quadraticCurveTo(x, y, x - s * 0.8, y); g.quadraticCurveTo(x, y, x, y - s); g.fillStyle = color; g.fill();
+}
+function star5(g, x, y, r, color) {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  g.closePath(); g.fillStyle = color; g.fill();
+}
+const PROPS = { book };
+
+// cushion (sleepy) — sits on the floor
+{ const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), std(0xd5e2f0, { roughness: 0.95 }));
+  m.scale.set(1.6, 0.26, 1.25); m.position.y = -0.98; scene.add(m); PROPS.cushion = m; }
+
+// wall (peek) — in front of the left half of the body
+{ const m = new THREE.Mesh(new THREE.BoxGeometry(1.3, 3.4, 0.28), std(0x9aa3b5, { roughness: 0.9 }));
+  m.position.set(-0.72, 0.4, 1.2); scene.add(m); PROPS.wall = m; }
+
+// star blanket (hide) — hood + lower wrap leave only the eye band visible
+{ const tex = canvasTex(512, 256, (g, w, h) => {
+    g.fillStyle = '#6f8db0'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 8; x++) star5(g, 32 + x * 64 + (y % 2) * 32, 32 + y * 64, 16, '#e6eef8');
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 1);
+  const mat = std(0xffffff, { map: tex, roughness: 0.95 });
+  const g = new THREE.Group();
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(1.09, 48, 16, 0, Math.PI * 2, 0, 0.4 * Math.PI), mat);
+  const low = new THREE.Mesh(new THREE.SphereGeometry(1.1, 48, 16, 0, Math.PI * 2, 0.56 * Math.PI, 0.44 * Math.PI), mat);
+  low.scale.set(1.14, 1, 1.1);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.13, 0.09, 12, 64), std(0xbcd0e6, { roughness: 0.95 }));
+  rim.rotation.x = Math.PI / 2; rim.position.y = Math.cos(0.4 * Math.PI) * 1.05;
+  rim.scale.setScalar(Math.sin(0.4 * Math.PI));
+  g.add(hood, low); body.add(g); PROPS.blanket = g; }
+
+// mug (relax)
+{ const g = new THREE.Group();
+  const tex = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#34506e'; c.fillRect(0, 0, w, h); star4(c, w * 0.25, h / 2, 34, '#cfe6f2'); });
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.34, 32, 1, true), std(0xffffff, { map: tex, side: THREE.DoubleSide, roughness: 0.5 }));
+  const bottom = new THREE.Mesh(new THREE.CircleGeometry(0.2, 32), std(0x34506e)); bottom.rotation.x = Math.PI / 2; bottom.position.y = -0.17;
+  const tea = new THREE.Mesh(new THREE.CircleGeometry(0.205, 32), std(0x6b4a33, { roughness: 0.3 })); tea.rotation.x = -Math.PI / 2; tea.position.y = 0.12;
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.03, 10, 24), std(0x34506e)); handle.position.x = 0.24;
+  cup.rotation.y = -Math.PI / 2;
+  g.add(cup, bottom, tea, handle); g.position.set(0, -0.5, 1.08); g.rotation.x = 0.15; turn.add(g); PROPS.mug = g; }
+
+// crown (proud)
+{ const g = new THREE.Group(), gold = std(0xe6b84a, { metalness: 0.6, roughness: 0.35 });
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.14, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0xe6b84a, metalness: 0.6, roughness: 0.35, side: THREE.DoubleSide }));
+  g.add(band);
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 12), gold);
+    c.position.set(Math.cos(a) * 0.22, 0.14, Math.sin(a) * 0.22); g.add(c);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), gold); b.position.set(Math.cos(a) * 0.22, 0.23, Math.sin(a) * 0.22); g.add(b);
+  }
+  g.position.set(0.36, 0.9, 0.05); g.rotation.z = -0.35; turn.add(g); PROPS.crown = g; }
+
+// teddy bear (fond)
+{ const g = new THREE.Group(), fur = std(0xf3f0ea, { roughness: 1 }), dark = std(0x2a2f3a);
+  const ball = (r, x, y, z, m = fur) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 16), m); o.position.set(x, y, z); g.add(o); return o; };
+  ball(0.2, 0, 0, 0).scale.set(1, 1.05, 0.85);
+  ball(0.17, 0, 0.27, 0.02);
+  ball(0.065, -0.13, 0.4, 0); ball(0.065, 0.13, 0.4, 0);
+  ball(0.07, 0, 0.23, 0.16).scale.set(1, 0.8, 0.7);
+  ball(0.022, -0.06, 0.31, 0.15, dark); ball(0.022, 0.06, 0.31, 0.15, dark); ball(0.025, 0, 0.25, 0.21, dark);
+  ball(0.07, -0.19, 0.03, 0.05); ball(0.07, 0.19, 0.03, 0.05);
+  ball(0.08, -0.1, -0.17, 0.09); ball(0.08, 0.1, -0.17, 0.09);
+  const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.025, 8, 24), std(0x6f9fc8)); ribbon.rotation.x = Math.PI / 2; ribbon.position.y = 0.14; g.add(ribbon);
+  g.position.set(0, -0.5, 1.12); turn.add(g); PROPS.teddy = g; }
+
+// glasses (work)
+{ const g = new THREE.Group(), frame = std(0x26324a, { roughness: 0.4 });
+  [-1, 1].forEach(sd => {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.02, 10, 40), frame);
+    r.position.set(sd * 0.37, 0.05, 0.99); r.rotation.y = sd * 0.38; g.add(r);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.16, 32), new THREE.MeshStandardMaterial({ color: 0xcfe6f2, transparent: true, opacity: 0.18, roughness: 0.1 }));
+    lens.position.copy(r.position); lens.rotation.copy(r.rotation); g.add(lens);
+  });
+  const bridge = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.36, 8), frame);
+  bridge.rotation.z = Math.PI / 2; bridge.position.set(0, 0.1, 1.06); g.add(bridge);
+  turn.add(g); PROPS.glasses = g; }
+
+// laptop (work) — on the floor in front; the camera sees the lid
+{ const g = new THREE.Group(), shell = std(0x434b5c, { roughness: 0.45, metalness: 0.3 });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.05, 0.62), shell); g.add(base);
+  const keys = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.36), std(0x23293a)); keys.rotation.x = -Math.PI / 2; keys.position.set(0, 0.03, -0.06); g.add(keys);
+  const lid = new THREE.Group(); lid.position.set(0, 0.02, -0.3); lid.rotation.x = 0.28;
+  const back = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.62, 0.04), shell); back.position.y = 0.31; lid.add(back);
+  const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.16), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (c) => star4(c, 64, 64, 56, '#cfe6f2')), transparent: true }));
+  logo.position.set(0, 0.33, 0.022); lid.add(logo);
+  g.add(lid);
+  g.rotation.y = Math.PI; g.position.set(0, -0.95, 1.05); scene.add(g); PROPS.laptop = g;
+  const glow = new THREE.PointLight(0x9fd0ff, 0, 2.5); glow.position.set(0, -0.4, 1.2); scene.add(glow); PROPS.laptop.userData.glow = glow; }
+
+// sigh puff
+const puff = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false,
+  map: canvasTex(256, 256, (g) => {
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#4a6582'; g.lineWidth = 8;
+    [[150, 128, 60], [95, 110, 42], [200, 150, 40], [110, 160, 36]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); });
+    [[150, 128, 60], [95, 110, 42], [200, 150, 40], [110, 160, 36]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r - 4, 0, Math.PI * 2); g.fill(); });
+    g.strokeStyle = '#4a6582'; g.lineWidth = 6; g.beginPath(); g.moveTo(10, 130); g.lineTo(60, 128); g.stroke();
+  }) }));
+puff.visible = false; scene.add(puff); PROPS.puff = puff;
+Object.values(PROPS).forEach(o => { o.visible = false; });
+
+// arm targets per held prop: position (x mirrored by side), rotation
+const HOLD = {
+  book:  { x: 0.56, y: -0.3,  z: 0.72, rx: -0.95, rz: 0.25 },
+  mug:   { x: 0.42, y: -0.5,  z: 0.84, rx: -1.0,  rz: 0.45 },
+  teddy: { x: 0.44, y: -0.48, z: 0.84, rx: -1.0,  rz: 0.45 },
+  type:  { x: 0.42, y: -0.62, z: 0.8,  rx: -1.25, rz: 0.3 },
+};
+const _v = new THREE.Vector3();
+
 // floating symbols (billboard sprites)
 function symbolTex(kind) {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
@@ -115,6 +233,7 @@ function symbolTex(kind) {
     case '!!': text('!!', 128, 128, 200, '#4a6582'); break;
     case '?': text('?', 128, 128, 200, '#4a6582'); break;
     case '...': text('…', 128, 128, 170, '#4a6582'); break;
+    case 'note': text('♪', 128, 128, 190, '#4a6582'); break;
     case 'anger': {
       g.save(); g.translate(128, 128);
       for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(-18, -70); g.quadraticCurveTo(0, -25, 18, -70); g.strokeStyle = '#fff'; g.lineWidth = 34; g.stroke(); g.strokeStyle = '#2f3d52'; g.lineWidth = 16; g.stroke(); }
@@ -208,22 +327,24 @@ function drawFace(ex) {
 const STATES = {
   idle:      { face: 'normal' },
   question:  { face: 'normal', sym: '?', motion: 'tilt' },
-  thinking:  { face: 'normal', sym: null, prop: 'book', motion: 'read' },
+  thinking:  { face: 'normal', sym: null, prop: ['book'], hold: 'book', motion: 'read' },
   bored:     { face: 'doubt', sym: '...', motion: 'melt' },
   alert:     { face: 'surprised', sym: '!!', motion: 'hop' },
-  sleepy:    { face: 'sleepy', sym: 'zzz', motion: 'sleep' },
-  peek:      { face: 'normal', motion: 'peek' },
-  hide:      { face: 'doubt', motion: 'melt' },
-  sigh:      { face: 'doubt', sym: '...', motion: 'sigh' },
+  sleepy:    { face: 'sleepy', sym: 'zzz', prop: ['cushion'], motion: 'sleep' },
+  peek:      { face: 'normal', prop: ['wall'], motion: 'peek' },
+  hide:      { face: 'doubt', prop: ['blanket'], motion: 'hide' },
+  sigh:      { face: 'doubt', prop: ['puff'], motion: 'sigh' },
   shy:       { face: 'shy', sym: 'heart', motion: 'sway' },
-  relax:     { face: 'normal', motion: 'sway' },
+  relax:     { face: 'normal', sym: 'note', prop: ['mug'], hold: 'mug', motion: 'sip' },
+  tea:       { face: 'normal', sym: 'note', prop: ['mug'], hold: 'mug', motion: 'sip' },
+  work:      { face: 'normal', prop: ['glasses', 'laptop'], hold: 'type', motion: 'type' },
   doubt:     { face: 'doubt', motion: 'tilt' },
   surprised: { face: 'surprised', sym: '!!', motion: 'hop' },
   annoyed:   { face: 'angry', sym: 'anger', motion: 'shake' },
-  proud:     { face: 'happy', sym: 'sparkle', motion: 'bounce' },
+  proud:     { face: 'happy', sym: 'sparkle', prop: ['crown'], motion: 'bounce' },
   faceaway:  { face: 'normal', motion: 'faceaway' },
   sulk:      { face: 'sleepy', sym: 'heart', motion: 'melt' },
-  fond:      { face: 'happy', sym: 'heart', motion: 'bounce' },
+  fond:      { face: 'happy', sym: 'heart', prop: ['teddy'], hold: 'teddy', motion: 'sway' },
   gloom:     { face: 'sad', sym: 'gloom', motion: 'droop' },
   sparkle:   { face: 'normal', sym: 'sparkle', motion: 'bounce' },
   // aliases matching the reference sheet labels
@@ -236,7 +357,10 @@ let state = STATES.idle, stateName = 'idle', stateT = 0;
 function setEmotion(name) {
   const s = STATES[name]; if (!s) return false;
   state = s; stateName = name; stateT = 0;
-  book.visible = s.prop === 'book';
+  for (const [k, o] of Object.entries(PROPS)) o.visible = !!(s.prop && s.prop.includes(k));
+  PROPS.laptop.userData.glow.intensity = s.prop && s.prop.includes('laptop') ? 2.2 : 0;
+  const wrapped = !!(s.prop && s.prop.includes('blanket'));
+  arms.forEach(a => { a.visible = !wrapped; }); feet.forEach(f => { f.visible = !wrapped; }); tail.visible = !wrapped;
   if (s.sym) { symCache[s.sym] ||= symbolTex(s.sym); symbol.material.map = symCache[s.sym]; symbol.material.needsUpdate = true; symbol.visible = true; }
   else symbol.visible = false;
   mat.color.set(s.face === 'sad' ? 0x8e94a6 : COL.body);
@@ -252,8 +376,8 @@ function autonomy(now) {
   if (now - lastInput < autoNext) return;
   lastInput = now; autoNext = 9000 + Math.random() * 12000;
   const h = new Date().getHours(), night = h >= 1 && h < 6;
-  const table = night ? [['sleepy', 7], ['thinking', 2], ['idle', 1]]
-                      : [['thinking', 4], ['idle', 2], ['relax', 2], ['bored', 1], ['peek', 1]];
+  const table = night ? [['sleepy', 7], ['thinking', 1], ['work', 1], ['hide', 1]]
+                      : [['thinking', 3], ['work', 3], ['relax', 2], ['idle', 2], ['bored', 1], ['peek', 1]];
   let r = Math.random() * table.reduce((a, b) => a + b[1], 0);
   for (const [n, w] of table) { if ((r -= w) < 0) { setEmotion(n); break; } }
 }
@@ -276,29 +400,46 @@ function tick() {
     case 'tilt': roll = 0.18 * Math.min(1, k * 4); break;
     case 'read': pitch = 0.18; armSwing = 0; yaw = Math.sin(t * 0.4) * 0.05; break;
     case 'melt': sy *= 0.8; sxz *= 1.08; y = -0.15; pitch = 0.1; break;
-    case 'sleep': sy *= 0.86 + Math.sin(t * 1.1) * 0.03; sxz *= 1.08; y = -0.15; pitch = 0.12; break;
+    case 'sleep': sy *= 0.84 + Math.sin(t * 1.1) * 0.03; sxz *= 1.1; y = 0.08; pitch = 0.12; break;
+    case 'hide': sy *= 0.9; sxz *= 1.04; y = -0.04; roll = Math.sin(t * 0.9) * 0.03; break;
+    case 'type': pitch = 0.14; y = Math.abs(Math.sin(t * 9)) * 0.008; break;
+    case 'sip': roll = Math.sin(t * 1.2) * 0.04; break;
     case 'hop': y = Math.max(0, Math.sin(Math.min(k, 0.5) * Math.PI * 2)) * 0.35; break;
     case 'bounce': y = Math.abs(Math.sin(t * 5)) * 0.12; armSwing = 0.4 + Math.sin(t * 10) * 0.2; break;
     case 'shake': roll = Math.sin(t * 40) * 0.04 * Math.max(0, 1 - k); pitch = 0.08; break;
     case 'sway': roll = Math.sin(t * 1.6) * 0.08; break;
     case 'sigh': sy *= 1 - Math.max(0, Math.sin(Math.min(k, 1.5) * Math.PI / 1.5)) * 0.08; break;
     case 'droop': y = -0.06; pitch = 0.22; sy *= 0.95; break;
-    case 'peek': yaw = -0.5 + Math.sin(t * 0.8) * 0.1; roll = 0.12; break;
+    case 'peek': yaw = -0.35 + Math.sin(t * 0.8) * 0.08; roll = 0.1; break;
     case 'faceaway': yaw = Math.PI * Math.min(1, k * 2); break;
   }
   root.position.y += (y - root.position.y) * Math.min(1, dt * 12);
+  root.position.x += ((m === 'peek' ? 0.25 : 0) - root.position.x) * Math.min(1, dt * 6);
+  shadow.position.x = root.position.x;
+  // sip: lift the mug for a moment every 5 s
+  const ph = t % 5, sip = m === 'sip' && ph < 1.2 ? Math.sin(ph / 1.2 * Math.PI) : 0;
+  PROPS.mug.position.y = -0.5 + sip * 0.38; PROPS.mug.rotation.x = 0.15 - sip * 0.6;
   squish = Math.max(0, squish - dt * 4); sy *= 1 - squish * 0.12; sxz *= 1 + squish * 0.07;
   squash.scale.set(sxz, sy, sxz); squash.position.y = -(1 - sy) * 0.9;
   if (yawOverride !== null) yaw = yawOverride;
   turn.rotation.y += (yaw + lookX * 0.25 - turn.rotation.y) * Math.min(1, dt * 6);
   turn.rotation.z += (roll - turn.rotation.z) * Math.min(1, dt * 6);
   turn.rotation.x += (pitch - lookY * 0.12 - turn.rotation.x) * Math.min(1, dt * 6);
+  const H = state.hold && HOLD[state.hold];
   arms.forEach((a, i) => {
-    const reading = m === 'read', u = a.userData, f = Math.min(1, dt * 8);
-    a.position.lerp(reading ? u.hold : u.base, f);
-    a.rotation.x += ((reading ? -0.95 : 0) - a.rotation.x) * f;
-    a.rotation.z += ((reading ? u.s * 0.25 : (i ? -1 : 1) * armSwing) - a.rotation.z) * f;
+    const u = a.userData, f = Math.min(1, dt * 8);
+    if (H) {
+      const lift = state.hold === 'mug' ? sip * 0.38 : state.hold === 'type' ? Math.max(0, Math.sin(t * 14 + i * Math.PI)) * 0.06 : 0;
+      a.position.lerp(_v.set(u.s * H.x, H.y + lift, H.z), f);
+    } else a.position.lerp(u.base, f);
+    a.rotation.x += ((H ? H.rx : 0) - a.rotation.x) * f;
+    a.rotation.z += ((H ? u.s * H.rz : (i ? -1 : 1) * armSwing) - a.rotation.z) * f;
   });
+  if (PROPS.puff.visible) {
+    const k2 = (stateT % 2.4) / 2.4;
+    PROPS.puff.position.set(1.05 + k2 * 0.5, -0.2 + root.position.y, 0.6);
+    PROPS.puff.scale.setScalar(0.25 + k2 * 0.4); PROPS.puff.material.opacity = 1 - k2;
+  }
   feet.forEach(f => { f.position.y = -0.86; });
   if (symbol.visible) { symbol.position.set(0.95, 1.25 + root.position.y + Math.sin(t * 2.5) * 0.05, 0.3); symbol.material.opacity = Math.min(1, stateT * 4); }
   shadow.scale.setScalar(1 - root.position.y * 0.6);
