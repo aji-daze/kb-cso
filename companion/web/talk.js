@@ -200,9 +200,13 @@
   function act(id, key, level, ctx) {
     const root = data && data.actions; if (!root) return null;
     const node = id ? (root[id] || {})[key] : root[key];
-    if (!Array.isArray(node) || !node.length) return null;
+    if (!node || typeof node !== 'object') return null;
     let arr = node;
-    if (Array.isArray(node[0])) { let l = Math.min(level == null ? 0 : level, node.length - 1); while (l > 0 && !(node[l] || []).length) l--; arr = node[l] || []; }
+    if (!Array.isArray(node) || Array.isArray(node[0])) {   // per-level: object keyed by level, or array of arrays
+      let l = level == null ? 0 : level;
+      while (l > 0 && !(node[l] && node[l].length)) l--;
+      arr = node[l] || [];
+    }
     if (!arr.length) return null;
     ctx = ctx || { now: new Date() };
     const k = 'grau.talk.act.' + (id || '') + key + (level == null ? '' : level);
