@@ -233,5 +233,38 @@ for (const r of rp) { const x = r.replies[Math.floor(Math.random() * r.replies.l
 
 console.log("\n--- touch samples");
 for (const k of KINDS) for (const part of ["any", PARTS[Math.floor(Math.random() * 7)]]) { const a = d.touch[k][part]; const x = a[Math.floor(Math.random() * a.length)]; console.log(`[${k}/${part}|${x.emo}] ${fill(x.text, vars)}`); }
+
+// ---- actions
+{
+  const A = d.actions; if (!A) err("actions missing");
+  else {
+    let actTotal = 0;
+    const chk = (where, arr, min) => { need(where, arr.length, min); arr.forEach((x, i) => { checkText(`${where}[${i}]`, x.text); if (!EMO.has(x.emo)) err(`${where}[${i}] bad emo`); if (tok(x.text).some(v => ["topic", "fact", "name"].includes(v))) err(`${where}[${i}] restricted var`); actTotal += tcnt(x.text); }); };
+    const catOf2 = t => d.chip.categories.some(c => c.patterns.some(p => new RegExp(p).test(t)));
+    for (const a of ["tea", "snack", "play"]) {
+      for (const ph of ["start", "end"]) for (let lv = 0; lv < 5; lv++) chk(`actions.${a}.${ph}.${lv}`, (A[a][ph] || {})[lv] || [], 6);
+      if (!A[a].chips || A[a].chips.length !== 2) err(a + " chips must be 2");
+      for (const ch of A[a].chips || []) if (!catOf2(ch)) err(`actions.${a} chip unmatched: ${ch}`);
+    }
+    for (let lv = 1; lv <= 4; lv++) chk(`actions.levelup.${lv}`, (A.levelup || {})[lv] || [], 4);
+    chk("actions.leveldown", A.leveldown || [], 6);
+    for (let lv = 0; lv < 5; lv++) chk(`actions.greet.${lv}`, (A.greet || {})[lv] || [], 8);
+    chk("actions.limit", A.limit || [], 8);
+    console.log("ACTION COMBINATIONS:", actTotal.toLocaleString()); if (actTotal < 1000) err("action combinations < 1000");
+    for (const lv of [0, 2, 4]) { const pick = (arr) => arr[Math.floor(Math.random() * arr.length)]; console.log(`  [lv${lv}] tea start: ${fill(pick(A.tea.start[lv]).text, vars)} | snack end: ${fill(pick(A.snack.end[lv]).text, vars)} | play start: ${fill(pick(A.play.start[lv]).text, vars)} | greet: ${fill(pick(A.greet[lv]).text, vars)}`); }
+  }
+  // touch level tilt
+  let cold = 0, warm = 0;
+  for (const k of ["pet", "pet_long"]) for (const x of d.touch[k].any) {
+    if (x.minLevel !== undefined || x.maxLevel !== undefined) {
+      const mn = x.minLevel ?? 0, mx = x.maxLevel ?? 4;
+      if (mn < 0 || mx > 4 || mn > mx) err(`touch ${k} bad level range ${mn}-${mx}`);
+      if (x.maxLevel === 1) cold++; if (x.minLevel === 3) warm++;
+    }
+  }
+  need("touch pet/pet_long cold (maxLevel 1)", cold, 6); need("touch pet/pet_long warm (minLevel 3)", warm, 6);
+  for (const k in d.touch) for (const p in d.touch[k]) d.touch[k][p].forEach(x => { const mn = x.minLevel ?? 0, mx = x.maxLevel ?? 4; if (mn > mx || mn < 0 || mx > 4) err("touch level range " + k + p); });
+}
+
 console.log("\nERRORS:", errs.length); errs.forEach(e => console.log(" -", e));
 process.exit(errs.length ? 1 : 0);
