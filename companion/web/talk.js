@@ -162,6 +162,31 @@
     return { id, text: fill(e.text, ctx), emo: e.emo || 'idle', chips: (e.chips || []).map(x => fill(x, ctx)).filter(Boolean) };
   }
 
+  /* ---- dialogs (branching, token-free) ---- */
+  function weighted(pool) {
+    let r = pool.reduce((s, e) => s + (e.weight > 0 ? e.weight : 1), 0) * Math.random(), x = pool[pool.length - 1];
+    for (const c of pool) { r -= c.weight > 0 ? c.weight : 1; if (r <= 0) { x = c; break; } }
+    return x;
+  }
+  function pickDialog(ctx) {
+    const list = data && data.dialogs; if (!list || !list.length) return null;
+    ctx = ctx || { now: new Date() };
+    const used = lsGet('grau.talk.dlgUsed', []);
+    const ok = (e) => e.nodes && e.nodes[e.start || 'n1'] && timeOk(e.time, ctx.now || new Date()) && (e.needs || []).every(n => known(ctx, n));
+    let pool = list.filter(e => ok(e) && !used.includes(e.id));
+    if (!pool.length) pool = list.filter(ok);
+    if (!pool.length) return null;
+    const d = weighted(pool);
+    used.push(d.id); lsSet('grau.talk.dlgUsed', used.slice(-20));
+    return { id: d.id, start: d.start || 'n1' };
+  }
+  function dialogNode(id, nodeId, ctx) {
+    const d = data && data.dialogs && data.dialogs.find(x => x.id === id);
+    const n = d && d.nodes && d.nodes[nodeId]; if (!n) return null;
+    ctx = ctx || { now: new Date() };
+    return { text: fill(n.text, ctx), emo: n.emo || 'idle', chips: (n.chips || []).map(c => ({ label: fill(c.label, ctx), next: c.next || null })).filter(c => c.label) };
+  }
+
   /* ---- farewell ---- */
   function farewell(ctx) {
     const list = (data && data.farewell) || [];
@@ -173,5 +198,5 @@
     return { text: fill(list[i].text, ctx || { now: new Date() }), emo: list[i].emo || 'idle' };
   }
 
-  window.GrauTalk = { load, buildCtx, extractTopic, pickInitiate, markUsed, matchRule, touchReply, quick, chipClassify, chipReply, farewell, slotOf, isLoaded: () => !!data };
+  window.GrauTalk = { load, buildCtx, extractTopic, pickInitiate, markUsed, matchRule, touchReply, quick, pickDialog, dialogNode, chipClassify, chipReply, farewell, slotOf, isLoaded: () => !!data };
 })();

@@ -447,13 +447,33 @@
   function renderTChips() {
     const box = $('tchips'); box.textContent = '';
     let labels;
-    if (cur.chips && cur.chips.length) { chipMode = 'follow'; labels = cur.chips.filter(x => x !== 'またね').concat(['またね']); }
+    if (cur.chips && cur.chips.length) { chipMode = cur.dlg ? 'dlg' : 'follow'; labels = cur.chips.filter(x => x !== 'またね').concat(['またね']); }
     else { chipMode = 'quick'; labels = quickLabels(); }
     labels.forEach(c => box.append(el('button', { type: 'button', onclick: () => onTChip(c) }, c)));
     box.scrollTop = 0;
   }
+  const DLG_KEY = 'grau.dialog', MIN30 = 30 * 60 * 1000;
+  const saveDlg = () => { try { if (cur.dlg) localStorage.setItem(DLG_KEY, JSON.stringify({ cur, ts: Date.now() })); else localStorage.removeItem(DLG_KEY); } catch (e) {} };
+  function dlgExpired() {
+    if (!cur.dlg) return false;
+    let s = null; try { s = JSON.parse(localStorage.getItem(DLG_KEY)); } catch (e) {}
+    if (s && Date.now() - s.ts < MIN30) return false;
+    cur = { text: cur.text, emo: cur.emo, chips: [] }; saveDlg(); renderTChips(); return true;
+  }
+  async function showDialogNode(id, nodeId, node) {
+    const end = !node.chips.length;
+    cur = { text: node.text, emo: node.emo, chips: node.chips.map(c => c.label), dchips: node.chips, dlg: end ? null : { id, node: nodeId } };
+    saveDlg(); clearTimeout(panelTimer);
+    setPanel(cur.text); emote(cur.emo); renderTChips();
+    await logTouch('grau', cur.text);
+  }
+  async function startDialog(ctx) {
+    const T = window.GrauTalk; const d = T.pickDialog && T.pickDialog(ctx); if (!d) return false;
+    const node = T.dialogNode(d.id, d.start, ctx); if (!node) return false;
+    await showDialogNode(d.id, d.start, node); return true;
+  }
   async function showLine(line, record) {
-    cur = { text: line.text, emo: line.emo || 'idle', chips: line.chips || [] };
+    cur = { text: line.text, emo: line.emo || 'idle', chips: line.chips || [] }; saveDlg();
     clearTimeout(panelTimer);
     setPanel(cur.text); emote(cur.emo); renderTChips();
     if (record !== false) await logTouch('grau', cur.text);
@@ -468,9 +488,18 @@
     const ctx = await talkCtx();
     await logTouch('user', label);
     const T = window.GrauTalk;
+    if (cur.dlg && label !== 'またね') {
+      const c = (cur.dchips || []).find(x => x.label === label);
+      if (c) {
+        const node = c.next && T.dialogNode(cur.dlg.id, c.next, ctx);
+        if (node) await showDialogNode(cur.dlg.id, c.next, node);
+        else { cur = { text: cur.text, emo: cur.emo, chips: [] }; saveDlg(); renderTChips(); }
+        return;
+      }
+    }
     if (label === 'またね') { const f = T.farewell(ctx); await showLine({ text: f.text, emo: f.emo }); setTimeout(() => emote('thinking'), 3000); return; }
     if (label === 'チャットで聞く') { msgBox.value = 'さっきの話を詳しく：' + cur.text; autosize(); syncSend(); showTab('chat'); return; }
-    if (label === '話して') { const it = T.pickInitiate(ctx); await showLine(it ? { text: it.text, emo: it.emo, chips: it.replies } : { text: '今は、話すことがありません。', emo: 'idle' }); return; }
+    if (label === '話して') { if (Math.random() < 0.6 && await startDialog(ctx)) return; const it = T.pickInitiate(ctx); await showLine(it ? { text: it.text, emo: it.emo, chips: it.replies } : { text: '今は、話すことがありません。', emo: 'idle' }); return; }
     let r = null;
     const viaRule = () => { const x = T.matchRule(label, ctx); return x ? { text: x.text, emo: x.emo } : null; };
     if (chipMode === 'quick') r = viaRule() || (T.chipReply && T.chipReply(label, ctx));
@@ -507,6 +536,9 @@
     if (busy || summing || !talkReady) return false;
     const lastChat = history.length ? history[history.length - 1].ts : 0;
     if (reason === 'resume' && Date.now() - Math.max(lastChat, touchLastTs) < HOUR3) return false;
+    dlgExpired();
+    if (cur.dlg) return false;
+    if (reason === 'idle' && Math.random() < 0.5) { const c = await talkCtx(); showTab('touch'); if (await startDialog(c)) return true; }
     const item = window.GrauTalk.pickInitiate(await talkCtx());
     if (!item) return false;
     await postInitiate(item);
@@ -620,6 +652,7 @@
     document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === n));
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === n));
     if (n === 'memory') renderMemory(); if (n === 'settings') renderSettings();
+    if (n === 'touch' && window.__grauReady) dlgExpired();
     if (n === 'chat') { setTimeout(toBottom, 0); wasNear = true; }
   }
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
@@ -788,6 +821,7 @@
     if (tl.length) touchLastTs = tl[tl.length - 1].ts;
     const lg = [...tl].reverse().find(r => r.role === 'grau');
     cur = { text: lg ? lg.text : 'ご用件をどうぞ。', emo: 'idle', chips: [] };
+    try { const s = JSON.parse(localStorage.getItem('grau.dialog')); if (s && s.cur && s.cur.dlg && Date.now() - s.ts < 30 * 60 * 1000) cur = s.cur; } catch (e) {}
     setPanel(cur.text); renderTChips();
     if (!providers().length && !(await getSetting('seeded', false))) {
       saveProviders(PRESETS.map(p => ({ id: mkId(), name: p.name, base: p.base, model: p.model, key: '', cap: 200 })));
