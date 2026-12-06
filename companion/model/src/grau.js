@@ -20,8 +20,13 @@ document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(COL.bg);
 const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 50);
-camera.position.set(0, 0.35, 5.2);
-camera.lookAt(0, 0.05, 0);
+// keep body + arms + floating symbol in frame for any aspect ratio
+function fitCamera() {
+  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const d = Math.max(1.45 / t, 1.75 / (t * camera.aspect));
+  camera.position.set(0, 0.45, d); camera.lookAt(0, 0.2, 0);
+}
+fitCamera();
 
 scene.add(new THREE.HemisphereLight(0xeef2ff, 0x3a4055, 1.6));
 const key = new THREE.DirectionalLight(0xffffff, 1.8);
@@ -309,7 +314,7 @@ addEventListener('pointerdown', () => {
   setEmotion(taps.length >= 4 ? 'annoyed' : taps.length === 1 ? 'question' : 'doubt');
   post({ type: 'tap', value: taps.length });
 });
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); fitCamera(); renderer.setSize(innerWidth, innerHeight); });
 
 function post(msg) { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(msg)); }
 function onMessage(e) {

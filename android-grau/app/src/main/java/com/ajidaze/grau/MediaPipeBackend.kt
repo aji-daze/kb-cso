@@ -64,7 +64,12 @@ class MediaPipeBackend(private val ctx: Context) : LlmBackend {
                     }
                 }
                 // 1件ずつ処理するため、終わるまでこのスレッドで待つ
-                synchronized(lock) { while (!finished) lock.wait(500) }
+                val deadline = System.currentTimeMillis() + 180_000   // 応答が来ないまま固まるのを防ぐ
+                synchronized(lock) { while (!finished && System.currentTimeMillis() < deadline) lock.wait(500) }
+                if (!finished) {
+                    try { s.cancelGenerateResponseAsync() } catch (_: Throwable) {}
+                    onError("ローカルモデルの応答が3分以内に終わりませんでした")
+                }
                 s.close(); session = null
             } catch (e: Throwable) {
                 onError(e.message ?: e.toString())
