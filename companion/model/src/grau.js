@@ -59,10 +59,11 @@ turn.add(body);
 function blob(sx, sy, sz) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), mat); m.scale.set(sx, sy, sz); return m; }
 // side flaps (teardrop, hanging)
 const arms = [-1, 1].map(s => {
-  const pivot = new THREE.Group(); pivot.position.set(s * 0.86, -0.4, 0.42);
-  const a = blob(0.14, 0.24, 0.16); a.position.set(s * 0.03, -0.08, 0); a.rotation.z = s * 0.3;
+  const pivot = new THREE.Group(); pivot.position.set(s * 0.84, -0.36, 0.38);
+  // stubby round arm: a short rounded nub poking out sideways
+  const a = blob(0.2, 0.15, 0.16); a.position.set(s * 0.08, -0.03, 0); a.rotation.z = s * -0.45;
   pivot.add(a); turn.add(pivot);
-  pivot.userData = { s, base: pivot.position.clone(), hold: new THREE.Vector3(s * 0.56, -0.3, 0.72) };
+  pivot.userData = { s, base: pivot.position.clone(), nub: a, restScale: a.scale.clone(), restPos: a.position.clone(), restRot: a.rotation.z };
   return pivot;
 });
 // feet + tail
@@ -435,6 +436,11 @@ function tick() {
     } else a.position.lerp(u.base, f);
     a.rotation.x += ((H ? H.rx : 0) - a.rotation.x) * f;
     a.rotation.z += ((H ? u.s * H.rz : (i ? -1 : 1) * armSwing) - a.rotation.z) * f;
+    // when holding something the nub rounds up into a ball-like hand
+    const n = u.nub;
+    n.scale.lerp(H ? _v.set(0.15, 0.15, 0.15) : u.restScale, f);
+    n.position.lerp(H ? _v.set(0, -0.06, 0) : u.restPos, f);
+    n.rotation.z += ((H ? 0 : u.restRot) - n.rotation.z) * f;
   });
   if (PROPS.puff.visible) {
     const k2 = (stateT % 2.4) / 2.4;
