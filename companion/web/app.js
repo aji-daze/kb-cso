@@ -12,7 +12,7 @@
   const NO_BACKEND = '今は応答できません。設定の「ローカルモデル」でモデルを取り込むか、「外部API」にキーを入力してください。';
   const HEAVY = /調べ|計算|詳しく|なぜ|比較|コード|プログラム|要約して|翻訳|解説|仕組み|違い/;
   const PRESETS = [
-    { name: 'Gemini', base: 'https://generativelanguage.googleapis.com/v1beta/openai/', model: 'gemini-2.5-flash' },
+    { name: 'Gemini', base: 'https://generativelanguage.googleapis.com/v1beta/openai/', model: 'gemini-3.5-flash-lite' },
     { name: 'Groq', base: 'https://api.groq.com/openai/v1/', model: 'llama-3.3-70b-versatile' },
     { name: 'OpenRouter', base: 'https://openrouter.ai/api/v1/', model: 'meta-llama/llama-3.3-70b-instruct:free' }
   ];
