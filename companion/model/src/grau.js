@@ -287,6 +287,7 @@ function tick() {
     case 'faceaway': yaw = Math.PI * Math.min(1, k * 2); break;
   }
   root.position.y += (y - root.position.y) * Math.min(1, dt * 12);
+  squish = Math.max(0, squish - dt * 4); sy *= 1 - squish * 0.12; sxz *= 1 + squish * 0.07;
   squash.scale.set(sxz, sy, sxz); squash.position.y = -(1 - sy) * 0.9;
   if (yawOverride !== null) yaw = yawOverride;
   turn.rotation.y += (yaw + lookX * 0.25 - turn.rotation.y) * Math.min(1, dt * 6);
@@ -307,16 +308,71 @@ function tick() {
 }
 
 // ---------- input / bridge ----------
-let taps = [];
-addEventListener('pointermove', e => { lookX = (e.clientX / innerWidth - 0.5) * 1.2; lookY = (e.clientY / innerHeight - 0.5) * 1.2; lastInput = performance.now(); });
-addEventListener('pointerdown', () => {
-  const now = performance.now(); taps = taps.filter(x => now - x < 1500); taps.push(now); lastInput = now;
-  setEmotion(taps.length >= 4 ? 'annoyed' : taps.length === 1 ? 'question' : 'doubt');
-  post({ type: 'tap', value: taps.length });
+// Touch gestures on the character: poke (short tap), pet (stroke across the body), hold (long press).
+// Sent to the parent page as {type:'touch', kind, part, count}.
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const partOf = new Map();
+partOf.set(body, 'body'); partOf.set(face, 'body'); arms.forEach(a => a.children.forEach(c => partOf.set(c, 'arm')));
+feet.forEach(f => partOf.set(f, 'foot')); partOf.set(tail, 'tail');
+function hitPart(x, y) {
+  ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const h = ray.intersectObjects([body, ...arms.flatMap(a => a.children), ...feet, tail], false)[0];
+  if (!h) return null;
+  let part = partOf.get(h.object) || 'body';
+  if (part === 'body') {
+    const p = body.worldToLocal(h.point.clone());
+    part = p.z < -0.2 ? 'back' : p.y > 0.45 ? 'head' : p.y < -0.35 ? 'belly' : 'face';
+  }
+  return part;
+}
+let squish = 0, gesture = null, pokes = [], petTotal = 0, petStart = 0, petFace = false;
+function emit(kind, part, count) { post({ type: 'touch', kind, part, count }); }
+addEventListener('pointerdown', e => {
+  lastInput = performance.now();
+  const part = hitPart(e.clientX, e.clientY);
+  if (!part) return;
+  gesture = { part, x: e.clientX, y: e.clientY, t: performance.now(), dist: 0, petting: false, held: false };
+  gesture.holdTimer = setTimeout(() => {
+    if (gesture && !gesture.petting && gesture.dist < 14) { gesture.held = true; setEmotion('shy'); emit('hold', gesture.part, 1); }
+  }, 650);
 });
+addEventListener('pointermove', e => {
+  lookX = (e.clientX / innerWidth - 0.5) * 1.2; lookY = (e.clientY / innerHeight - 0.5) * 1.2; lastInput = performance.now();
+  if (!gesture) return;
+  const d = Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y);
+  gesture.x = e.clientX; gesture.y = e.clientY; gesture.dist += d;
+  if (gesture.dist > 40 && hitPart(e.clientX, e.clientY)) {
+    if (!gesture.petting) {
+      gesture.petting = true; clearTimeout(gesture.holdTimer);
+      if (performance.now() - petStart > 4000) { petTotal = 0; petStart = performance.now(); }
+      if (!petFace) { petFace = true; setEmotion('fond'); }
+    }
+    petTotal += d;
+    // one 'pet' event per ~350px of stroking; after ~4 strokes it counts as long petting
+    const n = Math.floor(petTotal / 350);
+    if (n > (gesture.petCount || 0)) { gesture.petCount = n; emit(n >= 4 ? 'pet_long' : 'pet', gesture.part, n); if (n >= 4) setEmotion('sulk'); }
+  }
+});
+function endGesture() {
+  if (!gesture) return;
+  clearTimeout(gesture.holdTimer);
+  const g = gesture; gesture = null;
+  if (g.petting) { setTimeout(() => { petFace = false; }, 1500); return; }
+  if (g.held || g.dist > 14 || performance.now() - g.t > 600) return;
+  const now = performance.now(); pokes = pokes.filter(x => now - x < 2500); pokes.push(now);
+  const n = pokes.length; squish = 1;
+  const kind = n >= 5 ? 'poke_many' : n >= 2 ? 'poke_repeat' : 'poke';
+  setEmotion(n >= 5 ? 'annoyed' : n >= 3 ? 'doubt' : g.part === 'belly' ? 'surprised' : g.part === 'head' ? 'question' : 'alert');
+  emit(kind, g.part, n);
+}
+addEventListener('pointerup', endGesture); addEventListener('pointercancel', endGesture);
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); fitCamera(); renderer.setSize(innerWidth, innerHeight); });
 
-function post(msg) { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(msg)); }
+function post(msg) {
+  const j = JSON.stringify(msg);
+  if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(j);
+  if (window.parent && window.parent !== window) window.parent.postMessage(j, '*');
+}
 function onMessage(e) {
   try { const m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
     if (m.type === 'emotion') { setEmotion(m.value); lastInput = performance.now(); }
