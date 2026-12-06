@@ -144,3 +144,16 @@ input[type=range]{padding:0;width:100%}
 #youSaid{position:absolute;right:12px;bottom:10px;max-width:70%;padding:5px 13px;background:var(--user);border-radius:16px 16px 4px 16px;font-size:14px;opacity:0;transform:translateY(4px);transition:opacity .25s,transform .25s;pointer-events:none;z-index:3}
 #youSaid.on{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){#youSaid{transition:none}}
+#actRow{flex:none;display:flex;gap:8px;justify-content:center;padding:6px var(--sp) 0;background:var(--bg);border-top:1px solid var(--line)}
+#actRow button{flex:1;max-width:120px;padding:6px 8px;min-height:34px;font-size:14px;border-radius:16px;background:var(--surf)}
+#actRow button:disabled{opacity:.4}
+#touch.composing #actRow{display:none}
+#tchips{border-top:0}
+#affMeter{position:absolute;left:12px;bottom:10px;display:flex;align-items:center;gap:6px;background:rgba(38,46,64,.85);border:1px solid var(--line);border-radius:14px;padding:3px 10px;font-size:12px;min-height:26px;color:var(--gray);z-index:3}
+#affMeter .hrt{color:#e49aa8}
+#affMeter .bar{width:46px;height:4px;background:#1a2030;border-radius:2px;overflow:hidden}
+#affMeter .bar i{display:block;height:100%;width:0;background:#e49aa8;transition:width .4s}
+#affSheet{position:fixed;inset:0;background:#000a;z-index:40;display:flex;align-items:center;justify-content:center;padding:24px}
+#affSheet[hidden]{display:none}
+#affSheet .card{width:100%;max-width:320px}
+#affInfo{font-size:14px;line-height:1.9;white-space:pre-line;margin-bottom:8px}

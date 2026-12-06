@@ -18,7 +18,7 @@
   ];
 
   let persona = FALLBACK_PERSONA;
-  let lang = 'ja', room = 'talk', fbOn = true, lastMsgTs = 0, bookCache = [], newsItems = [], newsTs = 0;
+  let level = 0, lang = 'ja', room = 'talk', fbOn = true, lastMsgTs = 0, bookCache = [], newsItems = [], newsTs = 0;
   const ROOM_ORDER = ['talk', 'advice', 'books', 'news', 'hobby', 'write', 'english'];
   let busy = false, summing = false, curAbort = null, curLocalId = null;
   let idleTimer = null;
@@ -134,6 +134,7 @@
     if (direct < 0.35) sys += '\n指摘はより婉曲に。'; else if (direct > 0.65) sys += '\n指摘は率直に。';
     const rdef = roomsOf()[rm] || {};
     if (rdef.prompt) sys += '\n' + rdef.prompt.replace(/\{books\}/g, booksText()).replace(/\{newsTime\}/g, newsTs ? new Date(newsTs).toLocaleString('ja-JP', { dateStyle: 'short', timeStyle: 'short' }) : '不明').replace(/\{news\}/g, newsText());
+    sys += ((persona.affection && persona.affection.stance) || [])[level] || '';
     const n = Math.max(6, Math.round(2 + verb * 12));
     if (o.touch) {
       sys += '\n' + (persona.touchChat || '');
@@ -444,7 +445,7 @@
     const profile = await dbAll('profile');
     const sums = (await dbAll('summaries')).map(s => s.text);
     const users = (await dbAll('messages')).filter(m => m.role === 'user' && !m.noMem).slice(-8).map(m => m.text).concat(tUser);
-    return window.GrauTalk.buildCtx(profile, sums, users, now);
+    const cx = window.GrauTalk.buildCtx(profile, sums, users, now); cx.level = level; return cx;
   }
   const BYE = /^(またね|じゃあね|じゃね|ばいばい|バイバイ)[。.～〜]?$/;
 
@@ -508,6 +509,7 @@
     saveDlg(); clearTimeout(panelTimer);
     setPanel(cur.text, srcOf()); emote(cur.emo); renderTChips();
     await logTouch('grau', cur.text);
+    if (end) affAdd('dlg');
   }
   // after a one-shot reply or a finished dialog: 「ほかには」 + 2 time-appropriate quick buttons + 「またね」
   function miniSet(ctx, first, skip) {
@@ -549,7 +551,7 @@
       if (c) {
         const node = c.next && T.dialogNode(cur.dlg.id, c.next, ctx);
         if (node) await showDialogNode(cur.dlg.id, c.next, node);
-        else { const m = miniSet(ctx, 'ほかには'); cur = { text: cur.text, emo: cur.emo, chips: m.chips, quickSet: m.quickSet }; saveDlg(); renderTChips(); }
+        else { const m = miniSet(ctx, 'ほかには'); cur = { text: cur.text, emo: cur.emo, chips: m.chips, quickSet: m.quickSet }; saveDlg(); renderTChips(); affAdd('dlg'); }
         return;
       }
     }
@@ -591,11 +593,12 @@
   let lastTouchAt = 0;
   const isTri = (c) => { const n = (Math.sqrt(8 * c + 1) - 1) / 2; return n === Math.floor(n); };
   function onTouch(o) {
+    if (o.kind === 'pet' || o.kind === 'pet_long') affAdd('pet'); else if (o.kind === 'poke_many') affAdd('poke');
     if (!talkReady || !window.GrauTalk.touchReply) return;
     if ((o.kind === 'pet' || o.kind === 'pet_long') && !isTri(o.count || 1)) return;
     const now = Date.now();
     if (now - lastTouchAt < 2500) return;
-    const r = window.GrauTalk.touchReply(o.kind, o.part, { now: new Date() });
+    const r = window.GrauTalk.touchReply(o.kind, o.part, { now: new Date(), level });
     if (!r) return;
     lastTouchAt = now; lastInput = now;
     flashPanel(r.text);
@@ -605,6 +608,7 @@
     if (ev.source !== frame.contentWindow) return;
     let o; try { o = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data; } catch (e) { return; }
     if (o && o.type === 'touch') onTouch(o);
+    else if (o && o.type === 'actionDone' && pendingAct) pendingAct(o.value);
   });
 
   async function postInitiate(item) {
@@ -618,6 +622,7 @@
     if (reason === 'resume' && Date.now() - Math.max(lastChat, touchLastTs) < HOUR3) return false;
     dlgExpired();
     if (cur.dlg) return false;
+    if (reason === 'resume' && Math.random() < 0.5 && await greetLine()) return true;
     { const nl = await newsLine(); if (nl) { showTab('touch'); await showLine(nl); return true; } }
     if (reason === 'idle' && Math.random() < 0.5) { const c = await talkCtx(); showTab('touch'); if (await startDialog(c)) return true; }
     const item = window.GrauTalk.pickInitiate(await talkCtx());
@@ -765,6 +770,76 @@
     return { text: '今日のニュースです。' + it.title + '。', emo: 'question', chips: ['詳しく', 'へえ'], newsTitle: it.title, src: '定型' };
   }
 
+  /* ---------- affection / actions (token-free) ---------- */
+  const AFF_DEF = { thresholds: [0, 20, 60, 130, 240], names: ['警戒', '観察', '許容', '信頼', '腹心'] };
+  const affCfg = () => Object.assign({}, AFF_DEF, persona.affection || {});
+  const freshDay = () => ({ d: today(), act: {}, pet: 0, dlg: 0, chat: 0, poke: 0 });
+  let aff = { pts: 0, last: '', day: freshDay() };
+  const levelOf = (p) => { let l = 0; affCfg().thresholds.forEach((t, i) => { if (p >= t) l = i; }); return l; };
+  const saveAff = () => setSetting('aff', aff);
+  async function loadAff() {
+    aff = Object.assign({ pts: 0, last: '', day: freshDay() }, await getSetting('aff', null) || {});
+    if (!aff.day || aff.day.d !== today()) aff.day = freshDay();
+    if (aff.last) {
+      const full = Math.floor((new Date(today()) - new Date(aff.last)) / 86400000) - 1;   // full days without opening
+      if (full > 2) aff.pts = Math.max(0, aff.pts - 3 * (full - 2));
+    }
+    aff.last = today(); level = levelOf(aff.pts); await saveAff(); paintAff();
+  }
+  const postAff = () => { try { frame.contentWindow.postMessage(JSON.stringify({ type: 'affection', value: level }), '*'); } catch (e) {} };
+  frame.addEventListener('load', postAff);
+  function paintAff() {
+    const c = affCfg(), th = c.thresholds, next = th[level + 1];
+    $('affName').textContent = c.names[level] || '';
+    $('affBar').style.width = (next == null ? 100 : Math.round(100 * (aff.pts - th[level]) / (next - th[level]))) + '%';
+  }
+  $('affMeter').onclick = () => {
+    const c = affCfg(), d = aff.day, next = c.thresholds[level + 1];
+    $('affInfo').textContent = 'レベル: ' + c.names[level] + '（' + (level + 1) + '/' + c.thresholds.length + '）\n好感度: ' + aff.pts + (next == null ? '（最大）' : '（次まで ' + (next - aff.pts) + '）') +
+      '\n今日: お茶 ' + (d.act.tea || 0) + '/3　おやつ ' + (d.act.snack || 0) + '/3　あそぶ ' + (d.act.play || 0) + '/3\nなでる ' + d.pet + '/6　会話 ' + d.dlg + '/5　チャット ' + d.chat + '/5';
+    $('affSheet').hidden = false;
+  };
+  $('affClose').onclick = () => { $('affSheet').hidden = true; };
+  async function affAdd(kind, key) {
+    if (aff.day.d !== today()) aff.day = freshDay();
+    const dd = aff.day; let n = 0;
+    if (kind === 'act') { if ((dd.act[key] || 0) >= 3) return false; dd.act[key] = (dd.act[key] || 0) + 1; n = 2; }
+    else if (kind === 'poke') { if (dd.poke <= -3) return false; dd.poke--; n = -1; }
+    else { const cap = { pet: 6, dlg: 5, chat: 5 }[kind]; if (dd[kind] >= cap) return false; dd[kind]++; n = 1; }
+    const old = level; aff.pts = Math.max(0, aff.pts + n); level = levelOf(aff.pts);
+    await saveAff(); paintAff();
+    if (level !== old) { postAff(); levelChanged(old, level); }
+    return true;
+  }
+  function levelChanged(old, now) {
+    const l = window.GrauTalk.act && window.GrauTalk.act(null, now > old ? 'levelup' : 'leveldown', now);
+    if (!l) { toast('好感度: ' + affCfg().names[now]); return; }
+    setTimeout(async () => { if (busy || composing) return; const m = miniSet(null, 'ほかには'); showTab('touch'); await showLine({ text: l.text, emo: l.emo, chips: m.chips, quickSet: m.quickSet }); }, actionBusy ? 3500 : 900);
+  }
+  let actionBusy = false, pendingAct = null;
+  const setActBtns = (dis) => document.querySelectorAll('#actRow button').forEach(b => { b.disabled = dis; });
+  async function doAction(id) {
+    if (actionBusy || busy || composing || !talkReady) return;
+    const T = window.GrauTalk;
+    if ((aff.day.act[id] || 0) >= 3) { const l = T.act(null, 'limit', level); await showLine({ text: l ? l.text : '今日はもう十分です。', emo: l ? l.emo : 'idle' }); return; }
+    lastInput = Date.now(); holdSeq++; actionBusy = true; setActBtns(true);
+    const s = T.act(id, 'start', level) || { text: '…', emo: 'idle' };
+    await showLine({ text: s.text, emo: s.emo, chips: [], hold: true });
+    try { frame.contentWindow.postMessage(JSON.stringify({ type: 'action', value: id }), '*'); } catch (e) {}
+    await new Promise((res) => { pendingAct = res; setTimeout(res, 9000); });
+    pendingAct = null;
+    await affAdd('act', id);
+    const e = T.act(id, 'end', level) || { text: '…', emo: 'idle' };
+    actionBusy = false; setActBtns(false);
+    await showLine({ text: e.text, emo: e.emo, chips: e.chips && e.chips.length ? e.chips : T.actionChips(id) });
+  }
+  document.querySelectorAll('#actRow button').forEach(b => b.addEventListener('click', () => doAction(b.dataset.act)));
+  async function greetLine() {
+    const g = window.GrauTalk.act && window.GrauTalk.act(null, 'greet', level);
+    if (!g || cur.dlg) return false;
+    showTab('touch'); await showLine({ text: g.text, emo: g.emo, chips: g.chips || [] }); return true;
+  }
+
   /* ---------- notifications (native) ---------- */
   const notifCfg = () => { try { return NATIVE && window.GrauNative.notifyConfig ? JSON.parse(window.GrauNative.notifyConfig()) : null; } catch (e) { return null; } };
   async function pushQueue() {
@@ -788,7 +863,7 @@
     }
     window.GrauNative.setTalkQueue(JSON.stringify(items));
   }
-  let pendingOpen = null, handledOpen = '';
+  let pendingOpen = null, handledOpen = '', openedFromNotif = false;
   async function handleOpen(json) {
     let o; try { o = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { return; }
     if (!o || !o.text) return;
@@ -839,7 +914,7 @@
         await sleep(450 + Math.random() * 350);
         if (stopped) { h.drop(); setBusy(false); emote('idle'); return; }
         await postGrauLocal(h, r.text, r.emo);
-        setBusy(false); scheduleIdle(); return;
+        affAdd('chat'); setBusy(false); scheduleIdle(); return;
       }
     }
 
@@ -858,6 +933,7 @@
     else { shown = cleanText(raw) || '…'; emo = parseEmo(raw); meta = { src: res.src, prov: res.prov, lang: lg === 'ja' ? undefined : lg }; }
     await finishGrau(h, Object.assign({ text: shown, raw: raw || shown, emo, room: rm }, meta));
     emote(emo);
+    if (raw) affAdd('chat');
     setBusy(false);
     scheduleIdle();
   }
@@ -1113,6 +1189,7 @@
     newsOn = await getSetting('newsOn', true); fbOn = await getSetting('fbOn', true);
     const nc = await getSetting('newsCache', null); if (nc) { newsItems = nc.items || []; newsTs = nc.ts || 0; }
     await loadBooks();
+    await loadAff();
     lastMsgTs = (await dbAll('messages')).reduce((t, m) => Math.max(t, m.ts || 0), 0);
     room = await getSetting('room', 'talk'); if (!roomsOf()[room]) room = 'talk'; lang = langFor(room);
     paintRoom(); await loadRoom();
@@ -1138,11 +1215,11 @@
       await setSetting('notifAsked', true);
       const nc = notifCfg(); if (nc) window.GrauNative.setNotify(true, nc.t1, nc.t2);
     }
-    if (pendingOpen) { const j = pendingOpen; pendingOpen = null; await handleOpen(j); }
+    if (pendingOpen) { const j = pendingOpen; pendingOpen = null; openedFromNotif = true; await handleOpen(j); }
     window.grauCheckPending();
-    await maybeInitiate('resume');
+    if (!openedFromNotif && !cur.dlg && await greetLine()) { /* greeted */ } else await maybeInitiate('resume');
     pushQueue();
     armIdle(MIN10);
-    window.grauDebug = { initiate: async () => { const it = window.GrauTalk.pickInitiate(await talkCtx()); if (it) await postInitiate(it); return !!it; }, history: () => history, cur: () => cur, lastSystem: () => lastSystem, setRoom, books: () => bookCache, news: () => newsItems, newsLine: async () => { const l = await newsLine(true); if (l) await showLine(l); return !!l; }, room: () => room, talkReady: () => talkReady, queue: pushQueue };
+    window.grauDebug = { initiate: async () => { const it = window.GrauTalk.pickInitiate(await talkCtx()); if (it) await postInitiate(it); return !!it; }, history: () => history, aff: () => aff, level: () => level, setPts: async (p) => { aff.pts = p; level = levelOf(p); await saveAff(); paintAff(); postAff(); }, cur: () => cur, lastSystem: () => lastSystem, setRoom, books: () => bookCache, news: () => newsItems, newsLine: async () => { const l = await newsLine(true); if (l) await showLine(l); return !!l; }, room: () => room, talkReady: () => talkReady, queue: pushQueue };
   })();
 })();

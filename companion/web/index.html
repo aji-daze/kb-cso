@@ -19,7 +19,8 @@
 
 <main>
   <section id="touch" class="tab on">
-    <div id="stage"><iframe id="char" src="grau3d.html" title="Grau"></iframe><div id="reply" hidden aria-live="polite"><div id="rtext"></div><div id="srcTag"></div></div><div id="youSaid"></div></div>
+    <div id="stage"><iframe id="char" src="grau3d.html" title="Grau"></iframe><div id="reply" hidden aria-live="polite"><div id="rtext"></div><div id="srcTag"></div></div><div id="youSaid"></div><button type="button" id="affMeter" aria-label="好感度"><span class="hrt">♥</span><span id="affName"></span><span class="bar"><i id="affBar"></i></span></button></div>
+    <div id="actRow"><button type="button" data-act="tea">🍵 お茶</button><button type="button" data-act="snack">🍪 おやつ</button><button type="button" data-act="play">⚽ あそぶ</button></div>
     <div id="tchips"></div>
     <form id="compose" hidden autocomplete="off">
       <textarea id="cmsg" rows="1" placeholder="話しかける" aria-label="話しかける"></textarea>
@@ -124,6 +125,7 @@
   <input id="bkNote" placeholder="ひとこと感想（任意）">
   <div class="row"><button type="submit" id="bkAdd">追加</button><button type="button" id="bkClose">閉じる</button></div>
 </form></div>
+<div id="affSheet" hidden><div class="card"><h2>好感度</h2><div id="affInfo"></div><button type="button" id="affClose">閉じる</button></div></div>
 <div id="toast"></div>
 <script src="talk.js"></script>
 <script src="app.js"></script>
