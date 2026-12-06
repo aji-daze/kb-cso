@@ -23,7 +23,8 @@ const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 50
 // keep body + arms + floating symbol in frame for any aspect ratio
 function fitCamera() {
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  const d = Math.max(1.45 / t, 1.75 / (t * camera.aspect));
+  // character takes ~55% of the width on tall phone screens
+  const d = Math.max(1.45 / t, 2.0 / (t * camera.aspect));
   // tall screens: keep the character in the lower part so the reply text above it does not cover it
   const shift = camera.aspect < 0.9 ? (0.9 - camera.aspect) * 0.9 * d * t : 0;
   camera.position.set(0, 0.45 + shift, d); camera.lookAt(0, 0.2 + shift, 0);
