@@ -59,8 +59,8 @@ turn.add(body);
 function blob(sx, sy, sz) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), mat); m.scale.set(sx, sy, sz); return m; }
 // side flaps (teardrop, hanging)
 const arms = [-1, 1].map(s => {
-  const pivot = new THREE.Group(); pivot.position.set(s * 0.97, -0.08, 0.28);
-  const a = blob(0.19, 0.36, 0.22); a.position.set(s * 0.04, -0.12, 0); a.rotation.z = s * 0.15;
+  const pivot = new THREE.Group(); pivot.position.set(s * 0.86, -0.4, 0.42);
+  const a = blob(0.14, 0.24, 0.16); a.position.set(s * 0.03, -0.08, 0); a.rotation.z = s * 0.3;
   pivot.add(a); turn.add(pivot);
   pivot.userData = { s, base: pivot.position.clone(), hold: new THREE.Vector3(s * 0.56, -0.3, 0.72) };
   return pivot;
@@ -397,20 +397,20 @@ function tick() {
   let y = 0, yaw = 0, roll = 0, pitch = 0, armSwing = Math.sin(t * 2) * 0.05;
   const m = state.motion, k = stateT;
   switch (m) {
-    case 'tilt': roll = 0.18 * Math.min(1, k * 4); break;
+    case 'tilt': roll = 0.1 * Math.min(1, k * 4); break;
     case 'read': pitch = 0.18; armSwing = 0; yaw = Math.sin(t * 0.4) * 0.05; break;
     case 'melt': sy *= 0.8; sxz *= 1.08; y = -0.15; pitch = 0.1; break;
     case 'sleep': sy *= 0.84 + Math.sin(t * 1.1) * 0.03; sxz *= 1.1; y = 0.08; pitch = 0.12; break;
     case 'hide': sy *= 0.9; sxz *= 1.04; y = -0.04; roll = Math.sin(t * 0.9) * 0.03; break;
     case 'type': pitch = 0.14; y = Math.abs(Math.sin(t * 9)) * 0.008; break;
-    case 'sip': roll = Math.sin(t * 1.2) * 0.04; break;
+    case 'sip': roll = Math.sin(t * 1.2) * 0.02; break;
     case 'hop': y = Math.max(0, Math.sin(Math.min(k, 0.5) * Math.PI * 2)) * 0.35; break;
     case 'bounce': y = Math.abs(Math.sin(t * 5)) * 0.12; armSwing = 0.4 + Math.sin(t * 10) * 0.2; break;
     case 'shake': roll = Math.sin(t * 40) * 0.04 * Math.max(0, 1 - k); pitch = 0.08; break;
-    case 'sway': roll = Math.sin(t * 1.6) * 0.08; break;
+    case 'sway': roll = Math.sin(t * 1.6) * 0.035; break;
     case 'sigh': sy *= 1 - Math.max(0, Math.sin(Math.min(k, 1.5) * Math.PI / 1.5)) * 0.08; break;
     case 'droop': y = -0.06; pitch = 0.22; sy *= 0.95; break;
-    case 'peek': yaw = -0.35 + Math.sin(t * 0.8) * 0.08; roll = 0.1; break;
+    case 'peek': yaw = -0.35 + Math.sin(t * 0.8) * 0.08; roll = 0.05; break;
     case 'faceaway': yaw = Math.PI * Math.min(1, k * 2); break;
   }
   root.position.y += (y - root.position.y) * Math.min(1, dt * 12);
@@ -422,9 +422,10 @@ function tick() {
   squish = Math.max(0, squish - dt * 4); sy *= 1 - squish * 0.12; sxz *= 1 + squish * 0.07;
   squash.scale.set(sxz, sy, sxz); squash.position.y = -(1 - sy) * 0.9;
   if (yawOverride !== null) yaw = yawOverride;
-  turn.rotation.y += (yaw + lookX * 0.25 - turn.rotation.y) * Math.min(1, dt * 6);
+  if (!gesture) { lookX *= Math.max(0, 1 - dt * 2); lookY *= Math.max(0, 1 - dt * 2); }
+  turn.rotation.y += (yaw + lookX * 0.15 - turn.rotation.y) * Math.min(1, dt * 6);
   turn.rotation.z += (roll - turn.rotation.z) * Math.min(1, dt * 6);
-  turn.rotation.x += (pitch - lookY * 0.12 - turn.rotation.x) * Math.min(1, dt * 6);
+  turn.rotation.x += (pitch - lookY * 0.06 - turn.rotation.x) * Math.min(1, dt * 6);
   const H = state.hold && HOLD[state.hold];
   arms.forEach((a, i) => {
     const u = a.userData, f = Math.min(1, dt * 8);
@@ -478,7 +479,7 @@ addEventListener('pointerdown', e => {
   }, 650);
 });
 addEventListener('pointermove', e => {
-  lookX = (e.clientX / innerWidth - 0.5) * 1.2; lookY = (e.clientY / innerHeight - 0.5) * 1.2; lastInput = performance.now();
+  if (gesture) { lookX = (e.clientX / innerWidth - 0.5) * 1.2; lookY = (e.clientY / innerHeight - 0.5) * 1.2; } lastInput = performance.now();
   if (!gesture) return;
   const d = Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y);
   gesture.x = e.clientX; gesture.y = e.clientY; gesture.dist += d;
