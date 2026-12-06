@@ -54,9 +54,11 @@ turn.add(body);
 function blob(sx, sy, sz) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), mat); m.scale.set(sx, sy, sz); return m; }
 // side flaps (teardrop, hanging)
 const arms = [-1, 1].map(s => {
-  const pivot = new THREE.Group(); pivot.position.set(s * 1.02, -0.05, 0.05);
+  const pivot = new THREE.Group(); pivot.position.set(s * 0.97, -0.08, 0.28);
   const a = blob(0.19, 0.36, 0.22); a.position.set(s * 0.04, -0.12, 0); a.rotation.z = s * 0.15;
-  pivot.add(a); turn.add(pivot); return pivot;
+  pivot.add(a); turn.add(pivot);
+  pivot.userData = { s, base: pivot.position.clone(), hold: new THREE.Vector3(s * 0.56, -0.3, 0.72) };
+  return pivot;
 });
 // feet + tail
 const feet = [-1, 1].map(s => { const f = blob(0.24, 0.16, 0.26); f.position.set(s * 0.36, -0.86, 0.34); turn.add(f); return f; });
@@ -84,7 +86,7 @@ function makeBook() {
     const p = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.52, 0.04), paper); p.position.set(s * 0.2, 0, -0.03);
     half.add(c, p); g.add(half);
   });
-  g.rotation.x = 0.35; g.position.set(0, -0.45, 1.05); g.scale.setScalar(0.95);
+  g.rotation.x = 0.25; g.position.set(0, -0.4, 1.0); g.scale.setScalar(1.25);
   return g;
 }
 const book = makeBook(); book.visible = false; turn.add(book);
@@ -267,7 +269,7 @@ function tick() {
   const m = state.motion, k = stateT;
   switch (m) {
     case 'tilt': roll = 0.18 * Math.min(1, k * 4); break;
-    case 'read': pitch = 0.18; armSwing = -0.5; yaw = Math.sin(t * 0.4) * 0.05; break;
+    case 'read': pitch = 0.18; armSwing = 0; yaw = Math.sin(t * 0.4) * 0.05; break;
     case 'melt': sy *= 0.8; sxz *= 1.08; y = -0.15; pitch = 0.1; break;
     case 'sleep': sy *= 0.86 + Math.sin(t * 1.1) * 0.03; sxz *= 1.08; y = -0.15; pitch = 0.12; break;
     case 'hop': y = Math.max(0, Math.sin(Math.min(k, 0.5) * Math.PI * 2)) * 0.35; break;
@@ -285,7 +287,12 @@ function tick() {
   turn.rotation.y += (yaw + lookX * 0.25 - turn.rotation.y) * Math.min(1, dt * 6);
   turn.rotation.z += (roll - turn.rotation.z) * Math.min(1, dt * 6);
   turn.rotation.x += (pitch - lookY * 0.12 - turn.rotation.x) * Math.min(1, dt * 6);
-  arms.forEach((a, i) => { a.rotation.z = (i ? -1 : 1) * armSwing; a.rotation.x = m === 'read' ? -0.9 : 0; });
+  arms.forEach((a, i) => {
+    const reading = m === 'read', u = a.userData, f = Math.min(1, dt * 8);
+    a.position.lerp(reading ? u.hold : u.base, f);
+    a.rotation.x += ((reading ? -0.95 : 0) - a.rotation.x) * f;
+    a.rotation.z += ((reading ? u.s * 0.25 : (i ? -1 : 1) * armSwing) - a.rotation.z) * f;
+  });
   feet.forEach(f => { f.position.y = -0.86; });
   if (symbol.visible) { symbol.position.set(0.95, 1.25 + root.position.y + Math.sin(t * 2.5) * 0.05, 0.3); symbol.material.opacity = Math.min(1, stateT * 4); }
   shadow.scale.setScalar(1 - root.position.y * 0.6);
