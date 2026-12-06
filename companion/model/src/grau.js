@@ -21,6 +21,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(COL.bg);
 const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 50);
 // keep body + arms + floating symbol in frame for any aspect ratio
+let viewHalfW = 2;
 function fitCamera() {
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   // character takes ~55% of the width on tall phone screens
@@ -28,6 +29,7 @@ function fitCamera() {
   // tall screens: keep the character in the lower part so the reply text above it does not cover it
   const shift = camera.aspect < 0.9 ? (0.9 - camera.aspect) * 0.9 * d * t : 0;
   camera.position.set(0, 0.45 + shift, d); camera.lookAt(0, 0.2 + shift, 0);
+  viewHalfW = d * t * camera.aspect;
 }
 fitCamera();
 
@@ -335,7 +337,7 @@ const STATES = {
   bored:     { face: 'doubt', sym: '...', motion: 'melt' },
   alert:     { face: 'surprised', sym: '!!', motion: 'hop' },
   sleepy:    { face: 'sleepy', sym: 'zzz', prop: ['cushion'], motion: 'sleep' },
-  peek:      { face: 'normal', prop: ['wall'], motion: 'peek' },
+  peek:      { face: 'normal', motion: 'peek' },   // peeks in from the left screen edge
   hide:      { face: 'doubt', prop: ['blanket'], motion: 'hide' },
   sigh:      { face: 'doubt', prop: ['puff'], motion: 'sigh' },
   shy:       { face: 'shy', sym: 'heart', motion: 'sway' },
@@ -419,11 +421,12 @@ function tick() {
     case 'sway': roll = Math.sin(t * 1.6) * 0.035; break;
     case 'sigh': sy *= 1 - Math.max(0, Math.sin(Math.min(k, 1.5) * Math.PI / 1.5)) * 0.08; break;
     case 'droop': y = -0.06; pitch = 0.22; sy *= 0.95; break;
-    case 'peek': yaw = -0.35 + Math.sin(t * 0.8) * 0.08; roll = 0.05; break;
+    case 'peek': yaw = 0.4 + Math.sin(t * 0.8) * 0.06; roll = -0.05; break;
     case 'faceaway': yaw = Math.PI * Math.min(1, k * 2); break;
   }
   root.position.y += (y - root.position.y) * Math.min(1, dt * 12);
-  root.position.x += ((m === 'peek' ? 0.25 : 0) - root.position.x) * Math.min(1, dt * 6);
+  // peek: body half hidden behind the left edge of the screen, looking toward the centre
+  root.position.x += ((m === 'peek' ? -viewHalfW + 0.15 : 0) - root.position.x) * Math.min(1, dt * (m === 'peek' ? 2.5 : 6));
   shadow.position.x = root.position.x;
   // sip: lift the mug for a moment every 5 s
   const ph = t % 5, sip = m === 'sip' && ph < 1.2 ? Math.sin(ph / 1.2 * Math.PI) : 0;
