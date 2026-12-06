@@ -7,7 +7,7 @@ plugins {
 val grauAssets = layout.buildDirectory.dir("generated/grauAssets")
 val copyGrau by tasks.registering(Sync::class) {
     into(grauAssets.map { it.dir("grau") })
-    from(rootProject.file("../companion/web")) { exclude("preview.png", "preview-settings.png") }
+    from(rootProject.file("../companion/web")) { exclude("preview*.png") }
     from(rootProject.file("../companion/model")) { include("grau3d.html") }
     from(rootProject.file("../companion/persona")) { include("persona.json", "talk.json") }
 }

@@ -121,6 +121,22 @@
     return { id: best.id, text: fill(rep.text, ctx), emo: rep.emo || 'idle' };
   }
 
+  /* ---- touch reactions ---- */
+  function touchReply(kind, part, ctx) {
+    const tt = data && data.touch; if (!tt) return null;
+    ctx = ctx || { now: new Date() };
+    const list = (k) => { const g = tt[k] || {}; return (g[part] || []).concat(g.any || []); };
+    let pool = list(kind);
+    if (!pool.length && kind !== 'poke') pool = list('poke');
+    pool = pool.filter(e => e && e.text && (e.needs || []).every(n => known(ctx, n)));
+    if (!pool.length) return null;
+    const used = lsGet('grau.talk.touchUsed', []);
+    const fresh = pool.filter(e => !used.includes(e.text));
+    const e = pick(fresh.length ? fresh : pool);
+    used.push(e.text); lsSet('grau.talk.touchUsed', used.slice(-10));
+    return { text: fill(e.text, ctx), emo: e.emo || 'idle' };
+  }
+
   /* ---- farewell ---- */
   function farewell(ctx) {
     const list = (data && data.farewell) || [];
@@ -132,5 +148,5 @@
     return { text: fill(list[i].text, ctx || { now: new Date() }), emo: list[i].emo || 'idle' };
   }
 
-  window.GrauTalk = { load, buildCtx, extractTopic, pickInitiate, markUsed, matchRule, farewell, slotOf, isLoaded: () => !!data };
+  window.GrauTalk = { load, buildCtx, extractTopic, pickInitiate, markUsed, matchRule, touchReply, farewell, slotOf, isLoaded: () => !!data };
 })();

@@ -35,7 +35,7 @@
   }
 
   /* ---------- IndexedDB ---------- */
-  const STORES = { messages: { keyPath: 'id', autoIncrement: true }, profile: { keyPath: 'key' }, summaries: { keyPath: 'id', autoIncrement: true }, notes: { keyPath: 'id', autoIncrement: true }, settings: { keyPath: 'key' }, usage: { keyPath: 'key' }, feedback: { keyPath: 'id' } };
+  const STORES = { messages: { keyPath: 'id', autoIncrement: true }, profile: { keyPath: 'key' }, summaries: { keyPath: 'id', autoIncrement: true }, notes: { keyPath: 'id', autoIncrement: true }, settings: { keyPath: 'key' }, usage: { keyPath: 'key' } };
   let db;
   function openDB() {
     return new Promise((res, rej) => {
@@ -104,7 +104,7 @@
   }
   async function styleVals() {
     const st = persona.style || {};
-    const def = ((st.maxSentences || 3) - 2) / 6;
+    const def = Math.min(1, Math.max(0, ((st.maxSentences || 8) - 2) / 12));
     return { verb: await getSetting('verbosity', def), direct: await getSetting('directness', st.directness != null ? st.directness : 0.5) };
   }
   async function buildMessages(userText) {
@@ -114,7 +114,7 @@
     const notes = (await dbAll('notes')).slice(-8).map(n => '- ' + n.text).join('\n') || '（なし）';
     const now = new Date().toLocaleString('ja-JP', { dateStyle: 'full', timeStyle: 'short' });
     let sys = persona.system
-      .replace(/\{maxSentences\}/g, String(Math.round(2 + verb * 6)))
+      .replace(/\{maxSentences\}/g, String(Math.round(2 + verb * 12)))
       .replace(/\{profile\}/g, profile).replace(/\{memories\}/g, mems).replace(/\{notes\}/g, notes).replace(/\{now\}/g, now);
     if (direct < 0.35) sys += '\n指摘はより婉曲に。'; else if (direct > 0.65) sys += '\n指摘は率直に。';
     const msgs = [{ role: 'system', content: sys }];
@@ -189,7 +189,7 @@
       const r = await fetch(base + 'chat/completions', {
         method: 'POST', signal: ctl.signal,
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + p.key },
-        body: JSON.stringify({ model: p.model, messages: msgs, stream: true, temperature: opts.temperature, max_tokens: opts.maxTokens })
+        body: JSON.stringify({ model: p.model, messages: msgs, stream: true, temperature: opts.temperature, max_tokens: opts.apiMaxTokens || opts.maxTokens })
       });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       if (!r.body || !r.body.getReader) { const j = await r.json(); const t = j.choices[0].message.content; onDelta(t); return t; }
@@ -286,7 +286,6 @@
     const meta = el('div', { class: 'meta' }, hhmm(m.ts));
     if (m.role === 'assistant') {
       const s = srcLabel(m); if (s) meta.append('・' + s);
-      if (m.fb) meta.append(el('span', { class: 'fb' }, m.fb === 'up' ? '👍' : '👎'));
       meta.append(el('button', { class: 'more', 'aria-label': 'メニュー', onclick: (e) => { e.stopPropagation(); openMenu(m, e.currentTarget); } }, '⋯'));
     }
     return meta;
@@ -344,8 +343,6 @@
     menu.textContent = '';
     const item = (label, fn) => menu.append(el('button', { type: 'button', onclick: async () => { closeMenu(); await fn(); } }, label));
     item('コピー', () => { copyText(m.text); toast('コピーしました'); });
-    item(m.fb === 'up' ? '👍 取り消す' : '👍 よい', () => setFeedback(m, 'up'));
-    item(m.fb === 'down' ? '👎 取り消す' : '👎 よくない', () => setFeedback(m, 'down'));
     item(m.noMem ? '記憶させない（設定済み）' : '記憶させない', () => noMemory(m));
     menu.hidden = false;
     const r = anchor.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
@@ -365,25 +362,12 @@
     const ta = el('textarea', { value: t }); ta.style.cssText = 'position:fixed;opacity:0;top:0'; document.body.append(ta); ta.select();
     try { document.execCommand('copy'); } catch (e) {} ta.remove();
   }
-  async function setFeedback(m, v) {
-    m.fb = m.fb === v ? '' : v;
-    await dbPut('messages', m);
-    if (m.fb) await dbPut('feedback', { id: m.id, v: m.fb, ts: Date.now() }); else await dbDel('feedback', m.id);
-    rerenderRow(m);
-  }
   async function noMemory(m) {
     m.noMem = true; await dbPut('messages', m);
     const i = history.indexOf(m);
     const prev = i > 0 ? history[i - 1] : null;
     if (prev && prev.role === 'user') { prev.noMem = true; await dbPut('messages', prev); }
     toast('記憶させません');
-  }
-  function rerenderRow(m) {
-    const rows = [...log.querySelectorAll('.m.grau')];
-    const msgs = history.filter(x => x.role === 'assistant');
-    const idx = msgs.indexOf(m);
-    const old = rows.filter(r => !r.querySelector('.typing'))[idx];
-    if (old) old.replaceWith(buildRow(m, false));
   }
   log.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a[data-ext]');
@@ -392,6 +376,31 @@
     const u = a.getAttribute('href');
     if (!/^https?:\/\//.test(u)) return;
     if (NATIVE && window.GrauNative.openUrl) window.GrauNative.openUrl(u); else window.open(u, '_blank', 'noopener');
+  });
+
+  /* ---------- touch reactions (token-free, not in chat log) ---------- */
+  let lastTouchAt = 0, bubbleTimer = null;
+  const tb = $('touchBubble');
+  function hideTouch() { clearTimeout(bubbleTimer); tb.classList.remove('on'); }
+  tb.addEventListener('click', (e) => { e.stopPropagation(); hideTouch(); });
+  const isTri = (c) => { const n = (Math.sqrt(8 * c + 1) - 1) / 2; return n === Math.floor(n); };
+  function onTouch(o) {
+    if (!talkReady || !window.GrauTalk.touchReply) return;
+    if (scrolledUp || kbOpen) { kbOpen = false; scrolledUp = false; msgBox.blur(); applyCompact(); }
+    if ((o.kind === 'pet' || o.kind === 'pet_long') && !isTri(o.count || 1)) return;
+    const now = Date.now();
+    if (now - lastTouchAt < 2500) return;
+    const r = window.GrauTalk.touchReply(o.kind, o.part, { now: new Date() });
+    if (!r) return;
+    lastTouchAt = now;
+    tb.textContent = r.text; tb.classList.add('on');
+    clearTimeout(bubbleTimer); bubbleTimer = setTimeout(hideTouch, 4000);
+    if (r.emo && r.emo !== pendingEmo) setTimeout(() => emote(r.emo), 600);
+  }
+  window.addEventListener('message', (ev) => {
+    if (ev.source !== frame.contentWindow) return;
+    let o; try { o = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data; } catch (e) { return; }
+    if (o && o.type === 'touch') onTouch(o);
   });
 
   /* ---------- 3D area: shrink while typing / scrolled up ---------- */
@@ -567,7 +576,7 @@
     try {
       const msgs = await buildMessages(text);
       const sv = await styleVals();
-      res = await route(text, msgs, { maxTokens: Math.round(120 + sv.verb * 500), temperature: 0.7 }, (acc) => h.update(cleanText(acc)));
+      res = await route(text, msgs, { maxTokens: Math.round(120 + sv.verb * 500), apiMaxTokens: 1500, temperature: 0.7 }, (acc) => h.update(cleanText(acc)));
     } catch (e) { err = e; }
     const raw = res && res.raw;
     let shown, emo = 'idle', meta = {};
@@ -596,8 +605,6 @@
     return btn;
   }
   async function renderMemory() {
-    const fbs = await dbAll('feedback');
-    $('fbText').textContent = '反応 👍 ' + fbs.filter(f => f.v === 'up').length + ' / 👎 ' + fbs.filter(f => f.v === 'down').length;
     const pl = $('profileList'); pl.textContent = '';
     for (const p of await dbAll('profile')) {
       const v = el('textarea', { value: p.value, rows: 1 });
@@ -668,7 +675,7 @@
     const sv = await styleVals(); $('sVerb').value = sv.verb; $('sDirect').value = sv.direct; styleText(sv.verb, sv.direct);
     $('ver').textContent = 'Grau ' + (NATIVE ? 'アプリ版 ' + window.GrauNative.appVersion() : 'ブラウザ版（モック）');
   }
-  function styleText(v, d) { $('styleText').textContent = '返答は約' + Math.round(2 + v * 6) + '文以内 / 指摘: ' + (d < 0.35 ? '婉曲' : d > 0.65 ? '率直' : '標準'); }
+  function styleText(v, d) { $('styleText').textContent = '返答は約' + Math.round(2 + v * 12) + '文以内 / 指摘: ' + (d < 0.35 ? '婉曲' : d > 0.65 ? '率直' : '標準'); }
   $('sVerb').oninput = async (e) => { await setSetting('verbosity', +e.target.value); styleText(+e.target.value, +$('sDirect').value); };
   $('sDirect').oninput = async (e) => { await setSetting('directness', +e.target.value); styleText(+$('sVerb').value, +e.target.value); };
   $('talkRules').onchange = (e) => setSetting('talkRules', e.target.checked);
