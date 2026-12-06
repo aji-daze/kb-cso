@@ -12,6 +12,7 @@ main{flex:1;min-height:0;position:relative}
 .tab{display:none;position:absolute;inset:0;overflow-y:auto;padding:var(--sp) 14px calc(40px + env(safe-area-inset-bottom))}
 .tab.on{display:block}
 #chat,#touch{padding:0;overflow:hidden}
+#touch{overflow:clip}
 #chat.on,#touch.on{display:flex;flex-direction:column}
 #stage{flex:1 1 auto;min-height:0;background:radial-gradient(ellipse at 50% 70%,#2a3350,var(--bg))}
 
@@ -85,8 +86,46 @@ input[type=range]{padding:0;width:100%}
 
 
 /* ふれあい: short template line on top (max 3 lines), chip buttons at the bottom */
-#reply{position:absolute;top:10px;left:12px;right:12px;max-height:22%;overflow:hidden;padding:10px 14px;background:rgba(38,46,64,.92);border:1px solid var(--line);border-radius:16px;font-size:16px;line-height:1.55;z-index:3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+#reply{position:absolute;top:10px;left:12px;right:12px;z-index:3}
 #reply[hidden]{display:none}
+#rtext{max-height:22vh;overflow:hidden;padding:10px 14px;background:rgba(38,46,64,.92);border:1px solid var(--line);border-radius:16px;font-size:16px;line-height:1.55;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+#srcTag{font-size:10.5px;color:var(--muted);text-align:right;margin:2px 8px 0;min-height:1em}
+#touch.composing #reply{position:fixed;top:auto;bottom:calc(var(--cbH,60px) + 8px)}
+#tchips .pen{border-style:dashed;padding:8px 14px}
+#compose{flex:none;display:flex;gap:8px;align-items:flex-end;padding:8px var(--sp) calc(10px + env(safe-area-inset-bottom));position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);z-index:5}
+#compose[hidden]{display:none}
+#cmsg{flex:1;min-width:0;resize:none;background:var(--surf);border:1px solid var(--line);border-radius:20px;color:var(--text);padding:9px 14px;font:inherit;line-height:1.5;max-height:calc(1.5em*4 + 20px);outline:none}
+#cmsg:focus{border-color:var(--accent)}
+#csend{height:42px;border-radius:20px;background:var(--accent);color:#10202b;border:0;font-weight:700;padding:0 16px}
+#csend:disabled{opacity:.35}
+#cclose{height:42px;border-radius:20px}
+#logWrap{flex:1;min-height:0;position:relative;display:flex}
+#logWrap #log{flex:1}
+#toBottomBtn{position:absolute;right:14px;bottom:10px;width:40px;height:40px;border-radius:50%;padding:0;background:var(--surf);border:1px solid var(--accent);color:var(--accent);font-size:18px;box-shadow:0 2px 10px #0006}
+#toBottomBtn[hidden]{display:none}
+#chatHead .ib{margin-left:0;background:none;border:0;padding:4px 8px;font-size:17px;min-height:34px}
+#chatHead .st{flex:1}
+#rooms{flex:none;display:flex;gap:6px;overflow-x:auto;padding:8px var(--sp);scrollbar-width:none;border-bottom:1px solid var(--line)}
+#rooms::-webkit-scrollbar{display:none}
+#rooms button{flex:none;border-radius:16px;padding:5px 14px;font-size:14px;min-height:32px;background:transparent;color:var(--gray)}
+#rooms button.on{background:var(--user);color:var(--text);border-color:var(--accent)}
+#roomTools{flex:none;display:flex;gap:8px;padding:6px var(--sp);border-bottom:1px solid var(--line)}
+#roomTools[hidden],#searchBar[hidden]{display:none}
+#roomTools button{font-size:13px;padding:4px 12px;min-height:30px;border-radius:14px}
+#searchBar{flex:none;display:flex;gap:8px;padding:6px var(--sp);border-bottom:1px solid var(--line)}
+#searchBar input{flex:1}
+.m.hide,.day.hide{display:none}
+.m.hit .b{outline:1px solid var(--accent)}
+#starters{padding:18px 4px}
+#starters .t{color:var(--muted);font-size:13px;margin-bottom:10px;text-align:center}
+#starters button{display:block;width:100%;text-align:left;margin:0 0 10px;padding:12px 14px;background:var(--surf);border-radius:14px;font-size:15px;line-height:1.5}
+#bookDlg{position:fixed;inset:0;background:#000a;z-index:40;display:flex;align-items:center;justify-content:center;padding:20px}
+#bookDlg[hidden]{display:none}
+#bookForm{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:8px}
+#bookForm h2{margin:0 0 4px}
+.book{display:flex;gap:6px;align-items:center;margin:6px 0;padding:8px 10px;background:var(--surf);border-radius:10px;font-size:14px}
+.book .t{flex:1;min-width:0}.book .t small{display:block;color:var(--muted)}
+.book select{width:auto;padding:4px}
 #tchips{flex:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px var(--sp) calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
 #tchips button{border-radius:20px;padding:8px 16px;background:transparent;border:1px solid var(--accent);color:var(--accent);font-size:15px}
 #tchips button:active{background:var(--user)}
@@ -105,3 +144,16 @@ input[type=range]{padding:0;width:100%}
 #youSaid{position:absolute;right:12px;bottom:10px;max-width:70%;padding:5px 13px;background:var(--user);border-radius:16px 16px 4px 16px;font-size:14px;opacity:0;transform:translateY(4px);transition:opacity .25s,transform .25s;pointer-events:none;z-index:3}
 #youSaid.on{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){#youSaid{transition:none}}
+#actRow{flex:none;display:flex;gap:8px;justify-content:center;padding:6px var(--sp) 0;background:var(--bg);border-top:1px solid var(--line)}
+#actRow button{flex:1;max-width:120px;padding:6px 8px;min-height:34px;font-size:14px;border-radius:16px;background:var(--surf)}
+#actRow button:disabled{opacity:.4}
+#touch.composing #actRow{display:none}
+#tchips{border-top:0}
+#affMeter{position:absolute;left:12px;bottom:10px;display:flex;align-items:center;gap:6px;background:rgba(38,46,64,.85);border:1px solid var(--line);border-radius:14px;padding:3px 10px;font-size:12px;min-height:26px;color:var(--gray);z-index:3}
+#affMeter .hrt{color:#e49aa8}
+#affMeter .bar{width:46px;height:4px;background:#1a2030;border-radius:2px;overflow:hidden}
+#affMeter .bar i{display:block;height:100%;width:0;background:#e49aa8;transition:width .4s}
+#affSheet{position:fixed;inset:0;background:#000a;z-index:40;display:flex;align-items:center;justify-content:center;padding:24px}
+#affSheet[hidden]{display:none}
+#affSheet .card{width:100%;max-width:320px}
+#affInfo{font-size:14px;line-height:1.9;white-space:pre-line;margin-bottom:8px}

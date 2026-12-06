@@ -21,14 +21,21 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(COL.bg);
 const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 50);
 // keep body + arms + floating symbol in frame for any aspect ratio
-let viewHalfW = 2;
+let viewHalfW = 2, camBase = { shift: 0, d: 6, t: 0.3 }, composeK = 0, composeOn = false;
+// compose mode (keyboard open on the parent page): slide the character up into the top part of the screen
+function applyCamera() {
+  const { shift, d, t } = camBase;
+  const sh = shift * (1 - composeK) + (-0.42 * d * t) * composeK;
+  camera.position.set(0, 0.45 + sh, d); camera.lookAt(0, 0.2 + sh, 0);
+}
 function fitCamera() {
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   // character takes ~55% of the width on tall phone screens
   const d = Math.max(1.45 / t, 2.0 / (t * camera.aspect));
   // tall screens: keep the character in the lower part so the reply text above it does not cover it
   const shift = camera.aspect < 0.9 ? (0.9 - camera.aspect) * 0.9 * d * t : 0;
-  camera.position.set(0, 0.45 + shift, d); camera.lookAt(0, 0.2 + shift, 0);
+  camBase = { shift, d, t };
+  applyCamera();
   viewHalfW = d * t * camera.aspect;
 }
 fitCamera();
@@ -200,6 +207,24 @@ const PROPS = { book };
   g.rotation.y = Math.PI; g.position.set(0, -0.95, 1.05); scene.add(g); PROPS.laptop = g;
   const glow = new THREE.PointLight(0x9fd0ff, 0, 2.5); glow.position.set(0, -0.4, 1.2); scene.add(glow); PROPS.laptop.userData.glow = glow; }
 
+// ---- interaction props: cookie (snack), steam (tea), ball (play) ----
+{ const g = new THREE.Group();
+  const top = canvasTex(256, 256, (c) => {
+    c.fillStyle = '#c98a4b'; c.beginPath(); c.arc(128, 128, 124, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#5a3420'; [[80, 90], [160, 70], [120, 150], [180, 160], [70, 170], [140, 110]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 14, 0, Math.PI * 2); c.fill(); });
+  });
+  const side = std(0xb87a40, { roughness: 0.9 });
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 32), [side, std(0xffffff, { map: top, roughness: 0.9 }), side]);
+  disc.rotation.x = Math.PI / 2; g.add(disc);
+  scene.add(g); PROPS.cookie = g; }
+const steam = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, opacity: 0.7,
+  map: canvasTex(128, 256, (g) => { g.strokeStyle = '#e6eef8'; g.lineWidth = 10; g.lineCap = 'round';
+    [40, 88].forEach((x, i) => { g.beginPath(); g.moveTo(x, 240); g.bezierCurveTo(x - 30, 180, x + 30, 120, x, 20 + i * 30); g.stroke(); }); }) }));
+steam.scale.set(0.25, 0.5, 1); scene.add(steam); PROPS.steam = steam;
+{ const tex = canvasTex(256, 128, (c) => { const cols = ['#e0566a', '#f4f1ea', '#6f9fc8', '#f4f1ea']; for (let i = 0; i < 8; i++) { c.fillStyle = cols[i % 4]; c.fillRect(i * 32, 0, 32, 128); } });
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.22, 32, 20), std(0xffffff, { map: tex, roughness: 0.5 }));
+  scene.add(ball); PROPS.ball = ball; }
+
 // sigh puff
 const puff = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false,
   map: canvasTex(256, 256, (g) => {
@@ -346,6 +371,7 @@ const STATES = {
   tsun2:     { face: 'shy', sym: 'heart', motion: 'tsun2' },
   relax:     { face: 'normal', sym: 'note', prop: ['mug'], hold: 'mug', motion: 'sip' },
   tea:       { face: 'normal', sym: 'note', prop: ['mug'], hold: 'mug', motion: 'sip' },
+  snackhold: { face: 'happy', hold: 'mug', motion: 'sway' },
   work:      { face: 'normal', prop: ['glasses', 'laptop'], hold: 'type', motion: 'type' },
   doubt:     { face: 'doubt', motion: 'tilt' },
   surprised: { face: 'surprised', sym: '!!', motion: 'hop' },
@@ -366,7 +392,7 @@ let state = STATES.idle, stateName = 'idle', stateT = 0;
 function setEmotion(name) {
   const s = STATES[name]; if (!s) return false;
   state = s; stateName = name; stateT = 0;
-  for (const [k, o] of Object.entries(PROPS)) o.visible = !!(s.prop && s.prop.includes(k));
+  for (const [k, o] of Object.entries(PROPS)) { if (k === 'cookie' || k === 'ball' || k === 'steam') continue; o.visible = !!(s.prop && s.prop.includes(k)); }
   PROPS.laptop.userData.glow.intensity = s.prop && s.prop.includes('laptop') ? 2.2 : 0;
   const wrapped = !!(s.prop && s.prop.includes('blanket'));
   arms.forEach(a => { a.visible = !wrapped; }); feet.forEach(f => { f.visible = !wrapped; }); tail.visible = !wrapped;
@@ -386,9 +412,63 @@ function autonomy(now) {
   lastInput = now; autoNext = 9000 + Math.random() * 12000;
   const h = new Date().getHours(), night = h >= 1 && h < 6;
   const table = night ? [['sleepy', 7], ['thinking', 1], ['work', 1], ['hide', 1]]
-                      : [['thinking', 3], ['work', 3], ['relax', 2], ['idle', 2], ['bored', 1], ['peek', 1]];
+                      : [['thinking', 3], ['work', 3], ['relax', 2], ['idle', 2], ['bored', 1], ['peek', 1], ['tsun', affection >= 2 ? 1 : 0], ['fond', affection >= 3 ? 2 : 0]];
   let r = Math.random() * table.reduce((a, b) => a + b[1], 0);
   for (const [n, w] of table) { if ((r -= w) < 0) { setEmotion(n); break; } }
+}
+
+// ---------- interactions (snack / tea / play) ----------
+// started by the parent page with {type:'action', value}; each runs a short scripted sequence then reports done.
+let action = null, affection = 0;
+const ACTION_LEN = { snack: 5.5, tea: 6.5, play: 6.5 };
+function startAction(name) {
+  if (!ACTION_LEN[name]) return;
+  action = { name, t: 0, bites: 0, hops: 0 };
+  setEmotion(name === 'tea' ? 'relax' : name === 'snack' ? 'question' : 'alert');
+  if (name === 'snack') { PROPS.cookie.visible = true; PROPS.cookie.scale.setScalar(1); PROPS.cookie.position.set(2.2, 0.2, 1.2); }
+  if (name === 'play') { PROPS.ball.visible = true; }
+  lastInput = performance.now();
+}
+function endAction() {
+  const n = action.name; action = null;
+  PROPS.cookie.visible = false; PROPS.ball.visible = false; PROPS.steam.visible = false;
+  setEmotion(n === 'play' ? 'proud' : affection >= 3 ? 'fond' : 'tsun');
+  post({ type: 'actionDone', value: n });
+}
+const _hand = new THREE.Vector3();
+function tickAction(dt, t) {
+  if (!action) return;
+  action.t += dt; const k = action.t;
+  if (action.name === 'snack') {
+    const c = PROPS.cookie;
+    // fly in, held at the mouth, three bites, gone
+    const target = _hand.set(root.position.x, -0.32 + root.position.y, 1.12);
+    if (k < 1.0) c.position.lerp(target, Math.min(1, dt * 5));
+    else {
+      c.position.copy(target);
+      if (k > 1.0 && state !== STATES.snackhold) { state = STATES.snackhold; stateName = 'snackhold'; drawFace(EXPR.happy); symbol.visible = false; }
+      const bite = Math.floor((k - 1.2) / 0.9);
+      if (bite > action.bites && bite <= 3) { action.bites = bite; squish = 1; c.scale.setScalar(1 - bite * 0.3); }
+      if (action.bites >= 3) c.visible = false;
+    }
+    c.rotation.y = Math.sin(t * 2) * 0.2;
+  } else if (action.name === 'tea') {
+    PROPS.steam.visible = PROPS.mug.visible;
+    PROPS.steam.position.set(root.position.x + 0.05, PROPS.mug.position.y + 0.15 + root.position.y + ((t * 0.4) % 0.3), 1.15);
+    PROPS.steam.material.opacity = 0.45 + Math.sin(t * 3) * 0.2;
+  } else if (action.name === 'play') {
+    // ball arcs in from the right, Grau headbutts it back three times
+    const b = PROPS.ball, cycle = 2.0, i = Math.floor(k / cycle), u = (k % cycle) / cycle;
+    if (i < 3) {
+      const from = new THREE.Vector3(2.4, 2.2, 1.0), hit = new THREE.Vector3(root.position.x, 1.15, 0.4), away = new THREE.Vector3(-2.4, 2.4, 0.8);
+      if (u < 0.5) { const v = u / 0.5; b.position.lerpVectors(from, hit, v); b.position.y += Math.sin(v * Math.PI) * 0.8; }
+      else { const v = (u - 0.5) / 0.5; b.position.lerpVectors(hit, away, v); b.position.y += Math.sin(v * Math.PI) * 0.9; }
+      b.rotation.z -= dt * 8;
+      if (u > 0.4 && u < 0.5) { root.position.y = Math.max(root.position.y, Math.sin((u - 0.4) / 0.1 * Math.PI) * 0.35); }
+      if (u >= 0.5 && action.hops <= i) { action.hops = i + 1; squish = 1; }
+    } else b.visible = false;
+  }
+  if (action.t >= ACTION_LEN[action.name]) endAction();
 }
 
 // ---------- animation loop ----------
@@ -461,7 +541,10 @@ function tick() {
   feet.forEach(f => { f.position.y = -0.86; });
   if (symbol.visible) { symbol.position.set(0.95, 1.25 + root.position.y + Math.sin(t * 2.5) * 0.05, 0.3); symbol.material.opacity = Math.min(1, stateT * 4); }
   shadow.scale.setScalar(1 - root.position.y * 0.6);
-  autonomy(performance.now());
+  const ck = composeK + ((composeOn ? 1 : 0) - composeK) * Math.min(1, dt * 5);
+  if (Math.abs(ck - composeK) > 1e-4) { composeK = ck; applyCamera(); }
+  tickAction(dt, t);
+  if (!action) autonomy(performance.now());
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
 }
@@ -537,6 +620,10 @@ function onMessage(e) {
   try { const m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
     // right after petting keep the tsundere face instead of a template's soft emotion
     if (m.type === 'emotion' && performance.now() - lastPet < 3000 && ['fond', 'sulk', 'shy', 'relax', 'happy'].includes(m.value)) return;
+    if (m.type === 'compose') { composeOn = !!m.value; return; }
+    if (m.type === 'action') { startAction(m.value); return; }
+    if (m.type === 'affection') { affection = Math.max(0, Math.min(4, m.value | 0)); return; }
+    if (m.type === 'emotion' && action) return;
     if (m.type === 'emotion') { setEmotion(m.value); lastInput = performance.now(); }
   } catch {}
 }

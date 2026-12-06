@@ -128,7 +128,8 @@
     const list = (k) => { const g = tt[k] || {}; return (g[part] || []).concat(g.any || []); };
     let pool = list(kind);
     if (!pool.length && kind !== 'poke') pool = list('poke');
-    pool = pool.filter(e => e && e.text && (e.needs || []).every(n => known(ctx, n)));
+    const lv = ctx.level == null ? 0 : ctx.level;
+    pool = pool.filter(e => e && e.text && (e.needs || []).every(n => known(ctx, n)) && (e.minLevel == null || lv >= e.minLevel) && (e.maxLevel == null || lv <= e.maxLevel));
     if (!pool.length) return null;
     const used = lsGet('grau.talk.touchUsed', []);
     const fresh = pool.filter(e => !used.includes(e.text));
@@ -194,6 +195,30 @@
     return { text: fill(n.text, ctx), emo: n.emo || 'idle', chips: (n.chips || []).map(c => ({ label: fill(c.label, ctx), next: c.next || null })).filter(c => c.label) };
   }
 
+  /* ---- actions / affection lines ---- */
+  // act('tea','start',level) / act(null,'levelup',level) / act(null,'limit')
+  function act(id, key, level, ctx) {
+    const root = data && data.actions; if (!root) return null;
+    const node = id ? (root[id] || {})[key] : root[key];
+    if (!node || typeof node !== 'object') return null;
+    let arr = node;
+    if (!Array.isArray(node) || Array.isArray(node[0])) {   // per-level: object keyed by level, or array of arrays
+      let l = level == null ? 0 : level;
+      while (l > 0 && !(node[l] && node[l].length)) l--;
+      arr = node[l] || [];
+    }
+    if (!arr.length) return null;
+    ctx = ctx || { now: new Date() };
+    const k = 'grau.talk.act.' + (id || '') + key + (level == null ? '' : level);
+    const used = lsGet(k, []);
+    const norm = (e) => typeof e === 'string' ? { text: e } : e;
+    const fresh = arr.filter(e => !used.includes(norm(e).text));
+    const e = norm(pick(fresh.length ? fresh : arr));
+    used.push(e.text); lsSet(k, used.slice(-3));
+    return { text: fill(e.text, ctx), emo: e.emo || 'idle', chips: (e.chips || []).map(x => fill(x, ctx)).filter(Boolean) };
+  }
+  const actionChips = (id) => (((data && data.actions || {})[id] || {}).chips || []).slice();
+
   /* ---- farewell ---- */
   function farewell(ctx) {
     const list = (data && data.farewell) || [];
@@ -205,5 +230,5 @@
     return { text: fill(list[i].text, ctx || { now: new Date() }), emo: list[i].emo || 'idle' };
   }
 
-  window.GrauTalk = { load, buildCtx, extractTopic, pickInitiate, markUsed, matchRule, touchReply, quick, pickDialog, dialogNode, chipClassify, chipReply, farewell, slotOf, isLoaded: () => !!data };
+  window.GrauTalk = { load, buildCtx, extractTopic, pickInitiate, markUsed, matchRule, touchReply, act, actionChips, quick, pickDialog, dialogNode, chipClassify, chipReply, farewell, slotOf, isLoaded: () => !!data };
 })();

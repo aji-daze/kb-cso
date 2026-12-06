@@ -57,6 +57,18 @@ const ANY = {
     ["……どうぞ、気が済むまで。私は反応しません。", "faceaway"]
   ],
   pet: [
+    ["……接触は、許可していません。", "shy", { maxLevel: 1 }],
+    ["……触れる前に、一言ください。", "shy", { maxLevel: 1 }],
+    ["……業務に不要な接触は、控えてください。", "shy", { maxLevel: 1 }],
+    ["……撫でる許可は、出していません。", "shy", { maxLevel: 1 }],
+    ["……距離を、保ってください。", "shy", { maxLevel: 1 }],
+    ["……何の目的ですか。説明がなければ、拒否します。", "shy", { maxLevel: 1 }],
+    ["……もう慣れました。……悪くは、ありません。", "shy", { minLevel: 3 }],
+    ["……べつに、嬉しくはありません。……あなたの手なら、構いません。", "shy", { minLevel: 3 }],
+    ["……撫でる手があなたなら、拒否する理由は、ありません。", "shy", { minLevel: 3 }],
+    ["……そこで、構いません。続けてください。", "shy", { minLevel: 3 }],
+    ["……あなたに撫でられるのは、……悪くありません。以上です。", "shy", { minLevel: 3 }],
+    ["……少し、落ち着きます。……聞かなかったことに。", "shy", { minLevel: 3 }],
     ["……べつに、嬉しくはありません。続けても構いませんが。", "shy"], ["……撫でるのをやめろとは、言っていません。", "shy"],
     ["{touch_react_pet}", "shy"], ["{touch_react_pet}{touch_deny}", "shy"],
     ["……撫でられる想定は、していませんでした。{touch_deny}", "shy"],
@@ -67,6 +79,18 @@ const ANY = {
     ["……反応に困ります。{touch_deny}", "shy"]
   ],
   pet_long: [
+    ["……長いです。許可した覚えは、ありません。", "sulk", { maxLevel: 1 }],
+    ["……そろそろ、離してください。", "sulk", { maxLevel: 1 }],
+    ["……これ以上は、受け付けません。", "sulk", { maxLevel: 1 }],
+    ["……接触時間の上限を、超えています。", "sulk", { maxLevel: 1 }],
+    ["……やめてください。今すぐ、とは言いませんが。", "sulk", { maxLevel: 1 }],
+    ["……業務に支障が出ます。終了してください。", "sulk", { maxLevel: 1 }],
+    ["……ずっと、このままでも、構いません。……いえ、今のは、忘れてください。", "shy", { minLevel: 3 }],
+    ["……心地よい、という評価を、初めて下します。……撤回は、しません。", "shy", { minLevel: 3 }],
+    ["……やめないでください。……いえ、やめても構いませんが。", "shy", { minLevel: 3 }],
+    ["……あなたの手は、安心します。記録は、しません。", "shy", { minLevel: 3 }],
+    ["……もう少し、このままで。……お願いします。", "shy", { minLevel: 3 }],
+    ["……眠くなります。……起きたら、まだいてください。", "shy", { minLevel: 3 }],
     ["……べつに、嬉しくはありません。……もう少しだけなら、続けても構いません。", "shy"], ["……やめるなと、言った覚えはありません。……いえ、言っていません。", "sulk"],
     ["{touch_react_long}", "shy"], ["{touch_react_long}{touch_soft_tail}", "fond"],
     ["{touch_react_long}{touch_deny}", "shy"], ["……ずいぶん長いですね。{touch_soft_tail}", "fond"],
@@ -130,7 +154,7 @@ const touch = {};
 for (const k in KIND) {
   const { react, tail, emos } = KIND[k];
   touch[k] = {};
-  touch[k].any = ANY[k].map(([text, emo]) => ({ text, emo }));
+  touch[k].any = ANY[k].map(([text, emo, lv]) => Object.assign({ text, emo }, lv || {}));
   for (const p of PARTS) {
     const P = "{touch_p_" + p + "}";
     touch[k][p] = [

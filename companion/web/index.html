@@ -19,13 +19,23 @@
 
 <main>
   <section id="touch" class="tab on">
-    <div id="stage"><iframe id="char" src="grau3d.html" title="Grau"></iframe><div id="reply" hidden aria-live="polite"></div><div id="youSaid"></div></div>
+    <div id="stage"><iframe id="char" src="grau3d.html" title="Grau"></iframe><div id="reply" hidden aria-live="polite"><div id="rtext"></div><div id="srcTag"></div></div><div id="youSaid"></div><button type="button" id="affMeter" aria-label="好感度"><span class="hrt">♥</span><span id="affName"></span><span class="bar"><i id="affBar"></i></span></button></div>
+    <div id="actRow"><button type="button" data-act="tea">🍵 お茶</button><button type="button" data-act="snack">🍪 おやつ</button><button type="button" data-act="play">⚽ あそぶ</button></div>
     <div id="tchips"></div>
+    <form id="compose" hidden autocomplete="off">
+      <textarea id="cmsg" rows="1" placeholder="話しかける" aria-label="話しかける"></textarea>
+      <button type="submit" id="csend" aria-label="送信" disabled>送信</button>
+      <button type="button" id="cclose" aria-label="閉じる">✕</button>
+    </form>
   </section>
 
   <section id="chat" class="tab">
-    <div id="chatHead"><div class="av"></div><div class="nm">グラウ</div><div id="chatStatus" class="st"></div><div class="seg" id="langSeg" role="group" aria-label="言語"><button type="button" data-lang="ja" class="on">日本語</button><button type="button" data-lang="en">English</button><button type="button" data-lang="learn">英語学習</button></div></div>
-    <div id="log" role="log" aria-live="polite"></div>
+    <div id="chatHead"><div class="av"></div><div class="nm">グラウ</div><div id="chatStatus" class="st"></div>
+      <button type="button" id="srchBtn" class="ib" aria-label="検索">🔍</button><button type="button" id="roomMenuBtn" class="ib" aria-label="部屋のメニュー">⋮</button></div>
+    <div id="rooms" role="tablist"></div>
+    <div id="roomTools" hidden><button type="button" id="tgFb" hidden>添削 ON</button><button type="button" id="addBookBtn" hidden>本棚に追加</button></div>
+    <div id="searchBar" hidden><input id="searchIn" type="search" placeholder="この部屋の会話を検索"><button type="button" id="searchX">閉じる</button></div>
+    <div id="logWrap"><div id="log" role="log" aria-live="polite"></div><button type="button" id="toBottomBtn" hidden aria-label="最新へ">↓</button></div>
     <form id="inputBar" autocomplete="off">
       <textarea id="msg" rows="1" placeholder="メッセージ" enterkeyhint="enter" aria-label="メッセージ"></textarea>
       <button id="send" type="submit" disabled aria-label="送信">
@@ -41,6 +51,9 @@
     <h2>Grauがあなたについて知っていること</h2>
     <div id="profileList"></div>
     <div class="row"><input id="newKey" placeholder="項目（例: 職業）"><input id="newVal" placeholder="内容"><button id="addFact">追加</button></div>
+    <h2>本棚</h2>
+    <div id="bookList"></div>
+    <div class="row"><button id="addBookMem">本を追加</button></div>
     <h2>会話の要約</h2>
     <div id="summaryList"></div>
     <h2>自分用メモ</h2>
@@ -62,16 +75,16 @@
       </label>
     </div>
 
-    <h2>言語</h2>
-    <div class="card">
-      <div class="seg wide" role="group" aria-label="言語"><button type="button" data-lang="ja" class="on">日本語</button><button type="button" data-lang="en">English</button><button type="button" data-lang="learn">英語学習</button></div>
-      <div class="small">英語学習では、返信のあとに添削がつきます。日本語以外のときは定型会話を使いません。</div>
-    </div>
-
     <h2>会話</h2>
     <div class="card">
       <label class="check"><input type="checkbox" id="talkRules"> 簡単な会話はトークンを使わない</label>
       <div class="small">あいさつなどは端末内の定型文で返します。通信もモデルも使いません。</div>
+    </div>
+
+    <h2>ニュース</h2>
+    <div class="card">
+      <label class="check"><input type="checkbox" id="newsOn"> ニュースを取得する</label>
+      <div class="small">NHKの見出しを3時間ごとに更新します。時事の部屋と、ふれあいの話題に使います。</div>
     </div>
 
     <h2>通知</h2>
@@ -104,6 +117,15 @@
     </div>
   </section>
 </main>
+<div id="bookDlg" hidden><form id="bookForm">
+  <h2>本を追加</h2>
+  <input id="bkTitle" placeholder="タイトル" required>
+  <input id="bkAuthor" placeholder="著者（任意）">
+  <select id="bkStatus"><option>読みたい</option><option>読書中</option><option>読了</option></select>
+  <input id="bkNote" placeholder="ひとこと感想（任意）">
+  <div class="row"><button type="submit" id="bkAdd">追加</button><button type="button" id="bkClose">閉じる</button></div>
+</form></div>
+<div id="affSheet" hidden><div class="card"><h2>好感度</h2><div id="affInfo"></div><button type="button" id="affClose">閉じる</button></div></div>
 <div id="toast"></div>
 <script src="talk.js"></script>
 <script src="app.js"></script>
