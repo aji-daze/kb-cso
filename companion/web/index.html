@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Grau</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <div class="title">Grau</div>
+  <nav id="tabs">
+    <button data-tab="chat" class="on">チャット</button>
+    <button data-tab="memory">記憶</button>
+    <button data-tab="settings">設定</button>
+  </nav>
+</header>
+
+<main>
+  <section id="chat" class="tab on">
+    <div id="stage"><iframe id="char" src="grau3d.html" title="Grau"></iframe></div>
+    <div id="bubble" tabindex="0"><div id="bubbleText">…</div><div class="hint">上にスワイプ／タップで履歴</div></div>
+    <form id="inputBar" autocomplete="off">
+      <input id="msg" type="text" placeholder="メッセージ" enterkeyhint="send">
+      <button id="send" type="submit">送信</button>
+    </form>
+    <div id="history" class="overlay">
+      <div class="overlayHead"><span>履歴</span><button id="closeHistory">閉じる</button></div>
+      <div id="historyList"></div>
+    </div>
+  </section>
+
+  <section id="memory" class="tab">
+    <h2>Grauがあなたについて知っていること</h2>
+    <div id="profileList"></div>
+    <div class="row"><input id="newKey" placeholder="項目（例: 職業）"><input id="newVal" placeholder="内容"><button id="addFact">追加</button></div>
+    <h2>会話の要約</h2>
+    <div id="summaryList"></div>
+    <h2>自分用メモ</h2>
+    <div id="noteList"></div>
+    <div class="row"><input id="newNote" placeholder="メモを追加"><button id="addNote">追加</button></div>
+  </section>
+
+  <section id="settings" class="tab">
+    <h2>ローカルモデル</h2>
+    <div id="llmStatus" class="card">状態: 確認中</div>
+    <div class="card">
+      <div class="row"><button id="importModel">ファイルから取り込む（.task / .bin）</button></div>
+      <div class="row"><input id="dlUrl" placeholder="モデルのURL（https://…）"><button id="dlModel">ダウンロード</button></div>
+      <div class="bar"><div id="dlBar"></div></div>
+      <div id="dlText" class="small"></div>
+      <div class="row"><button id="dlCancel">中止</button><button id="delModel">モデルを削除</button></div>
+      <label class="small">プロンプト形式
+        <select id="tmpl"><option value="gemma">Gemma</option><option value="chatml">ChatML（Qwen等）</option></select>
+      </label>
+    </div>
+
+    <h2>外部API</h2>
+    <div id="providers"></div>
+    <div class="row wrap" id="presets"></div>
+    <div class="row"><button id="addProvider">空のAPIを追加</button></div>
+    <div class="small" id="usageText"></div>
+
+    <h2>口調</h2>
+    <div class="card">
+      <label>簡潔 <input id="sVerb" type="range" min="0" max="1" step="0.05"> 詳細</label>
+      <label>婉曲 <input id="sDirect" type="range" min="0" max="1" step="0.05"> 直言</label>
+      <div class="small" id="styleText"></div>
+    </div>
+
+    <h2>データ</h2>
+    <div class="card">
+      <div class="row"><button id="exportData">すべて書き出す（JSON）</button><button id="importData">読み込む</button></div>
+      <input id="importFile" type="file" accept=".json,application/json" hidden>
+      <div class="row"><button id="clearChat">会話履歴を消す</button></div>
+      <div class="small" id="ver"></div>
+    </div>
+  </section>
+</main>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

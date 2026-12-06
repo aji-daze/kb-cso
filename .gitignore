@@ -27,3 +27,11 @@ android-stock/app/build/
 android-stock/local.properties
 android-stock/.idea/
 android-stock/app/signing.p12
+
+# Android（Grau）
+android-grau/.gradle/
+android-grau/build/
+android-grau/app/build/
+android-grau/local.properties
+android-grau/.idea/
+android-grau/app/signing.p12

@@ -1,0 +1,163 @@
+package com.ajidaze.grau
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.webkit.JavascriptInterface
+import android.webkit.WebView
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** 画面（JavaScript）からの入口。window.GrauNative */
+class GrauBridge(private val act: Activity, private val web: WebView, private val backend: LlmBackend) {
+    companion object {
+        const val REQ_MODEL = 2
+        const val REQ_SAVE = 3
+    }
+
+    private val prefs = act.getSharedPreferences("grau", Activity.MODE_PRIVATE)
+    private val modelFile get() = File(File(act.filesDir, "models").apply { mkdirs() }, "model.task")
+    @Volatile private var downloading = false
+    @Volatile private var cancelDownload = false
+    private var pendingSave: String? = null
+
+    private fun js(code: String) = act.runOnUiThread { web.evaluateJavascript(code, null) }
+    private fun q(s: String) = JSONObject.quote(s)
+
+    private fun modelEvent(phase: String, progress: Double, msg: String) {
+        val o = JSONObject().put("phase", phase).put("progress", progress).put("message", msg)
+        js("window.grauOnModel&&window.grauOnModel($o)")
+    }
+
+    /** 起動時：モデルがあれば裏で読み込む */
+    fun autoLoad() {
+        if (modelFile.isFile && backend.state == "none") loadModel()
+    }
+
+    private fun loadModel() {
+        modelEvent("loading", 0.0, "モデルを読み込み中")
+        backend.load(modelFile.absolutePath) { ok ->
+            modelEvent(if (ok) "ready" else "error", 1.0, if (ok) "準備できました" else backend.message)
+        }
+    }
+
+    @JavascriptInterface
+    fun llmStatus(): String {
+        val has = modelFile.isFile
+        val st = if (!has) "none" else backend.state.let { if (it == "none") "loading" else it }
+        return JSONObject().put("state", st).put("path", if (has) modelFile.absolutePath else "")
+            .put("sizeMB", if (has) modelFile.length() / 1048576 else 0)
+            .put("message", backend.message).put("downloading", downloading).toString()
+    }
+
+    @JavascriptInterface
+    fun appVersion(): String = BuildConfig.VERSION_CODE.toString()
+
+    /** assets/grau/ 内のテキストを返す（file:// からの fetch が使えない場合の代替） */
+    @JavascriptInterface
+    fun readAsset(name: String): String = try {
+        if (name.contains("..")) "" else act.assets.open("grau/$name").bufferedReader().readText()
+    } catch (_: Exception) { "" }
+
+    @JavascriptInterface
+    fun importModel() {
+        act.runOnUiThread {
+            val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+            try { act.startActivityForResult(i, REQ_MODEL) } catch (e: Exception) { modelEvent("error", 0.0, "ファイル選択を開けません") }
+        }
+    }
+
+    fun onModelPicked(uri: Uri?) {
+        if (uri == null) { modelEvent("cancel", 0.0, "取り消しました"); return }
+        Thread {
+            try {
+                val total = act.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)
+                    ?.use { if (it.moveToFirst()) it.getLong(0) else 0L } ?: 0L
+                val tmp = File(modelFile.parentFile, "model.part")
+                act.contentResolver.openInputStream(uri)!!.use { ins ->
+                    tmp.outputStream().use { out -> copy(ins, out, total, "importing") }
+                }
+                backend.close()
+                modelFile.delete(); tmp.renameTo(modelFile)
+                loadModel()
+            } catch (e: Throwable) {
+                modelEvent("error", 0.0, "取り込みに失敗: ${e.message}")
+            }
+        }.start()
+    }
+
+    private fun copy(ins: java.io.InputStream, out: java.io.OutputStream, total: Long, phase: String) {
+        val buf = ByteArray(1 shl 16)
+        var done = 0L; var last = 0L
+        while (true) {
+            if (cancelDownload) throw java.io.IOException("中止しました")
+            val n = ins.read(buf); if (n < 0) break
+            out.write(buf, 0, n); done += n
+            val now = System.currentTimeMillis()
+            if (now - last > 300) {
+                last = now
+                modelEvent(phase, if (total > 0) done.toDouble() / total else -1.0, "${done / 1048576} MB")
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun downloadModel(url: String) {
+        if (downloading) return
+        downloading = true; cancelDownload = false
+        Thread {
+            try {
+                val c = URL(url).openConnection() as HttpURLConnection
+                c.connectTimeout = 15000; c.readTimeout = 30000
+                if (c.responseCode != 200) throw java.io.IOException("HTTP ${c.responseCode}")
+                val tmp = File(modelFile.parentFile, "model.part")
+                c.inputStream.use { ins -> tmp.outputStream().use { out -> copy(ins, out, c.contentLengthLong, "downloading") } }
+                c.disconnect()
+                backend.close()
+                modelFile.delete(); tmp.renameTo(modelFile)
+                downloading = false
+                loadModel()
+            } catch (e: Throwable) {
+                modelEvent("error", 0.0, "ダウンロードに失敗: ${e.message}")
+            } finally { downloading = false }
+        }.start()
+    }
+
+    @JavascriptInterface
+    fun cancelDownload() { cancelDownload = true }
+
+    @JavascriptInterface
+    fun deleteModel() { backend.close(); modelFile.delete(); modelEvent("none", 0.0, "削除しました") }
+
+    @JavascriptInterface
+    fun generate(requestId: String, prompt: String, maxTokens: Int, temperature: Double) {
+        backend.generate(requestId, prompt, maxTokens, temperature.toFloat(),
+            { chunk, done -> js("window.grauOnToken&&window.grauOnToken(${q(requestId)},${q(chunk)},$done)") },
+            { err -> js("window.grauOnError&&window.grauOnError(${q(requestId)},${q(err)})") })
+    }
+
+    @JavascriptInterface
+    fun cancel(requestId: String) = backend.cancel(requestId)
+
+    /** JSON の書き出し（Blob ダウンロードは WebView で使えないので保存先選択で代替） */
+    @JavascriptInterface
+    fun saveText(name: String, text: String) {
+        pendingSave = text
+        act.runOnUiThread {
+            val i = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("application/json").putExtra(Intent.EXTRA_TITLE, name)
+            try { act.startActivityForResult(i, REQ_SAVE) } catch (_: Exception) {}
+        }
+    }
+
+    fun onSavePicked(uri: Uri?) {
+        val t = pendingSave; pendingSave = null
+        if (uri == null || t == null) return
+        try {
+            act.contentResolver.openOutputStream(uri)!!.use { it.write(t.toByteArray()) }
+            js("window.grauToast&&window.grauToast('書き出しました')")
+        } catch (e: Exception) { js("window.grauToast&&window.grauToast('書き出しに失敗しました')") }
+    }
+}
