@@ -8,8 +8,8 @@ const err = m => errs.push(m);
 
 // counts
 const need = (n, got, min) => { if (got < min) err(`${n}: ${got} < ${min}`); console.log(`${n}: ${got} (min ${min})`); };
-need("initiate", d.initiate.length, 180);
-need("rules", d.rules.length, 80);
+need("initiate", d.initiate.length, 350);
+need("rules", d.rules.length, 150);
 need("farewell", d.farewell.length, 20);
 const S = d.slots;
 const sl = (k, min) => need("slot " + k, (S[k] || []).length, min);
@@ -61,7 +61,7 @@ for (const e of d.initiate) {
 }
 console.log("topic/fact entries:", topicN); if (topicN < 25) err("topic/fact < 25");
 for (const r of d.rules) {
-  if (r.replies.length < 3 || r.replies.length > 5) err(r.id + " reply count " + r.replies.length);
+  if (r.replies.length < 5 || r.replies.length > 8) err(r.id + " reply count " + r.replies.length);
   r.replies.forEach((x, i) => { checkText(`${r.id}[${i}]`, x.text); if (!EMO.has(x.emo)) err(r.id + " bad emo " + x.emo); if (tok(x.text).some(v => ["topic", "fact"].includes(v))) err(r.id + " topic in rule"); });
   r.patterns.forEach(p => { try { new RegExp(p); } catch (e) { err(r.id + " regex " + e.message); } });
 }
@@ -70,8 +70,8 @@ d.farewell.forEach((x, i) => { checkText("farewell" + i, x.text); if (!EMO.has(x
 // rule matching tests
 const rx = d.rules.map(r => ({ id: r.id, pri: r.priority, re: r.patterns.map(p => new RegExp(p)) }));
 const match = m => rx.filter(r => r.re.some(re => re.test(m.trim()))).map(r => r.id);
-const mustNot = ["なぜ空は青いの？", "おすすめの本を教えて", "明日の会議どうすればいい？", "疲れた原因を教えて", "今日の天気は？", "何食べた？", "副業で月100万稼げるって広告見た。やってみようかな", "上司がムカつく。辞めたい", "疲れた？", "どうして眠いの", "量子コンピュータってすごいの？", "宝くじ当たったらどうする？", "地球って太陽の周りを1日で回るんだよね", "どっちの服がいいと思う？", "おすすめを教えて", "明日の天気はどう？", "仕事のやる気を出す方法は", "また同じミスしちゃった。どうすればいい？"];
-const mustYes = ["おはよう", "疲れた", "ありがとう", "おやすみ", "こんにちは", "こんばんは", "ただいま", "お腹すいた", "眠い", "暇", "ラーメン食べた", "行ってきます", "元気？", "今日何してたの？", "かわいいね", "褒めて", "寒い", "忙しい", "グラウ", "別に"];
+const mustNot = ["なぜ空は青いの？", "おすすめの本を教えて", "明日の会議どうすればいい？", "疲れた原因を教えて", "今日の天気は？", "何食べた？", "副業で月100万稼げるって広告見た。やってみようかな", "上司がムカつく。辞めたい", "疲れた？", "どうして眠いの", "量子コンピュータってすごいの？", "宝くじ当たったらどうする？", "地球って太陽の周りを1日で回るんだよね", "どっちの服がいいと思う？", "おすすめを教えて", "明日の天気はどう？", "仕事のやる気を出す方法は", "また同じミスしちゃった。どうすればいい？", "カレーの作り方を教えて", "映画のおすすめは何？", "掃除のコツってある？", "ゲームでランクを上げる方法を教えて", "面接で緊張しない方法は", "なんで電車は遅れるの", "お金を貯めるにはどうしたらいい？", "ラーメンのスープって全部飲んだ方がいいの？", "旅行の持ち物リストを作って", "あなたはどうして丸いの"];
+const mustYes = ["おはよう", "疲れた", "ありがとう", "おやすみ", "こんにちは", "こんばんは", "ただいま", "お腹すいた", "眠い", "暇", "ラーメン食べた", "行ってきます", "元気？", "今日何してたの？", "かわいいね", "褒めて", "寒い", "忙しい", "グラウ", "別に", "カレー食べたい", "洗濯した", "アニメ見てた", "ガチャ外れた", "ポチった", "電車遅れてる", "友達と会ってきた", "実家帰る", "髪切った", "病院行ってきた", "仕事行きたくない", "明日早い", "金欠", "落ちた", "褒められた", "鍵なくした", "いい天気", "あけましておめでとう", "撫でて", "コード書いてた"];
 for (const m of mustNot) { const r = match(m); console.log("NOMATCH?", m, "->", r.join(",") || "-"); if (r.length) err("should not match: " + m + " -> " + r); }
 for (const m of mustYes) { const r = match(m); if (!r.length) err("should match: " + m); }
 // ambiguity among rules for test inputs
@@ -83,6 +83,34 @@ for (const r of d.rules) {
   for (const a of body.split("|")) { if (/[()\[\]\\?+*]/.test(a)) continue; (alts[a] ||= []).push(r.id); }
 }
 for (const a in alts) if (alts[a].length > 1) console.log("overlap literal:", a, alts[a].join(","));
+
+
+// ---- touch
+const KINDS = ["poke", "poke_repeat", "poke_many", "pet", "pet_long", "hold"];
+const PARTS = ["head", "face", "belly", "arm", "foot", "tail", "back"];
+let touchTotal = 0, touchTemplates = 0;
+if (!d.touch) err("touch missing");
+else for (const k of KINDS) {
+  const kd = d.touch[k]; if (!kd) { err("touch kind missing " + k); continue; }
+  if ((kd.any || []).length < 10) err(`touch ${k}.any < 10`);
+  for (const p of PARTS) if ((kd[p] || []).length < 3) err(`touch ${k}.${p} < 3`);
+  let kn = 0;
+  for (const part in kd) {
+    if (part !== "any" && !PARTS.includes(part)) err(`touch ${k} unknown part ${part}`);
+    kd[part].forEach((x, i) => {
+      checkText(`touch.${k}.${part}[${i}]`, x.text);
+      if (!EMO.has(x.emo)) err(`touch ${k}.${part}[${i}] bad emo ${x.emo}`);
+      if (tok(x.text).some(v => ["topic", "fact", "name"].includes(v))) err(`touch ${k}.${part}[${i}] restricted var`);
+      touchTotal += tcnt(x.text); kn++; touchTemplates++;
+    });
+  }
+  if (kn < 31) err(`touch ${k} total ${kn} < 31`);
+  console.log(`touch ${k}: ${kn} templates`);
+}
+for (const k of Object.keys(S).filter(k => k.startsWith("touch_"))) need("slot " + k, S[k].length, k.startsWith("touch_p_") ? 10 : 15);
+need("touch templates", touchTemplates, 186);
+console.log("TOUCH COMBINATIONS:", touchTotal.toLocaleString());
+if (touchTotal < 5000) err("touch combinations < 5000");
 
 console.log("TOTAL COMBINATIONS (initiate):", total.toLocaleString());
 if (total < 1000) err("combinations < 1000");
@@ -102,5 +130,7 @@ console.log("\n--- 10 rule replies");
 const rp = [...d.rules].sort(() => Math.random() - 0.5).slice(0, 10);
 for (const r of rp) { const x = r.replies[Math.floor(Math.random() * r.replies.length)]; console.log(`[${r.id}|${x.emo}] ${fill(x.text, vars)}`); }
 
+console.log("\n--- touch samples");
+for (const k of KINDS) for (const part of ["any", PARTS[Math.floor(Math.random() * 7)]]) { const a = d.touch[k][part]; const x = a[Math.floor(Math.random() * a.length)]; console.log(`[${k}/${part}|${x.emo}] ${fill(x.text, vars)}`); }
 console.log("\nERRORS:", errs.length); errs.forEach(e => console.log(" -", e));
 process.exit(errs.length ? 1 : 0);

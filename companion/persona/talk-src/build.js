@@ -1,7 +1,18 @@
 const fs=require("fs");
-const slots=require("./d-slots.js");
-const initiate=require("./d-init.js");
-const rules=require("./d-rules.js");
+const slots=Object.assign({},require("./d-slots.js"),require("./d-slots2.js"),require("./d-touch.js").slots);
+const touch=require("./d-touch.js").touch;
+const initiate=[...require("./d-init.js"),...require("./d-init2.js")];
+const rules2=require("./d-rules2.js");
+const EXTRA=rules2.EXTRA||{};
+const parse=s=>{const i=s.lastIndexOf("@");return {text:s.slice(0,i),emo:s.slice(i+1)};};
+const rules=[...require("./d-rules.js"),...rules2].map(r=>{
+  const reps=r.replies.slice();
+  (EXTRA[r.id]||[]).forEach(s=>reps.push(parse(s)));
+  const cands=r.replies.filter(x=>!/か。$/.test(x.text)&&!x.text.includes("？")&&!x.text.includes("{"));
+  let i=0;
+  while(reps.length<6&&cands.length&&i<cands.length*1){const c=cands[i++];reps.push({text:c.text+"{rule_tail}",emo:c.emo});}
+  return Object.assign({},r,{replies:reps});
+});
 const f=(t,e)=>({text:t,emo:e});
 const farewell=[
 f("はい。また、必要なときに呼んでください。","idle"),
@@ -29,6 +40,6 @@ f("了解です。留守の間、本を一冊進めておきます。","relax"),
 f("承知しました。戻ったら、成果を一つ報告してください。","idle"),
 f("また会いましょう。記録は、残しておきます。","fond")
 ];
-const data={version:1,slots,initiate,rules,farewell};
+const data={version:1,slots,initiate,rules,farewell,touch};
 fs.writeFileSync(require("path").join(__dirname,"..","talk.json"),JSON.stringify(data,null,1));
 console.log("written");
