@@ -1,0 +1,136 @@
+'use strict';
+/* Grau — token-free talk engine (定型会話). Plain JS, no network except loading talk.json. */
+(function () {
+  const WEEK = ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'];
+  const STOP = new Set(['今日', '明日', '昨日', '今回', '前回', '先日', '最近', '時間', '時々', '自分', '相手', '以下', '以上', '場合', '必要', '可能', '今後', '現在', 'ユーザー', 'グラウ', 'こと', 'もの', 'ため', 'それ', 'これ', 'あれ', '結論', '要約', '会話', '質問', '回答', '返答', '内容', '話題', '状態', '状況', '確認', '説明', '問題', '情報', '部分', '全部', '感じ', '理由', '方法', '予定', 'メッセージ', 'ありがとう']);
+  const TOKEN = /[ァ-ヺー]{2,8}|[一-鿿々]{2,8}|[A-Za-z][A-Za-z0-9]{2,7}/g;
+  const USED_MAX = 60;
+  let data = null;
+
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+  async function load() {
+    for (const u of ['talk.json', '../persona/talk.json']) {
+      try { const r = await fetch(u); if (r.ok) { const j = await r.json(); if (j && j.version) return (data = j); } } catch (e) {}
+    }
+    if (typeof window.GrauNative !== 'undefined') {
+      try { const j = JSON.parse(window.GrauNative.readAsset('talk.json')); if (j && j.version) return (data = j); } catch (e) {}
+    }
+    return (data = null);
+  }
+
+  function slotOf(d) {
+    const h = d.getHours();
+    return h >= 5 && h < 10 ? 'morning' : h >= 10 && h < 17 ? 'day' : h >= 17 && h < 22 ? 'evening' : 'night';
+  }
+  const timeOk = (list, d) => !list || !list.length || list.includes(slotOf(d));
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
+  /* ---- template fill (vars first, then slots, recursive, depth cap 5) ---- */
+  function fill(tpl, ctx, depth) {
+    depth = depth || 0;
+    return String(tpl).replace(/\{(\w+)\}/g, (m, k) => {
+      const v = ctxVar(ctx, k);
+      if (v) return v;
+      const sl = data && data.slots && data.slots[k];
+      if (sl && sl.length && depth < 5) return fill(pick(sl), ctx, depth + 1);
+      return '';
+    });
+  }
+  function ctxVar(ctx, k) {
+    const d = ctx.now || new Date();
+    if (k === 'weekday') return WEEK[d.getDay()];
+    if (k === 'hour') return String(d.getHours());
+    if (k === 'topic' || k === 'fact' || k === 'name') return ctx[k] || '';
+    return '';
+  }
+  const known = (ctx, k) => k === 'topic' || k === 'fact' || k === 'name' ? !!ctx[k] : true;
+
+  /* ---- context from memory ---- */
+  function buildCtx(profile, summaries, userTexts, now) {
+    const ctx = { now: now || new Date() };
+    const nameF = (profile || []).find(p => /名前|なまえ|氏名|呼び名|name/i.test(p.key) && p.value);
+    if (nameF) ctx.name = String(nameF.value).trim().slice(0, 12);
+    const facts = (profile || []).filter(p => p.value && !(nameF && p === nameF));
+    if (facts.length) ctx.fact = String(pick(facts).value).trim().slice(0, 24);
+    ctx.topic = extractTopic(summaries, userTexts);
+    return ctx;
+  }
+  function extractTopic(summaries, userTexts) {
+    const score = new Map();
+    const add = (text, w) => {
+      const seen = new Set();
+      for (const t of String(text || '').match(TOKEN) || []) {
+        if (STOP.has(t) || /^[ー]+$/.test(t) || seen.has(t)) continue;
+        seen.add(t); score.set(t, (score.get(t) || 0) + w);
+      }
+    };
+    (summaries || []).slice(-3).forEach((s, i) => add(s, 1 + i));
+    (userTexts || []).slice(-8).forEach((s, i) => add(s, 2 + i * 0.5));
+    let best = '', bs = 0;
+    for (const [t, s] of score) { const v = s + Math.min(t.length, 4) * 0.1; if (v > bs) { bs = v; best = t; } }
+    return best;
+  }
+
+  /* ---- initiate ---- */
+  function pickInitiate(ctx, opts) {
+    if (!data || !data.initiate) return null;
+    opts = opts || {};
+    const d = ctx.now || new Date();
+    const used = lsGet('grau.talk.used', []);
+    const skip = new Set(used.concat(opts.exclude || []));
+    const ok = (e) => timeOk(e.time, d) && (e.needs || []).every(n => known(ctx, n));
+    let pool = data.initiate.filter(e => ok(e) && !skip.has(e.id));
+    if (!pool.length) pool = data.initiate.filter(e => ok(e) && !(opts.exclude || []).includes(e.id));
+    if (!pool.length) return null;
+    let r = pool.reduce((s, e) => s + (e.weight > 0 ? e.weight : 1), 0) * Math.random(), e = pool[pool.length - 1];
+    for (const c of pool) { r -= c.weight > 0 ? c.weight : 1; if (r <= 0) { e = c; break; } }
+    const out = { id: e.id, text: fill(e.text, ctx), emo: e.emo || 'idle', replies: (e.replies || []).map(x => fill(x, ctx)).filter(Boolean) };
+    if (opts.record !== false) markUsed(e.id);
+    return out;
+  }
+  function markUsed(id) {
+    const used = lsGet('grau.talk.used', []).filter(x => x !== id);
+    used.push(id);
+    lsSet('grau.talk.used', used.slice(-USED_MAX));
+  }
+
+  /* ---- rules ---- */
+  function matchRule(text, ctx) {
+    if (!data || !data.rules) return null;
+    const d = ctx.now || new Date();
+    let best = null;
+    for (const r of data.rules) {
+      if (!timeOk(r.time, d) || !(r.replies || []).length) continue;
+      if (best && (r.priority || 0) <= (best.priority || 0)) continue;
+      let hit = false;
+      for (const p of r.patterns || []) { try { if (new RegExp(p).test(text)) { hit = true; break; } } catch (e) {} }
+      if (hit) best = r;
+    }
+    if (!best) return null;
+    const last = lsGet('grau.talk.last', {});
+    const all = best.replies.map((_, i) => i);
+    const needsUnknown = (t) => (String(t).match(/\{(topic|fact|name)\}/g) || []).some(m => !known(ctx, m.slice(1, -1)));
+    let idx = all.filter(i => !needsUnknown(best.replies[i].text));
+    if (!idx.length) idx = all;
+    const alt = idx.filter(i => i !== last[best.id]);
+    const i = pick(alt.length ? alt : idx);
+    last[best.id] = i; lsSet('grau.talk.last', last);
+    const rep = best.replies[i];
+    return { id: best.id, text: fill(rep.text, ctx), emo: rep.emo || 'idle' };
+  }
+
+  /* ---- farewell ---- */
+  function farewell(ctx) {
+    const list = (data && data.farewell) || [];
+    if (!list.length) return { text: 'では、また。', emo: 'idle' };
+    const last = lsGet('grau.talk.lastFarewell', -1);
+    const idx = list.map((_, i) => i).filter(i => i !== last);
+    const i = pick(idx.length ? idx : [0]);
+    lsSet('grau.talk.lastFarewell', i);
+    return { text: fill(list[i].text, ctx || { now: new Date() }), emo: list[i].emo || 'idle' };
+  }
+
+  window.GrauTalk = { load, buildCtx, extractTopic, pickInitiate, markUsed, matchRule, farewell, slotOf, isLoaded: () => !!data };
+})();

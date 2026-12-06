@@ -56,9 +56,9 @@ jobs:
       # 画面・3Dモデル・人格データが同梱されていること・固定の鍵（wataamemo と同じ）で署名されていること・80MB 未満を確かめる
       - name: check apk
         run: |
-          unzip -l out/grau.apk | grep -E "assets/grau/(index.html|grau3d.html|persona.json)"
-          n=$(unzip -l out/grau.apk | grep -cE "assets/grau/(index.html|grau3d.html|persona.json)")
-          test "$n" = 3
+          unzip -l out/grau.apk | grep -E "assets/grau/(index.html|grau3d.html|persona.json|talk.json|talk.js|avatar.png)"
+          n=$(unzip -l out/grau.apk | grep -cE "assets/grau/(index.html|grau3d.html|persona.json|talk.json|talk.js|avatar.png)")
+          test "$n" = 6
           signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           "$signer" verify --print-certs out/grau.apk | tee signer.txt
           grep -qi "SHA-256 digest: 124b2fdedbd31158ba40051ff3ed0128f87e1aa2d4b6f6c0b8f3cec92a61a78a" signer.txt

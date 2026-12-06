@@ -62,6 +62,41 @@ class GrauBridge(private val act: Activity, private val web: WebView, private va
     } catch (_: Exception) { "" }
 
     @JavascriptInterface
+    fun openUrl(url: String) {
+        if (!url.startsWith("https://") && !url.startsWith("http://")) return
+        act.runOnUiThread { try { act.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) {} }
+    }
+
+    /* ---- 通知 ---- */
+    @JavascriptInterface
+    fun setTalkQueue(json: String) = Notifier.setQueue(act, json)
+
+    @JavascriptInterface
+    fun notifyConfig(): String = Notifier.config(act)
+
+    @JavascriptInterface
+    fun setNotify(on: Boolean, t1: String, t2: String) {
+        Notifier.save(act, on, t1, t2)
+        if (on) askNotifyPermission()
+    }
+
+    @JavascriptInterface
+    fun testNotification() {
+        if (!Notifier.allowed(act)) { askNotifyPermission(); js("window.grauToast&&window.grauToast('通知が許可されていません')"); return }
+        val ok = Notifier.show(act, false, "通知のテストです。")
+        js("window.grauToast&&window.grauToast(${q(if (ok) "通知を出しました" else "通知を出せませんでした")})")
+    }
+
+    /** 通知から開かれたときの話しかけ（JSON）。取り出すと空になる */
+    @JavascriptInterface
+    fun takePendingOpen(): String = (act as? MainActivity)?.takePendingTalk() ?: ""
+
+    private fun askNotifyPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !Notifier.allowed(act))
+            act.runOnUiThread { act.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 4) }
+    }
+
+    @JavascriptInterface
     fun importModel() {
         act.runOnUiThread {
             val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")

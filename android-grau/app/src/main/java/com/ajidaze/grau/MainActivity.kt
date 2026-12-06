@@ -22,6 +22,8 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var bridge: GrauBridge
     private var fileCallback: ValueCallback<Array<Uri>>? = null
+    @Volatile private var pendingTalk: String? = null
+    fun takePendingTalk(): String? { val t = pendingTalk; pendingTalk = null; return t }
     private val backend: LlmBackend by lazy { MediaPipeBackend(applicationContext) }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -33,6 +35,9 @@ class MainActivity : Activity() {
         web.setBackgroundColor(Color.parseColor("#1C2230"))
         root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(root)
+        pendingTalk = intent?.getStringExtra(Notifier.EXTRA_TALK)
+        Notifier.ensureChannel(this)
+        Notifier.schedule(this)
 
         if (Build.VERSION.SDK_INT >= 30) {
             window.setDecorFitsSystemWindows(false)
@@ -81,6 +86,21 @@ class MainActivity : Activity() {
     }
 
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); web.saveState(out) }
+
+    override fun onNewIntent(i: Intent) {
+        super.onNewIntent(i)
+        setIntent(i)
+        val t = i.getStringExtra(Notifier.EXTRA_TALK)
+        if (t != null) { pendingTalk = t; web.evaluateJavascript("window.grauCheckPending&&window.grauCheckPending()", null) }
+    }
+
+    override fun onResume() { super.onResume(); web.evaluateJavascript("window.grauOnShow&&window.grauOnShow()", null) }
+
+    @Deprecated("Deprecated in Java")
+    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
+        super.onRequestPermissionsResult(code, perms, res)
+        Notifier.schedule(this)
+    }
 
     override fun onPause() { super.onPause(); web.evaluateJavascript("window.grauOnHide&&window.grauOnHide()", null) }
 
