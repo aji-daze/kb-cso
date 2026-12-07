@@ -266,5 +266,31 @@ for (const k of KINDS) for (const part of ["any", PARTS[Math.floor(Math.random()
   for (const k in d.touch) for (const p in d.touch[k]) d.touch[k][p].forEach(x => { const mn = x.minLevel ?? 0, mx = x.maxLevel ?? 4; if (mn > mx || mn < 0 || mx > 4) err("touch level range " + k + p); });
 }
 
+
+// ---- agenda
+{
+  const AG = d.agenda; if (!AG) err("agenda missing");
+  else {
+    const ALLOW = { soon: ["title","time","mins"], today_first: ["title","time"], shift_today: ["job","time","end"], tomorrow: ["title","time"], task_step: ["task","step"], free_day: [], all_done: [] };
+    const MIN = { soon: 14, task_step: 14 };
+    for (const k in ALLOW) {
+      const arr = AG[k] || [];
+      need("agenda." + k, arr.length, MIN[k] || 10);
+      arr.forEach((x, i) => {
+        const w = `agenda.${k}[${i}]`;
+        for (const t of tok(x.text)) if (!ALLOW[k].includes(t)) err(`${w}: slot {${t}} not allowed`);
+        if (/[！!]/.test(x.text)) err(w + ": exclamation");
+        if (/\p{Extended_Pictographic}/u.test(x.text)) err(w + ": emoji");
+        for (const b of ["わかります", "頑張って", "素晴らしい"]) if (x.text.includes(b)) err(`${w}: banned ${b}`);
+        if (/[{}]/.test(x.text.replace(/\{[a-z]+\}/g, ""))) err(w + ": stray brace");
+        if (!EMO.has(x.emo)) err(w + ": bad emo");
+        for (const s of ALLOW[k].filter(v => ["title", "task", "step"].includes(v))) if (x.text.includes("{" + s + "}") && !x.text.includes("「{" + s + "}」")) err(`${w}: {${s}} not in 「」`);
+      });
+    }
+    for (const k in AG) if (!(k in ALLOW)) err("agenda unknown key " + k);
+    for (const k in ALLOW) for (let n = 0; n < 2; n++) { const a = AG[k] || []; const x = a[Math.floor(Math.random() * a.length)]; if (x) console.log(`  [agenda.${k}|${x.emo}] ${x.text}`); }
+  }
+}
+
 console.log("\nERRORS:", errs.length); errs.forEach(e => console.log(" -", e));
 process.exit(errs.length ? 1 : 0);

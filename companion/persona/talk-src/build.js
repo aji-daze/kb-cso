@@ -43,6 +43,7 @@ f("また会いましょう。記録は、残しておきます。","fond")
 const chip=require("./d-chip.js").chip;
 const dialogs=[...require("./d-dialogs.js"),...require("./d-dialogs2.js")];
 const actions=require("./d-actions.js").actions;
-const data={version:1,slots,initiate,rules,farewell,touch,chip,dialogs,actions};
+const agenda=require("./d-agenda.js");
+const data={version:1,slots,initiate,rules,farewell,touch,chip,dialogs,actions,agenda};
 fs.writeFileSync(require("path").join(__dirname,"..","talk.json"),JSON.stringify(data,null,1));
 console.log("written");
