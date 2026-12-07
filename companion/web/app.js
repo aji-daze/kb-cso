@@ -135,6 +135,7 @@
     const rdef = roomsOf()[rm] || {};
     if (rdef.prompt) sys += '\n' + rdef.prompt.replace(/\{books\}/g, booksText()).replace(/\{newsTime\}/g, newsTs ? new Date(newsTs).toLocaleString('ja-JP', { dateStyle: 'short', timeStyle: 'short' }) : '不明').replace(/\{news\}/g, newsText());
     sys += ((persona.affection && persona.affection.stance) || [])[level] || '';
+    sys += ctBlock();
     const n = Math.max(6, Math.round(2 + verb * 12));
     if (o.touch) {
       sys += '\n' + (persona.touchChat || '');
@@ -490,7 +491,7 @@
     let q = window.GrauTalk.quick ? window.GrauTalk.quick(new Date()) : [];
     if (!q.length) q = TQUICK.slice();
     if (!q.includes('話して')) q.unshift('話して');
-    q = q.filter(x => x !== 'またね'); q.push('またね');
+    q = q.filter(x => x !== 'またね'); if (ctLinked() && !q.includes('予定')) q.push('予定'); q.push('またね');
     return q;
   }
   function renderTChips() {
@@ -565,6 +566,7 @@
       }
     }
     if (label === 'またね') { const f = T.farewell(ctx); await showLine({ text: f.text, emo: f.emo }); setTimeout(() => emote('thinking'), 3000); return; }
+    if (label === '予定' && ctLinked()) { await showAgendaList(); return; }
     if (label === 'チャットで続ける') { await setRoom('talk'); showTab('chat'); return; }
     if (label === '詳しく' && cur.newsTitle) { await setRoom('news'); showTab('chat'); msgBox.value = 'このニュースについて：' + cur.newsTitle; autosize(); syncSend(); return; }
     if (label === 'チャットで聞く') { msgBox.value = 'さっきの話を詳しく：' + cur.text; autosize(); syncSend(); showTab('chat'); return; }
@@ -628,10 +630,12 @@
   async function maybeInitiate(reason) {
     if (busy || summing || !talkReady) return false;
     const lastChat = lastMsgTs;
-    if (reason === 'resume' && Date.now() - Math.max(lastChat, touchLastTs) < HOUR3) return false;
     dlgExpired();
     if (cur.dlg) return false;
+    if (reason === 'resume' && await agendaOpen('soon')) return true;
+    if (reason === 'resume' && Date.now() - Math.max(lastChat, touchLastTs) < HOUR3) return false;
     if (reason === 'resume' && Math.random() < 0.5 && await greetLine()) return true;
+    if (reason === 'resume' && Math.random() < 0.5 && await agendaOpen('other')) return true;
     { const nl = await newsLine(); if (nl) { showTab('touch'); await showLine(nl); return true; } }
     if (reason === 'idle' && Math.random() < 0.5) { const c = await talkCtx(); showTab('touch'); if (await startDialog(c)) return true; }
     const item = window.GrauTalk.pickInitiate(await talkCtx());
@@ -849,6 +853,140 @@
     showTab('touch'); await showLine({ text: g.text, emo: g.emo, chips: g.chips || [] }); return true;
   }
 
+  /* ---------- ConTodo (read-only snapshot of the Drive sync file) ---------- */
+  const CTN = () => NATIVE && window.GrauNative.contodoRead ? window.GrauNative : null;
+  const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const hm2min = (s) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
+  const hmFix = (s) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
+  let ct = null, ctErr = '', ctReading = false;      // ct = { name, readAt, items, tasks, focus }
+  function ctBuild(o, now) {
+    const days = []; for (let i = 0; i < 7; i++) days.push(ymd(addDays(now, i)));
+    const jobs = {}; (o.jobs || []).forEach(j => { if (j && j.id != null) jobs[j.id] = String(j.name || ''); });
+    const items = [];
+    (Array.isArray(o.events) ? o.events : []).forEach(e => { if (e && days.includes(e.date)) items.push({ date: e.date, start: hmFix(e.start), end: hmFix(e.end), title: String(e.title || '').slice(0, 40), shift: false }); });
+    (Array.isArray(o.shifts) ? o.shifts : []).forEach(s => { if (s && days.includes(s.date)) items.push({ date: s.date, start: hmFix(s.start), end: hmFix(s.end), title: (jobs[s.jobId] || 'バイト').slice(0, 20), shift: true }); });
+    items.sort((a, b) => (a.date + (a.start || '00:00')).localeCompare(b.date + (b.start || '00:00')));
+    const tasks = o.tasks.filter(t => t && !t.done && !t.sample).slice(0, 15).map(t => { const st = (t.steps || []).find(s => s && !s.done); return { title: String(t.title || '').slice(0, 40), step: st ? String(st.text || '').slice(0, 40) : '' }; });
+    let focus = 0;
+    (Array.isArray(o.sessions) ? o.sessions : []).forEach(s => { if (s && s.at && ymd(new Date(s.at)) === days[0]) focus += +s.min || 0; });
+    return { items, tasks, focus: Math.round(focus) };
+  }
+  async function loadCt() { const s = await getSetting('contodo', null); if (s && s.readAt) ct = s; paintCt(); }
+  function readContodo() {
+    const n = CTN(); if (!n || !n.contodoName() || ctReading) return Promise.resolve(false);
+    ctReading = true; paintCt();
+    return new Promise((res) => {
+      const id = 'c' + Date.now(); const to = setTimeout(() => { if (ctCbs[id]) { delete ctCbs[id]; ctErr = '読み込みがタイムアウトしました'; ctReading = false; paintCt(); res(false); } }, 20000);
+      ctCbs[id] = async (ok, body) => {
+        clearTimeout(to); ctReading = false;
+        try {
+          if (!ok) throw new Error(body);
+          let o; try { o = JSON.parse(body); } catch (e) { throw new Error('ConTodoの形式ではありません'); }
+          if (!o || o.v !== 1 || !Array.isArray(o.tasks)) throw new Error('ConTodoの形式ではありません（v1ではありません）');
+          const now = new Date();
+          ct = Object.assign({ name: n.contodoName(), readAt: now.getTime() }, ctBuild(o, now)); ctErr = '';
+          await setSetting('contodo', ct); res(true); pushQueue();
+        } catch (e) { ctErr = String(e.message || e); res(false); }
+        paintCt(); renderTChips();
+      };
+      try { n.contodoRead(id); } catch (e) { clearTimeout(to); delete ctCbs[id]; ctErr = '読み込めませんでした'; ctReading = false; paintCt(); res(false); }
+    });
+  }
+  const ctCbs = {};
+  window.__contodoDone = (id, ok, body) => { const c = ctCbs[id]; if (c) { delete ctCbs[id]; c(ok, body); } };
+  window.__contodoPicked = async () => { ctErr = ''; await readContodo(); paintCt(); };
+  function paintCt() {
+    const n = CTN(), st = $('ctStatus'); if (!st) return;
+    const name = n ? n.contodoName() : '';
+    $('ctPick').disabled = !n; $('ctRead').disabled = !n || !name || ctReading; $('ctClear').disabled = !n || !name;
+    let t;
+    if (!n) t = 'アプリ版でのみ使えます';
+    else if (!name) t = '未連携';
+    else {
+      t = 'ファイル: ' + name;
+      if (ct && ct.readAt) {
+        const at = new Date(ct.readAt);
+        t += '\n最終読み込み: ' + (at.getMonth() + 1) + '/' + at.getDate() + ' ' + String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0') +
+          '\n予定 ' + ct.items.filter(i => !i.shift).length + '件・シフト ' + ct.items.filter(i => i.shift).length + '件・未完了タスク ' + ct.tasks.length + '件';
+      } else t += '\nまだ読み込んでいません';
+      if (ctReading) t += '\n読み込み中…';
+    }
+    if (ctErr) t += '\n' + ctErr;
+    st.textContent = t;
+  }
+  $('ctPick').onclick = () => { const n = CTN(); if (n) n.contodoPick(); };
+  $('ctRead').onclick = () => readContodo();
+  $('ctClear').onclick = async () => { const n = CTN(); if (n) n.contodoClear(); ct = null; ctErr = ''; await setSetting('contodo', null); paintCt(); renderTChips(); pushQueue(); };
+  const ctLinked = () => !!(ct && CTN() && CTN().contodoName());
+  const ctWd = (d) => '日月火水木金土'[d.getDay()];
+  const ctLine = (i) => (i.start ? i.start + (i.end ? '-' + i.end : '') : '終日') + ' ' + i.title;
+  function ctDay(now, off) { const k = ymd(addDays(now, off)); return ct.items.filter(i => i.date === k); }
+  function ctBlock(now) {
+    if (!ctLinked()) return '';
+    now = now || new Date();
+    const at = new Date(ct.readAt), ats = (at.getMonth() + 1) + '/' + at.getDate() + ' ' + String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0');
+    const j = (a) => a.map(ctLine).join('、') || 'なし';
+    let wk = [];
+    for (let d = 2; d < 7; d++) ctDay(now, d).forEach(i => { const x = addDays(now, d); wk.push((x.getMonth() + 1) + '/' + x.getDate() + '(' + ctWd(x) + ') ' + ctLine(i)); });
+    const tk = ct.tasks.slice(0, 8).map(t => t.title + (t.step ? '（次の一歩: ' + t.step + '）' : '')).join('、') || 'なし';
+    return '\n\n# ユーザーの予定とタスク（ConTodoより、' + ats + '時点）\n今日: ' + j(ctDay(now, 0)) + '\n明日: ' + j(ctDay(now, 1)) + '\n今週: ' + (wk.slice(0, 10).join('、') || 'なし') +
+      (ct.focus ? '\n今日の集中: ' + ct.focus + '分' : '') + '\n未完了タスク: ' + tk + '\n予定やタスクに触れるのは、話題に関係するときか、直近の予定が迫っているときだけ。毎回持ち出さない。';
+  }
+  // agenda candidates for a moment in time: [{kind, key, vars}]
+  function ctCands(now) {
+    if (!ct) return [];
+    const out = [], nm = now.getHours() * 60 + now.getMinutes(), td = ctDay(now, 0), tm = ctDay(now, 1), d0 = ymd(now);
+    const soon = td.filter(i => hm2min(i.start) != null && hm2min(i.start) > nm && hm2min(i.start) - nm <= 180)[0];
+    if (soon) out.push({ kind: 'soon', key: 'soon|' + d0 + soon.start + soon.title, vars: { title: soon.title, time: soon.start, mins: hm2min(soon.start) - nm } });
+    const first = td.find(i => !i.shift && hm2min(i.start) != null && hm2min(i.start) > nm);
+    if (first) out.push({ kind: 'today_first', vars: { title: first.title, time: first.start } });
+    const sh = td.find(i => i.shift && (hm2min(i.end) == null || hm2min(i.end) > nm));
+    if (sh) out.push({ kind: 'shift_today', vars: { job: sh.title, time: sh.start, end: sh.end } });
+    const tmr = tm.find(i => !i.shift) || tm[0];
+    if (tmr && now.getHours() >= 17) out.push({ kind: 'tomorrow', vars: { title: tmr.title, time: tmr.start || '終日' } });
+    const tk = ct.tasks.find(t => t.step);
+    if (tk) out.push({ kind: 'task_step', vars: { task: tk.title, step: tk.step } });
+    if (!td.length && now.getHours() < 20) out.push({ kind: 'free_day', vars: {} });
+    if (!ct.tasks.length) out.push({ kind: 'all_done', vars: {} });
+    return out;
+  }
+  const AGK = 'grau.agenda';
+  const agUsed = () => { let s = null; try { s = JSON.parse(localStorage.getItem(AGK)); } catch (e) {} return s && s.d === today() ? s : { d: today(), kinds: [], keys: [] }; };
+  async function agendaOpen(phase) {
+    if (!ctLinked() || !talkReady || !window.GrauTalk.agenda || busy || composing) return false;
+    const u = agUsed(), now = new Date();
+    let c = ctCands(now).filter(x => phase === 'soon' ? x.kind === 'soon' && !u.keys.includes(x.key) : x.kind !== 'soon' && !u.kinds.includes(x.kind));
+    if (phase !== 'soon') c = c.sort(() => Math.random() - 0.5);
+    for (const x of c) {
+      const l = window.GrauTalk.agenda(x.kind, x.vars); if (!l || !l.text) continue;
+      if (x.kind === 'soon') u.keys.push(x.key); else u.kinds.push(x.kind);
+      try { localStorage.setItem(AGK, JSON.stringify(u)); } catch (e) {}
+      const m = miniSet(null, 'ほかには'); showTab('touch');
+      await showLine({ text: l.text, emo: l.emo, chips: l.chips && l.chips.length ? l.chips : m.chips, quickSet: m.quickSet }); return true;
+    }
+    return false;
+  }
+  async function showAgendaList() {
+    const now = new Date(), td = ctDay(now, 0);
+    let text = '今日：' + (td.length ? td.map(ctLine).join('／') : '予定なし') + '。未完了：' + ct.tasks.length + '件';
+    const c = ctCands(now).filter(x => x.kind !== 'tomorrow' || true);
+    const pickK = c.find(x => x.kind === 'soon') || c.find(x => x.kind === 'today_first') || c.find(x => x.kind === 'shift_today') || c.find(x => x.kind === 'task_step') || c[0];
+    const l = pickK && window.GrauTalk.agenda ? window.GrauTalk.agenda(pickK.kind, pickK.vars) : null;
+    const m = miniSet(null, 'ほかには', '予定');
+    await showLine({ text: text + (l && l.text ? '\n' + l.text : ''), emo: l ? l.emo : 'idle', chips: m.chips, quickSet: m.quickSet });
+  }
+  // a notification line for a given slot time (null if nothing fits)
+  function ctSlotLine(w, seen) {
+    if (!ctLinked() || !window.GrauTalk.agenda) return null;
+    const c = ctCands(w).filter(x => x.kind !== 'free_day' && x.kind !== 'all_done' && !seen.has(x.kind === 'task_step' ? 'ts' : x.kind + ymd(w)));
+    if (!c.length) return null;
+    const x = c[Math.floor(Math.random() * c.length)], l = window.GrauTalk.agenda(x.kind, x.vars, { now: w });
+    if (!l || !l.text) return null;
+    seen.add(x.kind === 'task_step' ? 'ts' : x.kind + ymd(w));
+    return { id: 'agenda:' + x.kind + ':' + ymd(w), text: l.text, emo: l.emo, replies: [] };
+  }
+
   /* ---------- notifications (native) ---------- */
   const notifCfg = () => { try { return NATIVE && window.GrauNative.notifyConfig ? JSON.parse(window.GrauNative.notifyConfig()) : null; } catch (e) { return null; } };
   async function pushQueue() {
@@ -863,8 +1001,9 @@
         if (x > now) when.push(x);
       }
       when.sort((a, b) => a - b);
-      const exclude = [];
+      const exclude = [], seen = new Set();
       for (const w of when.slice(0, 10)) {
+        if (Math.random() < 0.5) { const al = ctSlotLine(w, seen); if (al) { items.push(al); continue; } }
         const it = window.GrauTalk.pickInitiate(await talkCtx(w), { record: false, exclude });
         if (!it) continue;
         exclude.push(it.id); items.push({ id: it.id, text: it.text, emo: it.emo, replies: it.replies });
@@ -894,6 +1033,7 @@
     window.grauCheckPending();
     await sleep(50);
     refreshNews(false);
+    if (ctLinked() && Date.now() - ct.readAt > MIN10) await readContodo();
     await maybeInitiate('resume');
     pushQueue();
   }
@@ -1107,7 +1247,7 @@
     renderLlm(); renderProviders(); renderPresets();
     $('tmpl').value = await getSetting('tmpl', 'gemma');
     $('talkRules').checked = await getSetting('talkRules', true);
-    $('newsOn').checked = newsOn;
+    $('newsOn').checked = newsOn; paintCt();
     const nc = notifCfg();
     $('notifOn').disabled = $('notifT1').disabled = $('notifT2').disabled = !nc;
     if (nc) { $('notifOn').checked = nc.enabled; $('notifT1').value = nc.t1; $('notifT2').value = nc.t2; }
@@ -1199,6 +1339,7 @@
     const nc = await getSetting('newsCache', null); if (nc) { newsItems = nc.items || []; newsTs = nc.ts || 0; }
     await loadBooks();
     await loadAff();
+    await loadCt();
     lastMsgTs = (await dbAll('messages')).reduce((t, m) => Math.max(t, m.ts || 0), 0);
     room = await getSetting('room', 'talk'); if (!roomsOf()[room]) room = 'talk'; lang = langFor(room);
     paintRoom(); await loadRoom();
@@ -1226,9 +1367,12 @@
     }
     if (pendingOpen) { const j = pendingOpen; pendingOpen = null; openedFromNotif = true; await handleOpen(j); }
     window.grauCheckPending();
-    if (!openedFromNotif && !cur.dlg && await greetLine()) { /* greeted */ } else await maybeInitiate('resume');
+    readContodo().then(() => {});
+    let did = false;
+    if (!openedFromNotif && !cur.dlg) did = (await agendaOpen('soon')) || (await greetLine()) || (await agendaOpen('other'));
+    if (!did) await maybeInitiate('resume');
     pushQueue();
     armIdle(MIN10);
-    window.grauDebug = { initiate: async () => { const it = window.GrauTalk.pickInitiate(await talkCtx()); if (it) await postInitiate(it); return !!it; }, history: () => history, aff: () => aff, level: () => level, setPts: async (p) => { aff.pts = p; level = levelOf(p); await saveAff(); paintAff(); postAff(); }, cur: () => cur, lastSystem: () => lastSystem, setRoom, books: () => bookCache, news: () => newsItems, newsLine: async () => { const l = await newsLine(true); if (l) await showLine(l); return !!l; }, room: () => room, talkReady: () => talkReady, queue: pushQueue };
+    window.grauDebug = { contodo: () => ({ ct, err: ctErr, block: ctBlock() }), ctRead: readContodo, agenda: agendaOpen, initiate: async () => { const it = window.GrauTalk.pickInitiate(await talkCtx()); if (it) await postInitiate(it); return !!it; }, history: () => history, aff: () => aff, level: () => level, setPts: async (p) => { aff.pts = p; level = levelOf(p); await saveAff(); paintAff(); postAff(); }, cur: () => cur, lastSystem: () => lastSystem, setRoom, books: () => bookCache, news: () => newsItems, newsLine: async () => { const l = await newsLine(true); if (l) await showLine(l); return !!l; }, room: () => room, talkReady: () => talkReady, queue: pushQueue };
   })();
 })();

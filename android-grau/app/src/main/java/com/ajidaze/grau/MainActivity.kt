@@ -111,6 +111,7 @@ class MainActivity : Activity() {
             1 -> { fileCallback?.onReceiveValue(if (uri != null) arrayOf(uri) else null); fileCallback = null }
             GrauBridge.REQ_MODEL -> bridge.onModelPicked(uri)
             GrauBridge.REQ_SAVE -> bridge.onSavePicked(uri)
+            GrauBridge.REQ_CONTODO -> bridge.onContodoPicked(uri)
             else -> super.onActivityResult(req, res, data)
         }
     }
