@@ -103,6 +103,7 @@ class GrauBridge(private val act: Activity, private val web: WebView, private va
 
     fun onContodoPicked(uri: Uri?) {
         if (uri == null) return
+        if (prefs.getString("contodoUri", null) != uri.toString()) contodoRelease()   // release the old file first; re-picking the same file must keep its grant
         try {
             act.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         } catch (_: Exception) {}
@@ -112,7 +113,6 @@ class GrauBridge(private val act: Activity, private val web: WebView, private va
                 ?.use { if (it.moveToFirst()) name = it.getString(0) ?: "" }
         } catch (_: Exception) {}
         if (name.isEmpty()) name = uri.lastPathSegment ?: "ConTodo-sync.json"
-        contodoRelease()
         prefs.edit().putString("contodoUri", uri.toString()).putString("contodoName", name).apply()
         js("window.__contodoPicked&&window.__contodoPicked(${q(name)})")
     }
