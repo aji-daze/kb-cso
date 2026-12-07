@@ -15,6 +15,7 @@ class GrauBridge(private val act: Activity, private val web: WebView, private va
     companion object {
         const val REQ_MODEL = 2
         const val REQ_SAVE = 3
+        const val REQ_CONTODO = 5
     }
 
     private val prefs = act.getSharedPreferences("grau", Activity.MODE_PRIVATE)
@@ -83,6 +84,65 @@ class GrauBridge(private val act: Activity, private val web: WebView, private va
             js("window.grauOnHttp&&window.grauOnHttp(${q(id)},$ok,${q(body)})")
         }.start()
     }
+
+    /* ---- ConTodo 連携（Drive上の ConTodo-sync.json を読むだけ） ---- */
+    @JavascriptInterface
+    fun contodoPick() {
+        act.runOnUiThread {
+            val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "application/octet-stream", "text/plain"))
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            try { act.startActivityForResult(i, REQ_CONTODO) } catch (_: Exception) {
+                try {
+                    i.type = "*/*"; i.removeExtra(Intent.EXTRA_MIME_TYPES)
+                    act.startActivityForResult(i, REQ_CONTODO)
+                } catch (_: Exception) { js("window.grauToast&&window.grauToast('ファイル選択を開けません')") }
+            }
+        }
+    }
+
+    fun onContodoPicked(uri: Uri?) {
+        if (uri == null) return
+        try {
+            act.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (_: Exception) {}
+        var name = ""
+        try {
+            act.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { if (it.moveToFirst()) name = it.getString(0) ?: "" }
+        } catch (_: Exception) {}
+        if (name.isEmpty()) name = uri.lastPathSegment ?: "ConTodo-sync.json"
+        contodoRelease()
+        prefs.edit().putString("contodoUri", uri.toString()).putString("contodoName", name).apply()
+        js("window.__contodoPicked&&window.__contodoPicked(${q(name)})")
+    }
+
+    @JavascriptInterface
+    fun contodoName(): String = prefs.getString("contodoName", "") ?: ""
+
+    @JavascriptInterface
+    fun contodoRead(id: String) {
+        val s = prefs.getString("contodoUri", null)
+        if (s == null) { js("window.__contodoDone&&window.__contodoDone(${q(id)},false,${q("ファイルが選ばれていません")})"); return }
+        Thread {
+            var ok = false; var out: String
+            try {
+                val ins = act.contentResolver.openInputStream(Uri.parse(s)) ?: throw java.io.FileNotFoundException()
+                out = ins.use { it.bufferedReader().readText() }; ok = true
+            } catch (e: SecurityException) { out = "読み取りの許可がありません。ファイルを選び直してください"
+            } catch (e: java.io.FileNotFoundException) { out = "ファイルが見つかりません。選び直してください"
+            } catch (e: Exception) { out = "読み込めませんでした: ${e.message}" }
+            js("window.__contodoDone&&window.__contodoDone(${q(id)},$ok,${q(out)})")
+        }.start()
+    }
+
+    private fun contodoRelease() {
+        val s = prefs.getString("contodoUri", null) ?: return
+        try { act.contentResolver.releasePersistableUriPermission(Uri.parse(s), Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+    }
+
+    @JavascriptInterface
+    fun contodoClear() { contodoRelease(); prefs.edit().remove("contodoUri").remove("contodoName").apply() }
 
     /* ---- 通知 ---- */
     @JavascriptInterface

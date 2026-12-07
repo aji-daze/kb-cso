@@ -42,6 +42,7 @@
     const d = ctx.now || new Date();
     if (k === 'weekday') return WEEK[d.getDay()];
     if (k === 'hour') return String(d.getHours());
+    if (ctx.vars && ctx.vars[k] != null) return String(ctx.vars[k]);
     if (k === 'topic' || k === 'fact' || k === 'name') return ctx[k] || '';
     return '';
   }
@@ -219,6 +220,19 @@
   }
   const actionChips = (id) => (((data && data.actions || {})[id] || {}).chips || []).slice();
 
+  /* ---- agenda lines (ConTodo) ---- */
+  function agenda(kind, vars, ctx) {
+    const list = ((data && data.agenda) || {})[kind];
+    if (!Array.isArray(list) || !list.length) return null;
+    const k = 'grau.talk.ag.' + kind, used = lsGet(k, []);
+    const norm = (e) => typeof e === 'string' ? { text: e } : e;
+    const fresh = list.filter(e => !used.includes(norm(e).text));
+    const e = norm(pick(fresh.length ? fresh : list));
+    used.push(e.text); lsSet(k, used.slice(-3));
+    const c = Object.assign({ now: new Date() }, ctx || {}, { vars: vars || {} });
+    return { text: fill(e.text, c), emo: e.emo || 'idle', chips: (e.chips || []).map(x => fill(x, c)).filter(Boolean) };
+  }
+
   /* ---- farewell ---- */
   function farewell(ctx) {
     const list = (data && data.farewell) || [];
@@ -230,5 +244,5 @@
     return { text: fill(list[i].text, ctx || { now: new Date() }), emo: list[i].emo || 'idle' };
   }
 
-  window.GrauTalk = { load, buildCtx, extractTopic, pickInitiate, markUsed, matchRule, touchReply, act, actionChips, quick, pickDialog, dialogNode, chipClassify, chipReply, farewell, slotOf, isLoaded: () => !!data };
+  window.GrauTalk = { load, buildCtx, extractTopic, pickInitiate, markUsed, matchRule, touchReply, act, actionChips, agenda, quick, pickDialog, dialogNode, chipClassify, chipReply, farewell, slotOf, isLoaded: () => !!data };
 })();
