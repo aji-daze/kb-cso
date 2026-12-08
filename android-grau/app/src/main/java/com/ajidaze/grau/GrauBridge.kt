@@ -16,6 +16,7 @@ class GrauBridge(private val act: Activity, private val web: WebView, private va
         const val REQ_MODEL = 2
         const val REQ_SAVE = 3
         const val REQ_CONTODO = 5
+        const val REQ_SYNC = 6
     }
 
     private val prefs = act.getSharedPreferences("grau", Activity.MODE_PRIVATE)
@@ -143,6 +144,93 @@ class GrauBridge(private val act: Activity, private val web: WebView, private va
 
     @JavascriptInterface
     fun contodoClear() { contodoRelease(); prefs.edit().remove("contodoUri").remove("contodoName").apply() }
+
+    /* ---- 端末間の同期（Drive上の Grau-sync.json を読み書き） ---- */
+    @JavascriptInterface
+    fun syncPick(mode: String) {
+        act.runOnUiThread {
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+            val i = if (mode == "new")
+                Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, "Grau-sync.json")
+            else
+                Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                    .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "application/octet-stream", "text/plain"))
+            i.addFlags(flags)
+            try { act.startActivityForResult(i, REQ_SYNC) } catch (_: Exception) {
+                try {
+                    if (mode != "new") { i.type = "*/*"; i.removeExtra(Intent.EXTRA_MIME_TYPES) }
+                    act.startActivityForResult(i, REQ_SYNC)
+                } catch (_: Exception) { js("window.grauToast&&window.grauToast('ファイル選択を開けません')") }
+            }
+        }
+    }
+
+    fun onSyncPicked(uri: Uri?) {
+        if (uri == null) return
+        try {
+            act.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        } catch (_: Exception) {
+            try { act.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+        }
+        var name = ""
+        try {
+            act.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { if (it.moveToFirst()) name = it.getString(0) ?: "" }
+        } catch (_: Exception) {}
+        if (name.isEmpty()) name = uri.lastPathSegment ?: "Grau-sync.json"
+        if (prefs.getString("syncUri", null) != uri.toString()) syncRelease()   // 別のファイルに変えたときだけ、前の許可を手放す
+        prefs.edit().putString("syncUri", uri.toString()).putString("syncName", name).apply()
+        js("window.__grauSyncPicked&&window.__grauSyncPicked(${q(name)})")
+    }
+
+    @JavascriptInterface
+    fun syncName(): String = prefs.getString("syncName", "") ?: ""
+
+    private fun syncErr(e: Throwable): String = when (e) {
+        is SecurityException -> "読み書きの許可がありません。ファイルを選び直してください"
+        is java.io.FileNotFoundException -> "ファイルが見つかりません。選び直してください"
+        else -> "失敗しました: ${e.message}"
+    }
+
+    @JavascriptInterface
+    fun syncRead(id: String) {
+        val s = prefs.getString("syncUri", null)
+        if (s == null) { js("window.__grauSyncDone&&window.__grauSyncDone(${q(id)},false,${q("ファイルが選ばれていません")})"); return }
+        Thread {
+            var ok = false; var out: String
+            try {
+                val ins = act.contentResolver.openInputStream(Uri.parse(s)) ?: throw java.io.FileNotFoundException()
+                out = ins.use { it.bufferedReader().readText() }; ok = true
+            } catch (e: Throwable) { out = syncErr(e) }
+            js("window.__grauSyncDone&&window.__grauSyncDone(${q(id)},$ok,${q(out)})")
+        }.start()
+    }
+
+    @JavascriptInterface
+    fun syncWrite(id: String, text: String) {
+        val s = prefs.getString("syncUri", null)
+        if (s == null) { js("window.__grauSyncDone&&window.__grauSyncDone(${q(id)},false,${q("ファイルが選ばれていません")})"); return }
+        Thread {
+            var ok = false; var out = ""
+            try {
+                val uri = Uri.parse(s)
+                var os: java.io.OutputStream? = null
+                try { os = act.contentResolver.openOutputStream(uri, "wt") } catch (_: Exception) {}
+                if (os == null) os = act.contentResolver.openOutputStream(uri, "w")
+                if (os == null) throw java.io.FileNotFoundException()
+                os.use { it.write(text.toByteArray(Charsets.UTF_8)) }; ok = true
+            } catch (e: Throwable) { out = syncErr(e) }
+            js("window.__grauSyncDone&&window.__grauSyncDone(${q(id)},$ok,${q(out)})")
+        }.start()
+    }
+
+    private fun syncRelease() {
+        val s = prefs.getString("syncUri", null) ?: return
+        try { act.contentResolver.releasePersistableUriPermission(Uri.parse(s), Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } catch (_: Exception) {}
+    }
+
+    @JavascriptInterface
+    fun syncClear() { syncRelease(); prefs.edit().remove("syncUri").remove("syncName").apply() }
 
     /* ---- 通知 ---- */
     @JavascriptInterface

@@ -22,16 +22,14 @@ const QUES = (ask) => [
 ];
 
 gen("away", "away_doing", "そうなんだ|へえ|了解", STAT("あなたの方はどうでしたか。", "idle"));
+out.find(e => e.id === "away_last").replies = ["順調", "普通", "微妙"];
 gen("reflect", "reflect", "なるほど|そうかも|反論する", STAT("あなたはどう考えますか。", "thinking"));
+out.find(e => e.id === "reflect_last").replies = ["確かに", "反論する", "あとで考える"];
 gen("tip", "tip", "了解|試す|あとで", STAT("", "idle").filter(f => f[0] !== "last"));
 gen("conf", "confession", "意外だ|了解|聞かなかったことにする", [
   ["plain", "", "shy", "X"], ["small", "", "shy", "小さな告白です。X"], ["day", "d", "faceaway", "{day_open}X"], ["eve", "e", "shy", "{evening_open}X"],
   ["night", "n", "shy", "{night_open}X"], ["am", "m", "sleepy", "{morning_open}X"], ["nouse", "", "faceaway", "訂正はしません。X"], ["wk", "", "shy", "{weekday}ですが、報告しておきます。X"]
 ]);
-gen("pref", "pref_q", "答える|あとで|ひみつ", QUES("参考にしたいので聞きます。"));
-gen("workq", "work_checkin", "順調|問題あり|あとで", QUES("報告を求めます。"));
-gen("studyq", "study_checkin", "順調|遅れてる|あとで", QUES("学習の確認です。"));
-gen("stateq", "state_q", "元気|微妙|あとで", QUES("一つ質問です。"));
 
 // ---- handwritten
 I("x_m1", "m", "question", "{morning_open}昨夜は、よく休めましたか。", "休めた|微妙|寝不足");
@@ -40,7 +38,7 @@ I("x_m3", "m", "question", "{morning_open}朝食の内容を、一言で報告�
 I("x_m4", "m", "question", "{morning_open}今日は、読みたい本はありますか。", "ある|ない");
 I("x_m5", "m", "idle", "{morning_open}昨日の疲れは、残っていませんか。確認だけです。", "残ってる|大丈夫");
 I("x_m6", "m", "relax", "朝の窓の外は、静かでした。{closer}", "了解|そうなんだ");
-I("x_d1", "d", "question", "{day_open}午前の成果を一つ挙げてください。", "ある|特にない");
+I("x_d1", "d", "question", "{day_open}午前の成果を一つ挙げてください。", "進んだ|決めた|特にない");
 I("x_d2", "d", "question", "{day_open}午後の最初の作業は、決まっていますか。", "決まってる|まだ");
 I("x_d3", "d", "idle", "{day_open}集中が切れたら、立ち上がってください。", "了解|もう立った");
 I("x_d4", "d", "question", "{day_open}昼食の内容を、後で教えてください。", "いいよ|あとで");
@@ -49,10 +47,10 @@ I("x_d6", "d", "question", "{day_open}あなたの現在の優先事項を、一
 I("x_e1", "e", "question", "{evening_open}今日の学びを一つ挙げてください。", "ある|特にない");
 I("x_e2", "e", "question", "{evening_open}今日一番長く続けた作業は何ですか。", "仕事|勉強|特にない");
 I("x_e3", "e", "question", "{evening_open}明日の最初の予定は、何時ですか。", "早い|遅い|未定");
-I("x_e4", "e", "question", "{evening_open}今日の買い物は、済みましたか。", "済んだ|まだ|ない");
+I("x_e4", "e", "question", "{evening_open}今日の買い物は、済みましたか。", "済んだ|まだ|これから");
 I("x_e5", "e", "question", "{evening_open}夕方の空は、見ましたか。", "見た|見てない");
 I("x_e6", "e", "relax", "{evening_open}今夜は、早めに休む予定ですか。", "そのつもり|まだ起きる");
-I("x_n1", "n", "idle", "{night_open}今日の反省は、一つだけにしてください。", "了解|ない");
+I("x_n1", "n", "idle", "{night_open}今日の反省は、一つだけにしてください。", "一つある|特にない|あとで");
 I("x_n2", "n", "question", "{night_open}明日の服の準備は、済みましたか。", "済んだ|まだ");
 I("x_n3", "n", "alert", "{night_open}目覚ましの設定は、確認しましたか。", "確認した|あとで");
 I("x_n4", "n", "relax", "{night_open}温かい飲み物を、取ってはどうですか。", "飲む|いらない");

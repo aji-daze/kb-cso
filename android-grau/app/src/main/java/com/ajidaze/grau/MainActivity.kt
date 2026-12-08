@@ -112,6 +112,7 @@ class MainActivity : Activity() {
             GrauBridge.REQ_MODEL -> bridge.onModelPicked(uri)
             GrauBridge.REQ_SAVE -> bridge.onSavePicked(uri)
             GrauBridge.REQ_CONTODO -> bridge.onContodoPicked(uri)
+            GrauBridge.REQ_SYNC -> bridge.onSyncPicked(uri)
             else -> super.onActivityResult(req, res, data)
         }
     }

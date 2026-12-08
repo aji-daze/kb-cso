@@ -1,14 +1,14 @@
 const fs=require("fs");
 const slots=Object.assign({},require("./d-slots.js"),require("./d-slots2.js"),require("./d-touch.js").slots,require("./d-chip.js").slots,require("./d-actions.js").slots);
 const touch=require("./d-touch.js").touch;
-const initiate=[...require("./d-init.js"),...require("./d-init2.js")];
+const initiate=[...require("./d-init.js"),...require("./d-init2.js"),...require("./d-init3.js")];
 const rules2=require("./d-rules2.js");
 const EXTRA=rules2.EXTRA||{};
 const parse=s=>{const i=s.lastIndexOf("@");return {text:s.slice(0,i),emo:s.slice(i+1)};};
 const rules=[...require("./d-rules.js"),...rules2].map(r=>{
   const reps=r.replies.slice();
   (EXTRA[r.id]||[]).forEach(s=>reps.push(parse(s)));
-  const cands=r.replies.filter(x=>!/か。$/.test(x.text)&&!x.text.includes("？")&&!x.text.includes("{"));
+  const cands=r.replies.filter(x=>!/か。$/.test(x.text)&&!/(どうぞ|でしょう)。$/.test(x.text)&&!x.text.includes("？")&&!x.text.includes("{"));
   let i=0;
   while(reps.length<6&&cands.length&&i<cands.length*1){const c=cands[i++];reps.push({text:c.text+"{rule_tail}",emo:c.emo});}
   return Object.assign({},r,{replies:reps});
@@ -41,7 +41,7 @@ f("承知しました。戻ったら、成果を一つ報告してください�
 f("また会いましょう。記録は、残しておきます。","fond")
 ];
 const chip=require("./d-chip.js").chip;
-const dialogs=[...require("./d-dialogs.js"),...require("./d-dialogs2.js")];
+const dialogs=[...require("./d-dialogs.js"),...require("./d-dialogs2.js"),...require("./d-dialogs3.js")];
 const actions=require("./d-actions.js").actions;
 const agenda=require("./d-agenda.js");
 const data={version:1,slots,initiate,rules,farewell,touch,chip,dialogs,actions,agenda};

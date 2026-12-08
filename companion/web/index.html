@@ -20,8 +20,10 @@
 <main>
   <section id="touch" class="tab on">
     <div id="stage"><iframe id="char" src="grau3d.html" title="Grau"></iframe><div id="reply" hidden aria-live="polite"><div id="rtext"></div><div id="srcTag"></div></div><div id="youSaid"></div><button type="button" id="affMeter" aria-label="好感度"><span class="hrt">♥</span><span id="affName"></span><span class="bar"><i id="affBar"></i></span></button></div>
+    <div id="side">
     <div id="actRow"><button type="button" data-act="tea">🍵 お茶</button><button type="button" data-act="snack">🍪 おやつ</button><button type="button" data-act="play">⚽ あそぶ</button></div>
     <div id="tchips"></div>
+    </div>
     <form id="compose" hidden autocomplete="off">
       <textarea id="cmsg" rows="1" placeholder="話しかける" aria-label="話しかける"></textarea>
       <button type="submit" id="csend" aria-label="送信" disabled>送信</button>
@@ -92,6 +94,15 @@
       <div class="small" id="ctStatus" style="white-space:pre-line"></div>
       <div class="row wrap"><button id="ctPick">ファイルを選ぶ</button><button id="ctRead">今すぐ読み込む</button><button id="ctClear">連携をやめる</button></div>
       <div class="small">ドライブの ConTodo-sync.json を選ぶ。読み取り専用で、予定とタスクだけを使います。お金などは読みません。</div>
+    </div>
+
+    <h2>端末間の同期（Googleドライブ）</h2>
+    <div class="card">
+      <div class="small" id="syStatus" style="white-space:pre-line"></div>
+      <div class="row wrap"><button id="syNew">ドライブに新しく作る</button><button id="syOpen">ドライブのファイルを選ぶ</button><button id="syNow">今すぐ同期</button><button id="syOff">同期をやめる</button></div>
+      <div class="small">スマホで新しく作り、タブレットでは同じファイルを選ぶ。会話・記憶・本棚・好感度・一部の設定を同期します。</div>
+      <label class="check"><input type="checkbox" id="syKeys"> APIキーも同期する</label>
+      <div class="small">オンにすると、APIキーがドライブのファイルに平文で保存されます。ファイルの共有範囲に注意してください。通常はオフのままにします。</div>
     </div>
 
     <h2>通知</h2>

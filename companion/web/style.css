@@ -159,3 +159,25 @@ input[type=range]{padding:0;width:100%}
 #affSheet[hidden]{display:none}
 #affSheet .card{width:100%;max-width:320px}
 #affInfo{font-size:14px;line-height:1.9;white-space:pre-line;margin-bottom:8px}
+
+/* tablet */
+#side{display:contents}
+@media (min-width:700px){
+  #chat,#memory,#settings{max-width:760px;margin:0 auto;left:0;right:0;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+  #touch{max-width:760px;margin:0 auto;left:0;right:0}
+  #touch #tchips button,#actRow button{font-size:16px}
+}
+@media (min-width:840px) and (min-height:480px) and (orientation:landscape){
+  #touch{max-width:none}
+  #touch.on{flex-direction:row}
+  #touch #stage{flex:0 0 55%;min-width:0}
+  #touch #side{display:flex;flex-direction:column;flex:1;min-width:0;justify-content:center;gap:14px;padding:24px 28px;border-left:1px solid var(--line);position:relative}
+  #touch #side #reply{position:static}
+  #touch #side #rtext{max-height:36vh;font-size:18px}
+  #touch #side #rtext.more{max-height:70vh}
+  #touch #side #actRow{border-top:0;padding:0;justify-content:flex-start;background:none}
+  #touch #side #actRow button{flex:0 0 auto;max-width:none;padding:8px 18px}
+  #touch #side #tchips{border-top:0;padding:0;justify-content:flex-start;background:none}
+  #touch.composing #side #reply{position:fixed;top:auto;bottom:calc(var(--cbH,60px) + 8px);left:calc(55% + 28px);right:28px}
+  #touch #compose{left:55%}
+}
