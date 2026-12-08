@@ -149,7 +149,21 @@
     const msgs = [{ role: 'system', content: sys }];
     ((lg !== 'ja' && persona.fewshot_en) || persona.fewshot || []).slice(0, rm === 'talk' ? 10 : 4).forEach(f => { msgs.push({ role: 'user', content: f.user }, { role: 'assistant', content: f.assistant }); });
     const hist = (await dbAll('messages')).filter(m => (m.room || 'talk') === rm).slice(-16);
-    (o.touch ? hist.slice(-6) : hist).forEach(m => msgs.push({ role: m.role, content: m.raw || m.text }));
+    if (o.touch) {
+      // ふれあい: the conversation there is mostly template lines and button taps, kept in touchlog, not in messages.
+      // Without them the model cannot see what Grau just said and answers out of context.
+      const cut = Date.now() - 40 * 60 * 1000;
+      const tl = (await dbAll('touchlog')).filter(r => r.ts >= cut && r.text).slice(-12);
+      const seq = [];
+      tl.forEach(r => {
+        const role = r.role === 'user' ? 'user' : 'assistant';
+        const prev = seq[seq.length - 1];
+        if (prev && prev.role === role) prev.content += '\n' + r.text; else seq.push({ role, content: r.text });
+      });
+      while (seq.length && seq[0].role !== 'user') seq.shift();
+      if (!seq.length || seq[seq.length - 1].role !== 'user') seq.push({ role: 'user', content: userText });
+      seq.forEach(m => msgs.push(m));
+    } else hist.forEach(m => msgs.push({ role: m.role, content: m.raw || m.text }));
     if (o.touch) {   // the model tends to ignore length rules buried in the system prompt: restate them on the last turn
       const last = msgs[msgs.length - 1];
       if (last && last.role === 'user') last.content += '\n\n（ふれあい画面での返答：1〜3文、80文字程度まで。「結論から言えば」などの前置き・見出し・箇条書きは使わない。長い説明が要るなら要点だけ答えて「続きはチャットで」と添える。）';
@@ -685,14 +699,20 @@
     closeCompose(); composeSend(t);
   });
   replyBox.addEventListener('click', () => { if (composeBusy) { stopped = true; if (curAbort) curAbort.abort(); if (curLocalId && NATIVE) window.GrauNative.cancel(curLocalId); } });
+  const SOCIAL_RULE = /^(greet_|goodnight|going_sleep|thanks|okaeri|otsukare|bye_ish|hisashiburi|good_job|cheers|sorry)/;
   async function composeSend(text) {
+    const prevLine = cur && cur.text, prevDlg = !!(cur && cur.dlg);
     lastInput = Date.now(); holdSeq++; sayYou(text); tUser.push(text); tUser = tUser.slice(-10);
     await logTouch('user', text);
     const ctx = await talkCtx(), T = window.GrauTalk;
     await saveMsg({ role: 'user', text, ts: Date.now(), room: 'talk' });
-    if (talkReady && text.length <= 30 && await getSetting('talkRules', true)) {
+    // Template rules only when they cannot break the flow: never as an answer to Grau's own question or inside a dialog,
+    // and, when a model is available, only for social one-liners (greetings, thanks, goodnight...).
+    const askedBefore = !!(prevLine && (prevDlg || /[か？?]。?$|ますか|ですか|ませんか/.test(prevLine.trim())));
+    const llmOk = (await candidates(text)).length > 0;
+    if (talkReady && text.length <= 30 && !askedBefore && await getSetting('talkRules', true)) {
       const r = T.matchRule(text, ctx);
-      if (r) {
+      if (r && (!llmOk || SOCIAL_RULE.test(r.id))) {
         await saveMsg({ role: 'assistant', text: r.text, raw: r.text, emo: r.emo, src: 'rule', ts: Date.now(), room: 'talk' });
         const m = miniSet(ctx, 'ほかには');
         await showLine({ text: r.text, emo: r.emo, chips: m.chips, quickSet: m.quickSet, src: '定型' }); return;
