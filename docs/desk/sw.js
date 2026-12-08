@@ -1,6 +1,6 @@
 // 画面一式をキャッシュして、電波がなくても開けるようにする。
 // 保存データは localStorage 側にあるのでここでは触らない。
-const VERSION = 'desk-v2';
+const VERSION = 'desk-v3';
 const SHELL = [
   './',
   './index.html',

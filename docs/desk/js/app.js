@@ -140,7 +140,7 @@
       const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
 
       if (e.key === 'Escape') {
-        ['blockModal', 'settingsModal', 'helpModal'].forEach((id) => { U.el(id).hidden = true; });
+        ['blockModal', 'bulkModal', 'settingsModal', 'helpModal'].forEach((id) => { U.el(id).hidden = true; });
         if (typing) e.target.blur();
         return;
       }
@@ -149,8 +149,11 @@
       const k = e.key.toLowerCase();
       if (k === 'n') { e.preventDefault(); U.el('taskInput').focus(); }
       else if (k === 'b') { e.preventDefault(); Timeline.open(null); }
+      else if (k === 'm') { e.preventDefault(); Timeline.openBulk(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); U.el('btnPrevDay').click(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); U.el('btnNextDay').click(); }
       else if (k === 'f') { e.preventDefault(); Timer.toggle(); }
-      else if (k === 't') { e.preventDefault(); Timeline.scrollToNow(); }
+      else if (k === 't') { e.preventDefault(); U.el('btnNow').click(); }
       else if (k === 'd') { e.preventDefault(); toggleTheme(); applyTheme(); }
       else if (k === '?' || (e.shiftKey && k === '/')) { U.el('helpModal').hidden = false; }
     });

@@ -66,16 +66,22 @@
   <!-- ============ 中央：タイムライン ============ -->
   <section class="col">
     <div class="panel timeline-panel">
-      <div class="panel-head">
-        <h2>タイムライン</h2>
+      <div class="panel-head tl-head">
+        <div class="daynav">
+          <button class="icon" id="btnPrevDay" title="前の日" aria-label="前の日">‹</button>
+          <button class="tl-date" id="tlDate" title="今日に戻る"></button>
+          <button class="icon" id="btnNextDay" title="次の日" aria-label="次の日">›</button>
+        </div>
         <div class="head-btns">
           <button class="btn sm" id="btnNow">現在</button>
-          <button class="btn sm primary" id="btnAddBlock">＋ ブロック</button>
+          <button class="btn sm" id="btnBulk" title="まとめて追加 (M)">まとめて</button>
+          <button class="btn sm primary" id="btnAddBlock" title="予定を追加 (B)">＋ 予定</button>
         </div>
       </div>
       <div class="timeline-wrap" id="timelineWrap">
         <div class="timeline" id="timeline"></div>
       </div>
+      <div class="tl-foot"><span id="tlSum"></span><span class="muted hint-touch">長押しで移動 · 下端をつまんで長さ</span><span class="muted hint-mouse">ドラッグで移動 · 下端で長さ</span></div>
     </div>
   </section>
 
@@ -105,12 +111,27 @@
 <!-- ============ ブロック編集 ============ -->
 <div class="overlay" id="blockModal" hidden>
   <div class="modal">
-    <h3 id="blockModalTitle">ブロックを追加</h3>
-    <label>内容<input type="text" id="blkTitle" maxlength="60" placeholder="例：POA マラソン"></label>
+    <h3 id="blockModalTitle">予定を追加</h3>
+    <label>内容<input type="text" id="blkTitle" maxlength="60" placeholder="例：資料づくり"></label>
     <div class="two">
       <label>開始<input type="time" id="blkStart" step="300"></label>
       <label>終了<input type="time" id="blkEnd" step="300"></label>
     </div>
+    <div class="chips" id="blkDurs" aria-label="長さ">
+      <button type="button" data-min="15">15分</button>
+      <button type="button" data-min="30">30分</button>
+      <button type="button" data-min="45">45分</button>
+      <button type="button" data-min="60">1時間</button>
+      <button type="button" data-min="90">1.5時間</button>
+      <button type="button" data-min="120">2時間</button>
+    </div>
+    <div class="kinds" id="blkKinds" aria-label="種別">
+      <button type="button" data-kind="work" class="k-work">仕事</button>
+      <button type="button" data-kind="focus" class="k-focus">集中</button>
+      <button type="button" data-kind="meet" class="k-meet">打合せ</button>
+      <button type="button" data-kind="rest" class="k-rest">休憩</button>
+    </div>
+    <input type="hidden" id="blkKind" value="work">
     <label>繰り返し
       <select id="blkRepeat">
         <option value="none">この日だけ</option>
@@ -119,22 +140,41 @@
         <option value="weekly">毎週この曜日</option>
       </select>
     </label>
-    <label>種別
-      <select id="blkKind">
-        <option value="work">仕事</option>
-        <option value="focus">集中</option>
-        <option value="meet">打合せ</option>
-        <option value="rest">休憩</option>
-      </select>
-    </label>
-    <div class="modal-btns">
+    <p class="muted small" id="blkRepNote" hidden>繰り返しの予定。時刻や名前を変えると、ほかの日にも反映される。</p>
+    <div class="modal-btns wrap">
       <button class="btn danger" id="blkDelete">削除</button>
+      <button class="btn danger" id="blkDeleteDay">この日だけ外す</button>
       <span class="spacer"></span>
       <button class="btn" id="blkCancel">閉じる</button>
       <button class="btn primary" id="blkSave">保存</button>
     </div>
   </div>
 </div>
+
+<!-- ============ まとめて追加 ============ -->
+<div class="overlay" id="bulkModal" hidden>
+  <div class="modal wide">
+    <h3 id="bulkTitle">まとめて追加</h3>
+    <p class="muted small">1行に1件。時刻で始めて、後ろに内容を書く。終わりを省くと次の行まで（なければ1時間）。</p>
+    <textarea id="bulkText" rows="6" placeholder="9:00-10:30 資料づくり&#10;10:30 打合せ&#10;12時 昼休み&#10;13:00〜15:00 集中作業"></textarea>
+    <ul class="bulk-preview" id="bulkPreview"></ul>
+    <label>繰り返し
+      <select id="bulkRepeat">
+        <option value="none">この日だけ</option>
+        <option value="weekdays">平日（月〜金）</option>
+        <option value="daily">毎日</option>
+        <option value="weekly">毎週この曜日</option>
+      </select>
+    </label>
+    <div class="modal-btns">
+      <span class="spacer"></span>
+      <button class="btn" id="bulkCancel">閉じる</button>
+      <button class="btn primary" id="bulkSave" disabled>追加</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
 
 <!-- ============ 設定 ============ -->
 <div class="overlay" id="settingsModal" hidden>
@@ -203,9 +243,11 @@
     <h3>キーボード操作</h3>
     <ul class="keys">
       <li><kbd>N</kbd><span>タスク入力へ</span></li>
-      <li><kbd>B</kbd><span>ブロックを追加</span></li>
+      <li><kbd>B</kbd><span>予定を追加</span></li>
+      <li><kbd>M</kbd><span>予定をまとめて追加</span></li>
+      <li><kbd>←</kbd><kbd>→</kbd><span>前の日 / 次の日</span></li>
       <li><kbd>F</kbd><span>集中タイマー 開始 / 停止</span></li>
-      <li><kbd>T</kbd><span>タイムラインを現在時刻へ</span></li>
+      <li><kbd>T</kbd><span>今日・現在時刻へ</span></li>
       <li><kbd>D</kbd><span>ダーク / ライト切替</span></li>
       <li><kbd>Esc</kbd><span>閉じる</span></li>
     </ul>
