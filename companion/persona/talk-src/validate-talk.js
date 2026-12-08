@@ -292,5 +292,73 @@ for (const k of KINDS) for (const part of ["any", PARTS[Math.floor(Math.random()
   }
 }
 
+// ---- upgrade #1 checks: conversation integrity
+{
+  const GEN = new Set(["なるほど", "そうなんだ", "了解", "ふーん", "へえ", "それだけ？", "確かに", "わかった", "そうかも", "ありがとう", "ほかには", "それで？", "またね", "詳しく", "他には"]);
+  const lastSentence = tx => { const p = tx.split(/(?<=[。？])/).map(s => s.trim()).filter(Boolean); return (p[p.length - 1] || "").replace(/[…\s]+$/, ""); };
+  const isQ = tx => { const l = lastSentence(tx); if (/^(……)?そうですか。?$/.test(l)) return false; return /(か|でしょうか|ますか|ませんか)。?$/.test(l) || /？$/.test(l); };
+  let qn = 0;
+  const needAns = (where, tx, chips) => {
+    if (!isQ(tx)) return; qn++;
+    const real = chips.filter(c => !GEN.has(c));
+    if (real.length < 2) err(`${where}: question line without >=2 answer chips (${chips.join("/") || "none"}) :: ${tx.slice(0, 40)}`);
+  };
+  // answer-label sanity: ある/ない must route to have/nothing, not done/notdone
+  const catIdOf = l => { const c = d.chip.categories.find(c => c.patterns.some(p => new RegExp(p).test(l))); return c && c.id; };
+  const MUST = { "ある": "have", "あった": "have", "ない": "nothing", "なかった": "nothing" };
+  for (const l in MUST) if (catIdOf(l) !== MUST[l]) err(`chip label ${l} must classify as ${MUST[l]}, got ${catIdOf(l)}`);
+  d.initiate.forEach(e => {
+    needAns("initiate " + e.id, e.text, e.replies || []);
+    const labs = e.replies || []; if (new Set(labs).size !== labs.length) err(`initiate ${e.id}: duplicate chip labels`);
+    const ss = e.text.split(/。/).filter(Boolean); if (new Set(ss).size !== ss.length) err(`initiate ${e.id}: repeated sentence`);
+  });
+  for (const dg of d.dialogs) {
+    for (const [k, n] of Object.entries(dg.nodes)) {
+      const labs = n.chips.map(c => c.label);
+      needAns(`dialog ${dg.id}.${k}`, n.text, labs);
+      if (new Set(labs).size !== labs.length) err(`dialog ${dg.id}.${k}: duplicate chip labels`);
+      const ss = n.text.split(/。/).filter(Boolean); if (new Set(ss).size !== ss.length) err(`dialog ${dg.id}.${k}: repeated sentence in node`);
+      if (!n.chips.length && isQ(n.text)) err(`dialog ${dg.id}.${k}: end node ends in a question`);
+    }
+    // siblings: two nodes of one dialog with identical text (quiz wrong-answer branches excepted)
+    if (!/^d_q_/.test(dg.id)) {
+      const seen = {};
+      for (const [k, n] of Object.entries(dg.nodes)) { if (seen[n.text] && n.text.length > 2 && !n.text.includes("{")) err(`dialog ${dg.id}: nodes ${seen[n.text]} and ${k} share identical text`); seen[n.text] = k; }
+    }
+    if (dg.minLevel !== undefined && !(Number.isInteger(dg.minLevel) && dg.minLevel >= 0 && dg.minLevel <= 4)) err(`dialog ${dg.id}: bad minLevel`);
+  }
+  for (const [c, a] of Object.entries(d.chip.replies)) a.forEach((e, i) => needAns(`chip.${c}[${i}]`, e.text, e.chips || []));
+
+  // after-dialogs must not open by repeating the acknowledgement the chip reply just gave
+  {
+    const firstS = tx => (tx.split(/(?<=。)/)[0] || "").trim();
+    const expand = tx => { const m = tx.match(/^\{(chip_ack|chip_soft)\}/); return m ? S[m[1]].map(a => a) .concat([firstS(tx.replace(/^\{[a-z_]+\}/, ""))]) : [firstS(tx)]; };
+    for (const dg of d.dialogs) for (const cat of dg.after || []) {
+      const acks = new Set(); (d.chip.replies[cat] || []).forEach(e => expand(e.text).forEach(x => x && acks.add(x)));
+      const n1 = firstS(dg.nodes[dg.start].text);
+      if (acks.has(n1)) err(`dialog ${dg.id}: after-dialog opens with the same acknowledgement as a ${cat} chip reply: ${n1}`);
+    }
+  }
+  console.log("question-ending lines checked:", qn);
+  // slot expansion hygiene: sampled random fills of every template
+  const BADRX = [[/(を|が|は)\1/, "doubled particle"], [/(?<!も)のの/, "のの"], [/(?<!こ)とと/, "とと"], [/、、|。。|、。|。、|^、|^。|？？|。？/, "punctuation clash"], [/(です|ます)(です|ます)/, "verb doubling"], [/「」|『』|（）/, "empty brackets"]];
+  const strictFill = (tx, dep = 0) => tx.replace(/\{([^}]+)\}/g, (_, x) => { if (x in vars) return vars[x]; if (x in S && dep < 6) return strictFill(S[x][Math.floor(Math.random() * S[x].length)], dep + 1); return "\u0000"; });
+  const all = [];
+  d.initiate.forEach(e => all.push(["initiate " + e.id, e.text]));
+  d.rules.forEach(r => r.replies.forEach((p, i) => all.push([`rule ${r.id}[${i}]`, p.text])));
+  for (const [c, a] of Object.entries(d.chip.replies)) a.forEach((e, i) => all.push([`chip.${c}[${i}]`, e.text]));
+  d.dialogs.forEach(dg => Object.entries(dg.nodes).forEach(([k, n]) => all.push([`dialog ${dg.id}.${k}`, n.text])));
+  let sampled = 0; const reported = new Set();
+  for (const [where, tx] of all) for (let i = 0; i < 40; i++) {
+    const s = strictFill(tx); sampled++;
+    const rep = (why) => { const key = where + why; if (!reported.has(key)) { reported.add(key); err(`${where}: ${why} :: ${s.slice(0, 50)}`); } };
+    if (s.includes("\u0000")) rep("unresolved/empty slot");
+    if (!s.trim()) rep("empty line");
+    if ((s.match(/「/g) || []).length !== (s.match(/」/g) || []).length) rep("bracket mismatch");
+    for (const [rx, why] of BADRX) if (rx.test(s)) rep(why);
+  }
+  console.log("slot expansions sampled:", sampled.toLocaleString());
+}
+
 console.log("\nERRORS:", errs.length); errs.forEach(e => console.log(" -", e));
 process.exit(errs.length ? 1 : 0);

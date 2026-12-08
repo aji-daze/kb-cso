@@ -177,6 +177,7 @@
     const used = lsGet('grau.talk.dlgUsed', []);
     const special = (e) => (e.trigger && e.trigger.length) || (e.after && e.after.length);
     const ok = (e) => {
+      if ((e.minLevel || 0) > (ctx.level || 0)) return false;
       if (!(e.nodes && e.nodes[e.start || 'n1'] && timeOk(e.time, ctx.now || new Date()) && (e.needs || []).every(n => known(ctx, n)))) return false;
       if (opt.trigger) return (e.trigger || []).includes(opt.trigger);
       if (opt.after) return (e.after || []).includes(opt.after);
