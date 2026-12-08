@@ -56,12 +56,39 @@
     });
   }
   const dbAll = (s) => tx(s, 'readonly', (o) => o.getAll());
-  const dbPut = (s, v) => tx(s, 'readwrite', (o) => o.put(v));
-  const dbDel = (s, k) => tx(s, 'readwrite', (o) => o.delete(k));
-  const dbClear = (s) => tx(s, 'readwrite', (o) => o.clear());
+  const dbPutRaw = (s, v) => tx(s, 'readwrite', (o) => o.put(v));
+  const dbDelRaw = (s, k) => tx(s, 'readwrite', (o) => o.delete(k));
+  const dbClearRaw = (s) => tx(s, 'readwrite', (o) => o.clear());
   const dbGet = (s, k) => tx(s, 'readonly', (o) => o.get(k));
   async function getSetting(k, d) { const r = await dbGet('settings', k); return r ? r.value : d; }
-  const setSetting = (k, value) => dbPut('settings', { key: k, value });
+  // sync-aware writes: stable ids, update times, deletion tombstones, change tracking
+  const SYNC_STORES = { messages: 1, summaries: 1, notes: 1, books: 1, profile: 1 };
+  const SYNC_SET = ['verbosity', 'directness', 'styleVer', 'talkRules', 'fbOn', 'newsOn', 'aff'];
+  let syncQuiet = false;
+  function mkUid() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+  async function addTombs(ids) {
+    if (!ids.length) return;
+    const r = await dbGet('settings', 'tomb'), list = (r && r.value) || [], ts = Date.now();
+    ids.forEach(id => list.push({ id, ts }));
+    await dbPutRaw('settings', { key: 'tomb', value: list });
+  }
+  const tombId = (s, v) => s === 'profile' ? 'profile:' + v.key : v && v.uid;
+  async function dbPut(s, v) {
+    if (!syncQuiet && SYNC_STORES[s]) {
+      if (s === 'profile') v.updatedAt = Date.now(); else { if (!v.uid) v.uid = mkUid(); if (s === 'messages') v.upd = Date.now(); }
+      syncTouch();
+    }
+    return dbPutRaw(s, v);
+  }
+  async function dbDel(s, k) {
+    if (!syncQuiet && SYNC_STORES[s]) { const v = s === 'profile' ? { key: k } : await dbGet(s, k); const id = v && tombId(s, v); if (id) await addTombs([id]); syncTouch(); }
+    return dbDelRaw(s, k);
+  }
+  async function dbClear(s) {
+    if (!syncQuiet && SYNC_STORES[s]) { const ids = (await dbAll(s)).map(v => tombId(s, v)).filter(Boolean); await addTombs(ids); syncTouch(); }
+    return dbClearRaw(s);
+  }
+  const setSetting = (k, value) => { if (!syncQuiet && SYNC_SET.includes(k)) syncTouch(); return dbPutRaw('settings', { key: k, value }); };
 
   /* ---------- emotion / iframe ---------- */
   const frame = $('char');
@@ -108,7 +135,7 @@
     const st = persona.style || {};
     const def = Math.min(1, Math.max(0, ((st.maxSentences || 8) - 2) / 12));
     // v2: older installs stored a short default; reset once so AI replies become longer
-    if (await getSetting('styleVer', 1) < 2) { await setSetting('verbosity', def); await setSetting('styleVer', 2); }
+    if (await getSetting('styleVer', 1) < 2) { await dbPutRaw('settings', { key: 'verbosity', value: def }); await dbPutRaw('settings', { key: 'styleVer', value: 2 }); }
     return { verb: await getSetting('verbosity', def), direct: await getSetting('directness', st.directness != null ? st.directness : 0.5) };
   }
   const roomsOf = () => (persona.rooms && Object.keys(persona.rooms).length) ? persona.rooms : { talk: { name: '雑談', temperature: 0.8, prompt: '', starters: [] } };
@@ -518,6 +545,10 @@
     box.append(el('button', { type: 'button', class: 'pen', 'aria-label': '自由に話す', onclick: openCompose }, '✎'));
     box.scrollTop = 0;
   }
+  // wide landscape (tablet): the speech panel moves into the right-hand column
+  const wideMq = window.matchMedia ? window.matchMedia('(min-width:840px) and (min-height:480px) and (orientation:landscape)') : null;
+  function placeReply() { const w = wideMq && wideMq.matches; const to = $(w ? 'side' : 'stage'); if (replyBox.parentNode !== to) to.insertBefore(replyBox, to.firstChild); }
+  if (wideMq) { (wideMq.addEventListener ? wideMq.addEventListener('change', placeReply) : wideMq.addListener(placeReply)); placeReply(); }
   const DLG_KEY = 'grau.dialog', MIN30 = 30 * 60 * 1000;
   const saveDlg = () => { try { if (cur.dlg) localStorage.setItem(DLG_KEY, JSON.stringify({ cur, ts: Date.now() })); else localStorage.removeItem(DLG_KEY); } catch (e) {} };
   function dlgExpired() {
@@ -810,14 +841,14 @@
   let aff = { pts: 0, last: '', day: freshDay() };
   const levelOf = (p) => { let l = 0; affCfg().thresholds.forEach((t, i) => { if (p >= t) l = i; }); return l; };
   const saveAff = () => setSetting('aff', aff);
-  async function loadAff() {
+  async function loadAff(quiet) {
     aff = Object.assign({ pts: 0, last: '', day: freshDay() }, await getSetting('aff', null) || {});
     if (!aff.day || aff.day.d !== today()) aff.day = freshDay();
     if (aff.last) {
       const full = Math.floor((new Date(today()) - new Date(aff.last)) / 86400000) - 1;   // full days without opening
       if (full > 2) aff.pts = Math.max(0, aff.pts - 3 * (full - 2));
     }
-    aff.last = today(); level = levelOf(aff.pts); await saveAff(); paintAff();
+    aff.last = today(); level = levelOf(aff.pts); await dbPutRaw('settings', { key: 'aff', value: aff }); paintAff(); if (quiet) postAff();
   }
   const postAff = () => { try { frame.contentWindow.postMessage(JSON.stringify({ type: 'affection', value: level }), '*'); } catch (e) {} };
   frame.addEventListener('load', postAff);
@@ -1007,6 +1038,160 @@
     return { id: 'agenda:' + x.kind + ':' + ymd(w), text: l.text, emo: l.emo, replies: [] };
   }
 
+  /* ---------- sync between devices (one JSON file on Google Drive) ---------- */
+  const SYNC_META = 'grau.sync', SYNC_KEYS = 'grau.syncKeys', SYNC_DEV = 'grau.device';
+  let syMeta = lsGet(SYNC_META, {}), syBusy = false, syStatus = '', syTimer = 0, syId = 0, syDirty = false; const syWait = {};
+  const saveSyMeta = () => lsSet(SYNC_META, syMeta);
+  const syDevice = () => { let d = localStorage.getItem(SYNC_DEV); if (!d) { d = 'd' + mkUid().slice(0, 8); localStorage.setItem(SYNC_DEV, d); } return d; };
+  const syNative = () => (NATIVE && window.GrauNative.syncPick && window.GrauNative.syncRead && window.GrauNative.syncWrite) ? window.GrauNative : null;
+  function syncTouch() {
+    syMeta.localRev = Date.now(); saveSyMeta(); syDirty = true;
+    if (syMeta.linked) syncSoon(5000);
+  }
+  function syncSoon(ms) { clearTimeout(syTimer); syTimer = setTimeout(() => syncRun(false), ms); }
+  window.__grauSyncDone = (id, ok, text) => { const w = syWait[id]; if (!w) return; delete syWait[id]; ok ? w.res(text) : w.rej(new Error(text)); };
+  const syCall = (fn, ...a) => new Promise((res, rej) => {
+    const id = 's' + (++syId); syWait[id] = { res, rej };
+    setTimeout(() => { if (syWait[id]) { delete syWait[id]; rej(new Error('時間がかかりすぎました')); } }, 60000);
+    try { syNative()[fn](id, ...a); } catch (e) { delete syWait[id]; rej(e); }
+  });
+  const hash32 = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+  async function ensureUids() {
+    for (const s of ['messages', 'summaries', 'notes', 'books']) {
+      for (const v of await dbAll(s)) {
+        if (v.uid) continue;
+        v.uid = 'L' + (s === 'messages' ? v.role : s[0]) + (v.ts || 0) + hash32(String(v.text || v.title || ''));
+        await dbPutRaw(s, v);
+      }
+    }
+  }
+  const noId = (v) => { const o = Object.assign({}, v); delete o.id; return o; };
+  async function syLocalData() {
+    await ensureUids();
+    const byTs = (a, b) => (a.ts || 0) - (b.ts || 0) || String(a.uid).localeCompare(String(b.uid));
+    const st = async (k, d) => await getSetting(k, d);
+    const settings = {}; for (const k of SYNC_SET.filter(x => x !== 'aff')) { const v = await st(k, undefined); if (v !== undefined) settings[k] = v; }
+    const d = {
+      messages: (await dbAll('messages')).map(noId).sort(byTs),
+      profile: (await dbAll('profile')).sort((a, b) => String(a.key).localeCompare(String(b.key))),
+      summaries: (await dbAll('summaries')).map(noId).sort(byTs), notes: (await dbAll('notes')).map(noId).sort(byTs), books: (await dbAll('books')).map(noId).sort(byTs),
+      aff: await st('aff', null), settings, tombs: ((await st('tomb', [])) || []).slice().sort((a, b) => String(a.id).localeCompare(String(b.id)))
+    };
+    return d;
+  }
+  const canon = (x) => JSON.stringify(x, (k, v) => (v && typeof v === 'object' && !Array.isArray(v)) ? Object.keys(v).sort().reduce((o, kk) => { o[kk] = v[kk]; return o; }, {}) : v);
+  function mergeAff(a, b) {
+    if (!a) return b; if (!b) return a;
+    const o = Object.assign({}, a); o.pts = Math.max(a.pts || 0, b.pts || 0); o.last = [a.last || '', b.last || ''].sort().pop();
+    const da = a.day || {}, db_ = b.day || {};
+    if (da.d === db_.d) {
+      const day = Object.assign({}, da); ['pet', 'dlg', 'chat'].forEach(k => { day[k] = Math.max(da[k] || 0, db_[k] || 0); }); day.poke = Math.min(da.poke || 0, db_.poke || 0);
+      day.act = Object.assign({}, da.act); Object.keys(db_.act || {}).forEach(k => { day.act[k] = Math.max(day.act[k] || 0, db_.act[k] || 0); }); o.day = day;
+    } else o.day = String(da.d || '') >= String(db_.d || '') ? da : db_;
+    return o;
+  }
+  // L = local data, R = remote data; lRev/rRev decide settings; returns merged data
+  function mergeData(L, R, lRev, rRev) {
+    const tm = new Map(); [].concat(L.tombs || [], R.tombs || []).forEach(t => { if (t && t.id && (!tm.has(t.id) || tm.get(t.id) < t.ts)) tm.set(t.id, t.ts); });
+    const cutoff = Date.now() - 60 * 86400000;
+    const tombs = [...tm].filter(([, ts]) => ts > cutoff).map(([id, ts]) => ({ id, ts }));
+    const uni = (a, b, newer) => {
+      const m = new Map(); (a || []).forEach(v => m.set(v.uid, v));
+      (b || []).forEach(v => { const x = m.get(v.uid); if (!x || (newer && (v.upd || v.ts || 0) > (x.upd || x.ts || 0))) m.set(v.uid, v); });
+      return [...m.values()].filter(v => !tm.has(v.uid));
+    };
+    const byTs = (x, y) => (x.ts || 0) - (y.ts || 0) || String(x.uid).localeCompare(String(y.uid));
+    const pm = new Map(); (L.profile || []).forEach(p => pm.set(p.key, p));
+    (R.profile || []).forEach(p => { const x = pm.get(p.key); if (!x || (p.updatedAt || 0) > (x.updatedAt || 0) || ((p.updatedAt || 0) === (x.updatedAt || 0) && rRev > lRev)) pm.set(p.key, p); });
+    const profile = [...pm.values()].filter(p => !(tm.has('profile:' + p.key) && tm.get('profile:' + p.key) >= (p.updatedAt || 0))).sort((a, b) => String(a.key).localeCompare(String(b.key)));
+    const settings = rRev > lRev ? Object.assign({}, L.settings, R.settings) : Object.assign({}, R.settings, L.settings);
+    const out = { messages: uni(L.messages, R.messages, true).sort(byTs), profile, summaries: uni(L.summaries, R.summaries).sort(byTs), notes: uni(L.notes, R.notes).sort(byTs), books: uni(L.books, R.books, true).sort(byTs), aff: mergeAff(L.aff, R.aff), settings, tombs: tombs.sort((a, b) => String(a.id).localeCompare(String(b.id))) };
+    return out;
+  }
+  const withProviders = (d) => { if (lsGet(SYNC_KEYS, false)) d.providers = providers(); return d; };
+  async function syApply(m, remote) {
+    // keep our data in case something goes wrong (not synced, not exported)
+    try { await dbPutRaw('settings', { key: 'syncBackup', value: { at: Date.now(), data: await syLocalData() } }); } catch (e) {}
+    const old = await dbAll('messages'), lastId = await getSetting('lastSummarized', 0), lastMsg = old.find(x => x.id === lastId), lastTs = lastMsg ? (lastMsg.ts || 0) : 0;
+    syncQuiet = true;
+    try {
+      for (const s of ['messages', 'summaries', 'notes', 'books', 'profile']) { await dbClearRaw(s); for (const v of m[s]) await dbPutRaw(s, v); }
+      for (const k of Object.keys(m.settings || {})) await dbPutRaw('settings', { key: k, value: m.settings[k] });
+      if (m.aff) await dbPutRaw('settings', { key: 'aff', value: m.aff });
+      await dbPutRaw('settings', { key: 'tomb', value: m.tombs });
+      const nm = await dbAll('messages'); let nl = 0; nm.forEach(x => { if ((x.ts || 0) <= lastTs && x.id > nl) nl = x.id; });
+      await dbPutRaw('settings', { key: 'lastSummarized', value: nl });
+      if (lsGet(SYNC_KEYS, false) && remote && Array.isArray(remote.providers)) {
+        const cur = providers(), ids = new Set(cur.map(p => p.id));
+        remote.providers.forEach(p => { if (p && p.id && !ids.has(p.id)) cur.push(p); }); saveProviders(cur);
+      }
+    } finally { syncQuiet = false; }
+    newsOn = await getSetting('newsOn', true); fbOn = await getSetting('fbOn', true);
+    await loadBooks(); await loadAff(true); await loadRoom(); if ($('memory').classList.contains('on')) renderMemory(); renderSettings();
+    lastMsgTs = (await dbAll('messages')).reduce((t, x) => Math.max(t, x.ts || 0), 0);
+  }
+  function syBusyNow() { return busy || summing || composeBusy; }
+  async function syncRun(manual) {
+    if (!syMeta.linked || syBusy || !syNative()) return;
+    if (syBusyNow()) { syncSoon(8000); return; }
+    syBusy = true; syStatus = '同期しています…'; paintSync();
+    try {
+      const startDirty = syDirty; syDirty = false;
+      let remote = null; const text = String(await syCall('syncRead') || '').trim();
+      if (text) { let j = null; try { j = JSON.parse(text); } catch (e) {} if (j && j.app === 'grau' && j.v === 1 && j.data) remote = j; else throw new Error('Grauの同期ファイルではありません'); }
+      if (remote) { remote.data = Object.assign({}, remote.data); remote.prov = remote.data.providers; delete remote.data.providers; }
+      if (remote && lsGet(SYNC_KEYS, false) && Array.isArray(remote.prov)) {
+        const cur = providers(), ids = new Set(cur.map(p => p.id)); let add = false;
+        remote.prov.forEach(p => { if (p && p.id && !ids.has(p.id)) { cur.push(p); add = true; } }); if (add) saveProviders(cur);
+      }
+      const L = await syLocalData(), lRev = Number(syMeta.localRev) || 0, last = Number(syMeta.lastRev) || 0, rRev = remote ? Number(remote.rev) || 0 : 0;
+      let act;
+      if (!remote) act = 'push';
+      else if (rRev === lRev && canon(remote.data) === canon(L)) act = 'none';
+      else if (lRev <= last && rRev > last) act = 'pull';
+      else if (rRev <= last && lRev > last) act = 'push';
+      else act = 'merge';
+      let data = L;
+      if (remote && act !== 'none' && act !== 'push') {
+        data = mergeData(L, remote.data, lRev, rRev);
+        if (canon(data) !== canon(L)) await syApply(data, { providers: remote.prov });
+        if (manual) toast(act === 'pull' ? '他の端末の変更を取り込みました' : '両方の変更を合わせました');
+      } else if (remote && act === 'push') { data = mergeData(L, remote.data, lRev, rRev); }
+      let rev = Math.max(lRev, rRev);
+      if (act === 'push' || act === 'merge') {
+        rev = Date.now(); const body = { app: 'grau', v: 1, rev, device: syDevice(), data: withProviders(data) };
+        if (act === 'merge' && remote && canon(remote.data) === canon(data) && !lsGet(SYNC_KEYS, false) && !remote.prov) { rev = rRev; }
+        else await syCall('syncWrite', JSON.stringify(body));
+      }
+      syMeta.localRev = rev; syMeta.lastRev = rev; syMeta.at = Date.now(); saveSyMeta(); syStatus = '';
+      if (manual && act !== 'pull' && act !== 'merge') toast('同期しました');
+      if (!startDirty && syDirty) syDirty = false;
+    } catch (e) {
+      syDirty = true; syStatus = '同期できませんでした: ' + String((e && e.message) || e).slice(0, 80);
+      if (manual) toast(syStatus);
+    } finally { syBusy = false; paintSync(); }
+  }
+  function paintSync() {
+    const st = $('syStatus'); if (!st) return;
+    const n = syNative(), name = n ? n.syncName() : '';
+    ['syNew', 'syOpen'].forEach(i => { $(i).disabled = !n; });
+    $('syNow').disabled = !n || !syMeta.linked || syBusy; $('syOff').disabled = !n || !syMeta.linked;
+    $('syKeys').checked = !!lsGet(SYNC_KEYS, false);
+    let t;
+    if (!n) t = 'アプリ版でのみ使えます';
+    else if (!syMeta.linked || !name) t = '未設定';
+    else { t = 'ファイル: ' + name; t += '\n最終同期: ' + (syMeta.at ? (() => { const d = new Date(syMeta.at); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); })() : 'まだ'); }
+    if (syStatus) t += '\n' + syStatus;
+    st.textContent = t;
+  }
+  window.__grauSyncPicked = () => { syMeta.linked = true; syMeta.lastRev = 0; saveSyMeta(); syStatus = ''; syDirty = true; paintSync(); syncRun(true); };
+  $('syNew').onclick = () => { const n = syNative(); if (n) n.syncPick('new'); };
+  $('syOpen').onclick = () => { const n = syNative(); if (n) n.syncPick('open'); };
+  $('syNow').onclick = () => syncRun(true);
+  $('syOff').onclick = () => { const n = syNative(); if (n) n.syncClear(); syMeta = { localRev: syMeta.localRev }; saveSyMeta(); syStatus = ''; paintSync(); toast('同期をやめました。ドライブのファイルは残ります'); };
+  $('syKeys').onchange = (e) => { lsSet(SYNC_KEYS, e.target.checked); syncTouch(); };
+  setInterval(() => { if (!document.hidden && syMeta.linked) syncRun(false); }, 5 * 60 * 1000);
+
   /* ---------- notifications (native) ---------- */
   const notifCfg = () => { try { return NATIVE && window.GrauNative.notifyConfig ? JSON.parse(window.GrauNative.notifyConfig()) : null; } catch (e) { return null; } };
   async function pushQueue() {
@@ -1053,6 +1238,7 @@
     window.grauCheckPending();
     await sleep(50);
     refreshNews(false);
+    if (syMeta.linked && Date.now() - (syMeta.at || 0) > 2 * 60 * 1000) syncRun(false);
     if (ctLinked() && Date.now() - ct.readAt > MIN10) await readContodo();
     await maybeInitiate('resume');
     pushQueue();
@@ -1267,7 +1453,7 @@
     renderLlm(); renderProviders(); renderPresets();
     $('tmpl').value = await getSetting('tmpl', 'gemma');
     $('talkRules').checked = await getSetting('talkRules', true);
-    $('newsOn').checked = newsOn; paintCt();
+    $('newsOn').checked = newsOn; paintCt(); paintSync();
     const nc = notifCfg();
     $('notifOn').disabled = $('notifT1').disabled = $('notifT2').disabled = !nc;
     if (nc) { $('notifOn').checked = nc.enabled; $('notifT1').value = nc.t1; $('notifT2').value = nc.t2; }
@@ -1298,7 +1484,7 @@
   /* ---------- export / import ---------- */
   async function exportAll() {
     const data = { app: 'grau', version: 1, exportedAt: new Date().toISOString(), providers: providers(), stores: {} };
-    for (const s of Object.keys(STORES)) data.stores[s] = await dbAll(s);
+    for (const s of Object.keys(STORES)) data.stores[s] = (await dbAll(s)).filter(r => !(s === 'settings' && r.key === 'syncBackup'));
     const text = JSON.stringify(data, null, 1), name = 'grau-' + today() + '.json';
     if (NATIVE && window.GrauNative.saveText) { window.GrauNative.saveText(name, text); return; }
     const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });
@@ -1311,7 +1497,9 @@
     try {
       const d = JSON.parse(await f.text());
       if (d.app !== 'grau' || !d.stores) throw new Error('形式が違います');
-      for (const s of Object.keys(STORES)) { if (!d.stores[s]) continue; await dbClear(s); for (const v of d.stores[s]) await dbPut(s, v); }
+      syncQuiet = true;
+      try { for (const s of Object.keys(STORES)) { if (!d.stores[s]) continue; await dbClear(s); for (const v of d.stores[s]) await dbPut(s, v); } } finally { syncQuiet = false; }
+      syncTouch();
       if (Array.isArray(d.providers)) saveProviders(d.providers);
       toast('読み込みました'); renderSettings();
     } catch (err) { toast('読み込めませんでした: ' + err.message); }
@@ -1388,11 +1576,12 @@
     if (pendingOpen) { const j = pendingOpen; pendingOpen = null; openedFromNotif = true; await handleOpen(j); }
     window.grauCheckPending();
     readContodo().then(() => {});
+    if (syMeta.linked) await syncRun(false);
     let did = false;
     if (!openedFromNotif && !cur.dlg) did = (await agendaOpen('soon')) || (await greetLine()) || (await agendaOpen('other'));
     if (!did) await maybeInitiate('resume');
     pushQueue();
     armIdle(MIN10);
-    window.grauDebug = { contodo: () => ({ ct, err: ctErr, block: ctBlock() }), ctRead: readContodo, agenda: agendaOpen, initiate: async () => { const it = window.GrauTalk.pickInitiate(await talkCtx()); if (it) await postInitiate(it); return !!it; }, history: () => history, aff: () => aff, level: () => level, setPts: async (p) => { aff.pts = p; level = levelOf(p); await saveAff(); paintAff(); postAff(); }, cur: () => cur, lastSystem: () => lastSystem, setRoom, books: () => bookCache, news: () => newsItems, newsLine: async () => { const l = await newsLine(true); if (l) await showLine(l); return !!l; }, room: () => room, talkReady: () => talkReady, queue: pushQueue };
+    window.grauDebug = { sync: () => syncRun(true), syMeta: () => syMeta, syData: syLocalData, contodo: () => ({ ct, err: ctErr, block: ctBlock() }), ctRead: readContodo, agenda: agendaOpen, initiate: async () => { const it = window.GrauTalk.pickInitiate(await talkCtx()); if (it) await postInitiate(it); return !!it; }, history: () => history, aff: () => aff, level: () => level, setPts: async (p) => { aff.pts = p; level = levelOf(p); await saveAff(); paintAff(); postAff(); }, cur: () => cur, lastSystem: () => lastSystem, setRoom, books: () => bookCache, news: () => newsItems, newsLine: async () => { const l = await newsLine(true); if (l) await showLine(l); return !!l; }, room: () => room, talkReady: () => talkReady, queue: pushQueue };
   })();
 })();
