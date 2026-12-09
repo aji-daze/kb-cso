@@ -124,7 +124,7 @@ const Timeline = (() => {
       const rep = b.repeat && b.repeat !== 'none' ? '<i class="rep" title="繰り返し">↻</i>' : '';
       const short = hgt < 38 ? ' short' : '';
       html += `<div class="block k-${b.kind || 'work'}${live}${short}${ro ? ' ro' : ''}" data-id="${b.id}"
-        style="top:${top}px;height:${hgt}px;left:calc(52px + (100% - 56px) * ${lane} / ${n});width:calc((100% - 56px) / ${n} - 3px)">
+        style="${b.color ? `--kc:${b.color};` : ''}top:${top}px;height:${hgt}px;left:calc(52px + (100% - 56px) * ${lane} / ${n});width:calc((100% - 56px) / ${n} - 3px)">
         <b>${rep}${esc(b.title)}</b><span class="when">${b.start}–${b.end}<em>${durLabel(U.min(b.end) - st)}</em>${ro ? ' · ConTodo' : ''}</span>
         ${ro ? '' : '<i class="grip" aria-hidden="true"></i>'}</div>`;
     });

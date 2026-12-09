@@ -83,6 +83,7 @@ const Bridge = (() => {
         id: 'ct-e-' + e.id, title: e.title,
         start: e.start, end: e.end || U.hm(U.min(e.start) + 60),
         kind: 'meet', repeat: 'none', date: dateKey, src: 'contodo',
+        color: /^#[0-9a-fA-F]{6}$/.test(e.color || '') ? e.color : '',
       });
     });
 
