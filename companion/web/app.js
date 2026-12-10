@@ -165,7 +165,8 @@
     sys += ctBlock();
     const n = Math.max(6, Math.round(2 + verb * 12));
     if (o.touch) {
-      sys += '\n' + (persona.touchChat || '');
+      const L = touchLimits();
+      sys += '\n' + (persona.touchChat || '').replace(/\{maxLines\}/g, String(L.lines)).replace(/\{maxChars\}/g, String(L.chars));
     } else if (lg === 'ja') {
       sys += '\n\n# 返答の長さ（重要）\n会話例は口調の見本であり、長さの見本ではない。短く切り上げない。\n- 挨拶や短い一言にも2〜4文で返し、関連する話題を一つ広げるか、質問を一つ返す。\n- 質問・相談・意見を求められたら、結論→理由→具体策の順に' + n + '文以上で詳しく書く。必要なら箇条書きを使う。';
     } else {
@@ -193,7 +194,8 @@
     } else hist.forEach(m => msgs.push({ role: m.role, content: m.raw || m.text }));
     if (o.touch) {   // the model tends to ignore length rules buried in the system prompt: restate them on the last turn
       const last = msgs[msgs.length - 1];
-      if (last && last.role === 'user') last.content += '\n\n（ふれあい画面での返答：1〜3文、80文字程度まで。「結論から言えば」などの前置き・見出し・箇条書きは使わない。長い説明が要るなら要点だけ答えて「続きはチャットで」と添える。）';
+      const L = touchLimits();
+      if (last && last.role === 'user') last.content += '\n\n（ふれあい画面での返答：話題に合わせて1〜' + L.lines + '文、全体で' + L.chars + '文字以内。前置き・見出し・箇条書きなし。チャットへの誘導はしない。）';
     }
     return msgs;
   }
@@ -514,6 +516,37 @@
   const replyBox = $('reply');
   let cur = { text: '', emo: 'idle', chips: [] }, chipMode = 'quick', touchLastTs = 0, tUser = [], panelTimer = null;
   const TQUICK = ['話して', 'おはよう', 'ありがとう', '疲れた', 'またね'];
+  // The speech panel must stay above Grau's head (the iframe reports where it is) and never need scrolling.
+  let headTop = 0;
+  function panelRoom() {
+    const el = $('rtext'), stage = $('stage');
+    const top = el.getBoundingClientRect().top - stage.getBoundingClientRect().top;
+    const side = !!(wideMq && wideMq.matches);
+    if (!headTop || side || $('touch').classList.contains('composing')) return 0;
+    return Math.max(60, headTop - top - 26);   // 26: source tag + gap
+  }
+  function fitPanel() { const r = panelRoom(); $('rtext').style.maxHeight = r ? r + 'px' : ''; }
+  function touchLimits() {
+    const el = $('rtext'), cs = getComputedStyle(el);
+    const fs = parseFloat(cs.fontSize) || 16, lh = parseFloat(cs.lineHeight) || fs * 1.55;
+    const padV = (parseFloat(cs.paddingTop) || 10) + (parseFloat(cs.paddingBottom) || 10);
+    const w = (el.clientWidth || $('stage').clientWidth - 24) - (parseFloat(cs.paddingLeft) || 14) - (parseFloat(cs.paddingRight) || 14);
+    const room = panelRoom() || Math.round(innerHeight * 0.26);
+    const rows = Math.max(2, Math.floor((room - padV) / lh));
+    const cpl = Math.max(10, Math.floor(w / fs));
+    const lines = Math.max(1, Math.min(5, rows - 1));
+    return { lines, chars: Math.max(30, Math.floor(rows * cpl * 0.85)) };
+  }
+  // after a reply ends: drop trailing sentences until the text fits without scrolling
+  function trimToPanel(t) {
+    const el = $('rtext'); if (!t) return t;
+    el.textContent = t;
+    if (el.scrollHeight <= el.clientHeight + 2) return t;
+    const parts = t.match(/[^。？！?!\n]+[。？！?!]*\n?/g) || [t];
+    while (parts.length > 1) { parts.pop(); const s = parts.join('').trim(); el.textContent = s; if (el.scrollHeight <= el.clientHeight + 2) return s; }
+    return parts.join('').trim();
+  }
+  window.addEventListener('resize', () => setTimeout(fitPanel, 50));
   function setPanel(t, src) {
     const el = $('rtext'); el.textContent = t || ''; $('srcTag').textContent = t && src ? src : ''; replyBox.hidden = !t;
     el.classList.remove('more'); el.scrollTop = 0;
@@ -663,7 +696,8 @@
   window.addEventListener('message', (ev) => {
     if (ev.source !== frame.contentWindow) return;
     let o; try { o = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data; } catch (e) { return; }
-    if (o && o.type === 'touch') onTouch(o);
+    if (o && o.type === 'layout') { headTop = o.headTop; fitPanel(); }
+    else if (o && o.type === 'touch') onTouch(o);
     else if (o && o.type === 'actionDone' && pendingAct) pendingAct(o.value);
   });
 
@@ -762,6 +796,7 @@
     if (res == null && !err) { shown = NO_BACKEND; emo = 'sigh'; }
     else if (err && !raw) { shown = stopped ? '（中断しました）' : '応答に失敗しました（' + err.message + '）'; emo = 'gloom'; }
     else { shown = cleanText(raw) || '…'; emo = parseEmo(raw); src = res.src === 'api' ? 'API(' + res.prov + ')' : '端末'; meta = { src: res.src, prov: res.prov }; }
+    shown = trimToPanel(shown.replace(/[^。\n]*チャットで[^。\n]*。?/g, '').trim() || shown);
     await saveMsg(Object.assign({ role: 'assistant', text: shown, raw: raw || shown, emo, ts: Date.now(), room: 'talk' }, meta));
     composeBusy = false; setBusy(false);
     await showLine({ text: shown, emo, chips: raw ? ['チャットで続ける'] : [], src });
