@@ -23,10 +23,16 @@ const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 50
 // keep body + arms + floating symbol in frame for any aspect ratio
 let viewHalfW = 2, camBase = { shift: 0, d: 6, t: 0.3 }, composeK = 0, composeOn = false;
 // compose mode (keyboard open on the parent page): slide the character up into the top part of the screen
+let lastHeadTop = -1;
 function applyCamera() {
   const { shift, d, t } = camBase;
   const sh = shift * (1 - composeK) + (-0.42 * d * t) * composeK;
   camera.position.set(0, 0.45 + sh, d); camera.lookAt(0, 0.2 + sh, 0);
+  // tell the page where the top of Grau's head is, so the speech panel can stay above it
+  camera.updateMatrixWorld();
+  const v = new THREE.Vector3(0, 1.05, 0).project(camera);
+  const headTop = Math.round((1 - v.y) / 2 * innerHeight);
+  if (headTop !== lastHeadTop) { lastHeadTop = headTop; try { post({ type: 'layout', headTop, h: innerHeight }); } catch (e) {} }
 }
 function fitCamera() {
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
