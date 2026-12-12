@@ -1,6 +1,6 @@
 const fs = require("fs");
 const d = JSON.parse(fs.readFileSync(require("path").join(__dirname,"..","talk.json"), "utf8"));
-const EMO = new Set("idle question thinking bored alert sleepy peek hide sigh shy relax doubt surprised annoyed proud faceaway sulk fond gloom sparkle".split(" "));
+const EMO = new Set("idle question thinking bored alert sleepy peek hide sigh shy relax doubt surprised annoyed proud faceaway sulk fond gloom sparkle nod deny smug wink teary dizzy excited cheer wave stretch shiver pout curious spin bow determined worried blank dance idea content".split(" "));
 const VARS = new Set(["name", "topic", "fact", "weekday", "hour"]);
 const TIMES = new Set(["morning", "day", "evening", "night"]);
 let errs = [];

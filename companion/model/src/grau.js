@@ -271,6 +271,23 @@ function symbolTex(kind) {
     case '?': text('?', 128, 128, 200, '#4a6582'); break;
     case '...': text('…', 128, 128, 170, '#4a6582'); break;
     case 'note': text('♪', 128, 128, 190, '#4a6582'); break;
+    case 'notes': text('♪', 80, 150, 150, '#4a6582'); text('♫', 180, 90, 130, '#6f88a8'); break;
+    case 'sweat': {
+      g.beginPath(); g.moveTo(128, 40); g.quadraticCurveTo(200, 150, 128, 200); g.quadraticCurveTo(56, 150, 128, 40);
+      g.strokeStyle = '#fff'; g.lineWidth = 16; g.stroke(); g.fillStyle = '#8fc8ea'; g.fill(); break;
+    }
+    case 'swirl': {
+      g.strokeStyle = '#fff'; g.lineWidth = 24; const sp = () => { g.beginPath(); for (let a = 0; a < Math.PI * 4; a += 0.12) { const r = 8 + a * 7.5; a ? g.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r) : g.moveTo(128 + r, 128); } g.stroke(); };
+      sp(); g.strokeStyle = '#6a7fa0'; g.lineWidth = 10; sp(); break;
+    }
+    case 'idea': {
+      g.beginPath(); g.arc(128, 105, 62, 0, Math.PI * 2); g.strokeStyle = '#fff'; g.lineWidth = 18; g.stroke(); g.fillStyle = '#f2d76b'; g.fill();
+      g.fillStyle = '#8b96a8'; g.fillRect(100, 170, 56, 34); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(100, 170, 56, 34); break;
+    }
+    case 'flower': {
+      for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; g.beginPath(); g.arc(128 + Math.cos(a) * 46, 128 + Math.sin(a) * 46, 36, 0, Math.PI * 2); g.fillStyle = '#f2b6c6'; g.fill(); }
+      g.beginPath(); g.arc(128, 128, 30, 0, Math.PI * 2); g.fillStyle = '#f2d76b'; g.fill(); break;
+    }
     case 'anger': {
       g.save(); g.translate(128, 128);
       for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(-18, -70); g.quadraticCurveTo(0, -25, 18, -70); g.strokeStyle = '#fff'; g.lineWidth = 34; g.stroke(); g.strokeStyle = '#2f3d52'; g.lineWidth = 16; g.stroke(); }
@@ -303,6 +320,16 @@ const EXPR = {
   sad:       { lid: 0.48, tilt: -0.2,  mode: 'eye', look: 0.15 },
   shy:       { lid: 0.42,  tilt: 0,     mode: 'eye', look: -0.35, blush: true },
   doubt:     { lid: 0.52, tilt: 0.05,  mode: 'eye', look: 0.4 },
+  smug:      { lid: 0.55, tilt: -0.12, mode: 'eye', look: 0.3 },
+  wink:      { lid: 0.3,  tilt: 0,     mode: 'wink', look: 0.1 },
+  teary:     { lid: 0.4,  tilt: -0.28, mode: 'eye', look: 0, tear: true, irisScale: 1.05 },
+  dizzy:     { lid: 0,    tilt: 0,     mode: 'swirl' },
+  starry:    { lid: 0.12, tilt: 0,     mode: 'eye', irisScale: 1.08, stars: true },
+  glare:     { lid: 0.6,  tilt: 0.32,  mode: 'eye' },
+  determined:{ lid: 0.34, tilt: 0.16,  mode: 'eye' },
+  worried:   { lid: 0.38, tilt: -0.3,  mode: 'eye', look: -0.1 },
+  blank:     { lid: 0,    tilt: 0,     mode: 'dot' },
+  content:   { lid: 1,    tilt: 0,     mode: 'arc', blush: true },
 };
 let blink = 0, lookX = 0, lookY = 0;
 
@@ -321,6 +348,18 @@ function drawFace(ex) {
     if (ex.mode === 'line' || (ex.mode === 'eye' && lid > 0.95)) {
       g.strokeStyle = COL.lid; g.lineWidth = 16; g.lineCap = 'round';
       g.beginPath(); g.moveTo(cx - 62, cy + 18); g.lineTo(cx + 62, cy + 18); g.stroke(); return;
+    }
+    if (ex.mode === 'wink' && side === 1) {
+      g.strokeStyle = COL.lid; g.lineWidth = 16; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx, cy + 50, 70, Math.PI * 1.2, Math.PI * 1.8); g.stroke(); return;
+    }
+    if (ex.mode === 'swirl') {
+      g.strokeStyle = COL.lid; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath();
+      for (let a = 0; a < Math.PI * 5; a += 0.15) { const r = 6 + a * 3.6, px = cx + Math.cos(a * side) * r, py = cy + 6 + Math.sin(a * side) * r; a ? g.lineTo(px, py) : g.moveTo(px, py); }
+      g.stroke(); return;
+    }
+    if (ex.mode === 'dot') {
+      g.fillStyle = COL.lid; g.beginPath(); g.arc(cx, cy + 10, 17, 0, Math.PI * 2); g.fill(); return;
     }
     if (ex.mode === 'arc') {
       g.strokeStyle = COL.lid; g.lineWidth = 16; g.lineCap = 'round';
@@ -344,6 +383,10 @@ function drawFace(ex) {
     g.beginPath(); g.arc(ix, iy + 6, ir * 0.42, 0, Math.PI * 2); g.fillStyle = 'rgba(40,80,110,0.55)'; g.fill();
     g.beginPath(); g.arc(ix - ir * 0.35, iy - ir * 0.05, 13, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();
     g.beginPath(); g.arc(ix + ir * 0.35, iy + ir * 0.35, 6, 0, Math.PI * 2); g.fill();
+    if (ex.stars) {
+      const st = (x0, y0, r0) => { g.beginPath(); g.moveTo(x0, y0 - r0); g.quadraticCurveTo(x0, y0, x0 + r0 * 0.7, y0); g.quadraticCurveTo(x0, y0, x0, y0 + r0); g.quadraticCurveTo(x0, y0, x0 - r0 * 0.7, y0); g.quadraticCurveTo(x0, y0, x0, y0 - r0); g.fillStyle = '#fff'; g.fill(); };
+      st(ix - ir * 0.26, iy - ir * 0.18, 36); st(ix + ir * 0.32, iy + ir * 0.28, 18);
+    }
     g.restore();
     // eyelid bar
     g.strokeStyle = COL.lid; g.lineWidth = 17; g.lineCap = 'round';
@@ -351,6 +394,13 @@ function drawFace(ex) {
     // lower rim
     g.lineWidth = 5; g.beginPath(); g.ellipse(cx, cy, rw, rh, 0, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
   });
+  if (ex.tear) {
+    [-1, 1].forEach(side => {
+      const x0 = side * 118 + side * 40, y0 = 70;
+      g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + 16, y0 + 30, x0, y0 + 40); g.quadraticCurveTo(x0 - 16, y0 + 30, x0, y0);
+      g.fillStyle = '#9fd3ee'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke();
+    });
+  }
   if (ex.blush) {
     g.fillStyle = COL.blush;
     [-1, 1].forEach(side => { for (let i = 0; i < 3; i++) { g.save(); g.translate(side * 150 - 18 + i * 16, 92); g.rotate(-0.35); g.fillRect(-4, -14, 8, 28); g.restore(); } });
@@ -388,6 +438,28 @@ const STATES = {
   fond:      { face: 'happy', sym: 'heart', prop: ['teddy'], hold: 'teddy', motion: 'sway' },
   gloom:     { face: 'sad', sym: 'gloom', motion: 'droop' },
   sparkle:   { face: 'normal', sym: 'sparkle', motion: 'bounce' },
+  // added expressions/motions
+  nod:       { face: 'normal', motion: 'nod' },
+  deny:      { face: 'doubt', motion: 'headshake' },
+  smug:      { face: 'smug', sym: 'sparkle', motion: 'puffup' },
+  wink:      { face: 'wink', sym: 'heart', motion: 'sway' },
+  teary:     { face: 'teary', motion: 'droop' },
+  dizzy:     { face: 'dizzy', sym: 'swirl', motion: 'wobble' },
+  excited:   { face: 'starry', sym: 'sparkle', motion: 'jumpjoy' },
+  cheer:     { face: 'happy', sym: 'notes', motion: 'cheer' },
+  wave:      { face: 'normal', motion: 'wave' },
+  stretch:   { face: 'content', motion: 'stretch' },
+  shiver:    { face: 'worried', sym: 'sweat', motion: 'shiver' },
+  pout:      { face: 'glare', sym: 'anger', motion: 'pout' },
+  curious:   { face: 'normal', sym: '?', motion: 'lookaround' },
+  spin:      { face: 'happy', sym: 'sparkle', motion: 'spin' },
+  bow:       { face: 'content', motion: 'bow' },
+  determined:{ face: 'determined', motion: 'pump' },
+  worried:   { face: 'worried', sym: 'sweat', motion: 'fidget' },
+  blank:     { face: 'blank', sym: '...', motion: 'freeze' },
+  dance:     { face: 'content', sym: 'notes', motion: 'dance' },
+  idea:      { face: 'starry', sym: 'idea', motion: 'hop' },
+  content:   { face: 'content', sym: 'flower', motion: 'sway' },
   // aliases matching the reference sheet labels
   normal: { face: 'normal' }, angry: { face: 'angry', sym: 'anger', motion: 'shake' },
   happy: { face: 'happy', sym: 'heart', motion: 'bounce' }, sad: { face: 'sad', sym: 'gloom', motion: 'droop' },
@@ -419,7 +491,7 @@ function autonomy(now) {
   lastInput = now; autoNext = 9000 + Math.random() * 12000;
   const h = new Date().getHours(), night = h >= 1 && h < 6;
   const table = night ? [['sleepy', 7], ['thinking', 1], ['work', 1], ['hide', 1]]
-                      : [['thinking', 3], ['work', 3], ['relax', 2], ['idle', 2], ['bored', 1], ['peek', 1], ['tsun', affection >= 2 ? 1 : 0], ['fond', affection >= 3 ? 2 : 0]];
+                      : [['thinking', 3], ['work', 3], ['relax', 2], ['idle', 2], ['bored', 1], ['peek', 1], ['stretch', 1], ['curious', 1], ['content', 0.6], ['dance', affection >= 2 ? 0.5 : 0], ['idea', 0.4], ['tsun', affection >= 2 ? 1 : 0], ['fond', affection >= 3 ? 2 : 0]];
   let r = Math.random() * table.reduce((a, b) => a + b[1], 0);
   for (const [n, w] of table) { if ((r -= w) < 0) { setEmotion(n); break; } }
 }
@@ -490,7 +562,7 @@ function tick() {
   }
   // base breathing
   let sy = 1 + Math.sin(t * 2.0) * 0.015, sxz = 1 - Math.sin(t * 2.0) * 0.008;
-  let y = 0, yaw = 0, roll = 0, pitch = 0, armSwing = Math.sin(t * 2) * 0.05;
+  let y = 0, yaw = 0, roll = 0, pitch = 0, armSwing = Math.sin(t * 2) * 0.05, raise = null;
   const m = state.motion, k = stateT;
   switch (m) {
     case 'tilt': roll = 0.1 * Math.min(1, k * 4); break;
@@ -510,6 +582,23 @@ function tick() {
     case 'droop': y = -0.06; pitch = 0.22; sy *= 0.95; break;
     case 'peek': yaw = 0.4 + Math.sin(t * 0.8) * 0.06; roll = -0.05; break;
     case 'faceaway': yaw = Math.PI * Math.min(1, k * 2); break;
+    case 'nod': pitch = Math.max(0, Math.sin(k * 9)) * 0.22 * Math.max(0, 1 - k / 2.2); break;
+    case 'headshake': yaw = Math.sin(k * 12) * 0.35 * Math.max(0, 1 - k / 1.8); break;
+    case 'puffup': sy *= 1.04; sxz *= 1.04; pitch = -0.14; roll = 0.05; raise = [0.35, 0.35]; break;
+    case 'wobble': roll = Math.sin(t * 4) * 0.12; yaw = Math.cos(t * 4) * 0.12; y = -0.02; break;
+    case 'jumpjoy': y = Math.abs(Math.sin(t * 7)) * 0.22; raise = [1.7, 1.7]; sy *= 1 + Math.sin(t * 14) * 0.03; break;
+    case 'cheer': y = Math.abs(Math.sin(t * 4.5)) * 0.08; raise = [1.6 + Math.sin(t * 9) * 0.25, 1.6 - Math.sin(t * 9) * 0.25]; break;
+    case 'wave': raise = [0, 1.9 + Math.sin(t * 12) * 0.35]; roll = -0.04; break;
+    case 'stretch': { const e = Math.max(0, Math.sin(Math.min(k, 2.4) / 2.4 * Math.PI)); sy *= 1 + e * 0.12; sxz *= 1 - e * 0.05; raise = [e * 2.1, e * 2.1]; pitch = -e * 0.12; break; }
+    case 'shiver': roll = Math.sin(t * 55) * 0.02; sxz *= 0.97; sy *= 0.97; raise = [-0.3, -0.3]; break;
+    case 'pout': sxz *= 1.08 + Math.sin(t * 3) * 0.01; sy *= 0.96; yaw = 0.25; break;
+    case 'lookaround': yaw = Math.sin(t * 1.3) * 0.5; roll = Math.sin(t * 1.3 + 1) * 0.04; break;
+    case 'spin': yaw = Math.PI * 2 * Math.min(1, k / 1.1); y = Math.sin(Math.min(1, k / 1.1) * Math.PI) * 0.18; break;
+    case 'bow': pitch = Math.max(0, Math.sin(Math.min(k, 1.6) / 1.6 * Math.PI)) * 0.45; break;
+    case 'pump': raise = [0.2, 1.1 + Math.max(0, Math.sin(t * 6)) * 0.6]; pitch = -0.05; y = Math.max(0, Math.sin(t * 6)) * 0.03; break;
+    case 'fidget': roll = Math.sin(t * 2.2) * 0.04; raise = [0.4 + Math.sin(t * 6) * 0.2, 0.4 - Math.sin(t * 6) * 0.2]; break;
+    case 'freeze': sy *= 1.02; break;
+    case 'dance': y = Math.abs(Math.sin(t * 6)) * 0.07; roll = Math.sin(t * 3) * 0.1; raise = [0.8 + Math.sin(t * 6) * 0.5, 0.8 - Math.sin(t * 6) * 0.5]; break;
   }
   if (grab) {   // dangling from the finger: stretched, swinging with the drag velocity
     sy *= 1.07; sxz *= 0.96; roll = Math.max(-0.5, Math.min(0.5, -grab.vx * 0.25)); pitch = 0.08; armSwing = 0.5 + Math.sin(t * 9) * 0.25;
@@ -518,11 +607,11 @@ function tick() {
   } else {
     const wasUp = root.position.y > 0.25;
     root.position.y += (y - root.position.y) * Math.min(1, dt * (dropping ? 9 : 12));
-    if (dropping && root.position.y - y < 0.03) { dropping = false; squish = 1.3; if (wasUp || true) setEmotion(Math.random() < 0.5 ? 'annoyed' : 'tsun'); }
+    if (dropping && root.position.y - y < 0.03) { dropping = false; squish = 1.3; const r2 = Math.random(); setEmotion(r2 < 0.35 ? 'annoyed' : r2 < 0.6 ? 'dizzy' : r2 < 0.8 ? 'pout' : 'tsun'); }
   }
   // peek: body half hidden behind the left edge of the screen, looking toward the centre
   if (grab) root.position.x += (grab.wx - root.position.x) * Math.min(1, dt * 14);
-  else root.position.x += ((m === 'peek' ? -viewHalfW + 0.15 : 0) - root.position.x) * Math.min(1, dt * (m === 'peek' ? 2.5 : 6));
+  else root.position.x += ((m === 'peek' ? -viewHalfW + 0.15 : m === 'dance' ? Math.sin(t * 3) * 0.25 : 0) - root.position.x) * Math.min(1, dt * (m === 'peek' ? 2.5 : 6));
   shadow.position.x = root.position.x;
   // sip: lift the mug for a moment every 5 s
   const ph = t % 5, sip = m === 'sip' && ph < 1.2 ? Math.sin(ph / 1.2 * Math.PI) : 0;
@@ -541,9 +630,12 @@ function tick() {
     if (H) {
       const lift = state.hold === 'mug' ? sip * 0.38 : state.hold === 'type' ? Math.max(0, Math.sin(t * 14 + i * Math.PI)) * 0.06 : 0;
       a.position.lerp(_v.set(u.s * H.x, H.y + lift, H.z), f);
+    } else if (raise && raise[i]) {
+      const r = Math.max(-0.4, Math.min(2.2, raise[i])) / 2;   // 1 = arm straight up
+      a.position.lerp(_v.set(u.base.x + u.s * 0.1 * r, u.base.y + 0.62 * r, u.base.z - 0.08 * r), f);
     } else a.position.lerp(u.base, f);
     a.rotation.x += ((H ? H.rx : 0) - a.rotation.x) * f;
-    a.rotation.z += ((H ? u.s * H.rz : (i ? -1 : 1) * armSwing) - a.rotation.z) * f;
+    a.rotation.z += ((H ? u.s * H.rz : (i ? -1 : 1) * armSwing + (raise ? u.s * raise[i] : 0)) - a.rotation.z) * f;
     // when holding something the nub rounds up into a ball-like hand
     const n = u.nub;
     n.scale.lerp(H ? _v.set(0.15, 0.15, 0.15) : u.restScale, f);
@@ -653,7 +745,9 @@ function endGesture() {
   const n = pokes.length; squish = 1;
   glanceAt(g.x, g.y, n >= 3 ? 0.9 : 0.6, 1500);
   const kind = n >= 5 ? 'poke_many' : n >= 2 ? 'poke_repeat' : 'poke';
-  setEmotion(n >= 5 ? 'annoyed' : n >= 3 ? 'doubt' : g.part === 'belly' ? 'surprised' : g.part === 'head' ? 'question' : 'alert');
+  const rnd = Math.random();
+  setEmotion(n >= 7 ? 'dizzy' : n >= 5 ? (rnd < 0.5 ? 'annoyed' : 'pout') : n >= 3 ? (rnd < 0.5 ? 'doubt' : 'deny')
+    : g.part === 'belly' ? (rnd < 0.3 ? 'blank' : 'surprised') : g.part === 'head' ? (rnd < 0.35 ? 'curious' : 'question') : (rnd < 0.2 ? 'blank' : 'alert'));
   emit(kind, g.part, n);
 }
 addEventListener('pointerup', endGesture); addEventListener('pointercancel', endGesture);
