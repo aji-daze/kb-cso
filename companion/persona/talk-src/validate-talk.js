@@ -360,5 +360,19 @@ for (const k of KINDS) for (const part of ["any", PARTS[Math.floor(Math.random()
   console.log("slot expansions sampled:", sampled.toLocaleString());
 }
 
+// ---- emo distribution (new motion states must actually be used)
+{
+  const NEWS = "nod deny smug wink teary dizzy excited cheer wave stretch shiver pout curious spin bow determined worried blank dance idea content".split(" ");
+  const cnt = {}; let tot = 0;
+  (function w(o) { if (Array.isArray(o)) o.forEach(w); else if (o && typeof o === "object") { if (typeof o.emo === "string" && typeof o.text === "string") { tot++; cnt[o.emo] = (cnt[o.emo] || 0) + 1; } for (const k in o) if (k !== "slots") w(o[k]); } })(d);
+  const nn = NEWS.reduce((s, e) => s + (cnt[e] || 0), 0);
+  console.log(`\nEMO DISTRIBUTION (${tot} items; new states ${nn} = ${(100 * nn / tot).toFixed(1)}%)`);
+  console.log("  old:", [...EMO].filter(e => !NEWS.includes(e)).map(e => `${e}:${cnt[e] || 0}`).join(" "));
+  console.log("  new:", NEWS.map(e => `${e}:${cnt[e] || 0}`).join(" "));
+  for (const e of NEWS) { const min = e === "wink" ? 1 : 10; if ((cnt[e] || 0) < min) err(`emo ${e} used ${cnt[e] || 0} times (min ${min}; wink is intentionally rare, max 3)`); }
+  if ((cnt.wink || 0) > 3) err("emo wink used more than 3 times");
+  if (nn / tot < 0.25) err(`new emo states cover ${(100 * nn / tot).toFixed(1)}% (< 25%)`);
+}
+
 console.log("\nERRORS:", errs.length); errs.forEach(e => console.log(" -", e));
 process.exit(errs.length ? 1 : 0);

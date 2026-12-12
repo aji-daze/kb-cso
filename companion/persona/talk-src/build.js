@@ -45,5 +45,6 @@ const dialogs=[...require("./d-dialogs.js"),...require("./d-dialogs2.js"),...req
 const actions=require("./d-actions.js").actions;
 const agenda=require("./d-agenda.js");
 const data={version:1,slots,initiate,rules,farewell,touch,chip,dialogs,actions,agenda};
+require("./d-retag.js").retag(data);
 fs.writeFileSync(require("path").join(__dirname,"..","talk.json"),JSON.stringify(data,null,1));
 console.log("written");
