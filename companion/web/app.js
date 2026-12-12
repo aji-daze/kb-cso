@@ -2,7 +2,7 @@
 /* Grau — plain JS, no build step. */
 (function () {
   const $ = (id) => document.getElementById(id);
-  const STATES = ['idle','question','thinking','bored','alert','sleepy','peek','hide','sigh','shy','relax','doubt','surprised','annoyed','proud','faceaway','sulk','fond','gloom','sparkle'];
+  const STATES = ['idle','question','thinking','bored','alert','sleepy','peek','hide','sigh','shy','relax','doubt','surprised','annoyed','proud','faceaway','sulk','fond','gloom','sparkle','nod','deny','smug','wink','teary','dizzy','excited','cheer','wave','stretch','shiver','pout','curious','spin','bow','determined','worried','blank','dance','idea','content'];
   const NATIVE = typeof window.GrauNative !== 'undefined';
   const FALLBACK_PERSONA = {
     name: 'Grau',
