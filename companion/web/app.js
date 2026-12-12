@@ -168,9 +168,9 @@
       const L = touchLimits();
       sys += '\n' + (persona.touchChat || '').replace(/\{maxLines\}/g, String(L.lines)).replace(/\{maxChars\}/g, String(L.chars));
     } else if (lg === 'ja') {
-      sys += '\n\n# 返答の長さ（重要）\n会話例は口調の見本であり、長さの見本ではない。短く切り上げない。\n- 挨拶や短い一言にも2〜4文で返し、関連する話題を一つ広げるか、質問を一つ返す。\n- 質問・相談・意見を求められたら、結論→理由→具体策の順に' + n + '文以上で詳しく書く。必要なら箇条書きを使う。';
+      sys += '\n\n# 返答の長さ（重要）\n会話例は口調の見本であり、長さの見本ではない。短く切り上げない。\n- 挨拶や短い一言にも2〜4文で返し、関連する話題を一つ広げるか、質問を一つ返す。\n- 質問・相談・意見を求められたら、' + n + '文以上で詳しく書く。構成は内容に合わせて毎回変え、決まった型（結論→理由→具体策）を繰り返さない。箇条書きは本当に必要なときだけ。';
     } else {
-      sys += '\n\n# Reply length (important)\nThe examples show tone, not length. Do not cut replies short.\n- Even short greetings get 2-4 sentences: add one related remark or ask one question.\n- For questions, requests for advice or opinions, write at least ' + n + ' sentences: conclusion, reasons, concrete steps. Use bullet points when helpful.';
+      sys += '\n\n# Reply length (important)\nThe examples show tone, not length. Do not cut replies short.\n- Even short greetings get 2-4 sentences: add one related remark or ask one question.\n- For questions, requests for advice or opinions, write at least ' + n + ' sentences. Vary the structure to fit the content; do not repeat a fixed conclusion-reasons-steps template. Use bullet points only when they really help.';
     }
     if (!o.touch) sys += (persona.lang && persona.lang[lg]) || '';
     lastSystem = sys;
