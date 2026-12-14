@@ -374,5 +374,56 @@ for (const k of KINDS) for (const part of ["any", PARTS[Math.floor(Math.random()
   if (nn / tot < 0.25) err(`new emo states cover ${(100 * nn / tot).toFixed(1)}% (< 25%)`);
 }
 
+// ---- writing (執筆習慣化モード)
+{
+  const W = d.writing; if (!W) err("writing missing");
+  else {
+    const NUM = ["week_chars", "days", "main_total", "target", "pace", "delta", "streak", "today"];
+    const WK = ["week_chars", "days", "main_total", "target", "pace", "delta"];
+    const SPEC = { nightly: [16, []], weekly: [10, WK], weekly_behind: [8, WK], weekly_ahead: [8, WK], logged: [20, ["streak", "today", "pace"]], logged_main: [10, ["streak", "today", "pace"]], logged_drill: [10, ["streak", "today", "pace"]], start15: [8, []], end15: [8, []], fallback: [8, []], declined: [8, []], checkpoint_ok: [5, []], checkpoint_switch: [5, []] };
+    const bans = ["わかります", "頑張って", "頑張れ", "素晴らしい"];
+    const chkTxt = (w, tx, allowed) => {
+      for (const x of tok(tx)) if (!allowed.includes(x)) err(`${w}: slot {${x}} not allowed`);
+      if (/[！!]/.test(tx)) err(w + ": exclamation");
+      if (/\p{Extended_Pictographic}/u.test(tx)) err(w + ": emoji");
+      for (const b of bans) if (tx.includes(b)) err(`${w}: banned ${b}`);
+      if (/[{}]/.test(tx.replace(/\{[a-z_]+\}/g, ""))) err(w + ": stray brace");
+    };
+    const dupCheck = (w, arr) => { const s = new Set(); for (const x of arr) { if (s.has(x)) err(`${w}: duplicate "${x.slice(0, 20)}"`); s.add(x); } };
+    for (const k in SPEC) {
+      const arr = W[k] || []; need("writing." + k, arr.length, SPEC[k][0]);
+      arr.forEach((x, i) => {
+        const w = `writing.${k}[${i}]`; chkTxt(w, x.text, SPEC[k][1]);
+        if (!EMO.has(x.emo)) err(w + " bad emo " + x.emo);
+        const n = x.text.split(/。/).filter(Boolean).length; if (n > 3) err(w + ": more than 3 sentences");
+        if (/(してください|ないと|べきです|なければ)/.test(x.text) && k === "nightly") err(w + ": nightly must not lecture");
+      });
+      dupCheck("writing." + k, arr.map(x => x.text));
+    }
+    const T = W.topics || {};
+    const MINT = { B: 24, C: 20, D: 16, E: 6 };
+    for (const k in MINT) need("writing.topics." + k, (T[k] || []).length, MINT[k]);
+    const str = x => typeof x === "string" ? x : x.topic;
+    const all = [];
+    for (const k in MINT) (T[k] || []).forEach((x, i) => {
+      const w = `writing.topics.${k}[${i}]`; const s = str(x); all.push(s);
+      chkTxt(w, s, []); if (k === "C") { chkTxt(w + ".emotion", x.emotion || "", []); if (!x.emotion) err(w + " missing emotion"); }
+    });
+    dupCheck("writing.topics (all)", all);
+    for (const must of ["若い上司に叱責された直後の10分", "実家の自室で捨てられない物が出てくる", "葬式後の精進落としを故人を嫌っていた人の視点で", "届いた手紙を読まずに一日を過ごす"]) if (!(T.B || []).includes(must)) err("B missing: " + must);
+    for (const must of ["長年の友人に見下されていたと知る", "恋人に別れを切り出す直前", "自分の作品を他人に酷評される"]) if (!(T.C || []).some(x => x.topic === must)) err("C missing: " + must);
+    for (const must of ["深夜のコンビニで店員と客が同じ商品に手を伸ばす", "家族の食卓で一人だけ事実を知っている", "人の記憶を回収する業者"]) if (!(T.D || []).includes(must)) err("D missing: " + must);
+    const DI = W.drill_intro || {};
+    for (const k of ["B", "C", "D", "E", "Bprime"]) {
+      const arr = DI[k] || []; need("writing.drill_intro." + k, arr.length, 5);
+      arr.forEach((x, i) => { chkTxt(`writing.drill_intro.${k}[${i}]`, x.text, k === "C" ? ["topic", "route"] : []); if (!EMO.has(x.emo)) err(`writing.drill_intro.${k}[${i}] bad emo`); if (k === "C" && !(x.text.includes("{topic}") && x.text.includes("{route}"))) err(`writing.drill_intro.C[${i}] must use {topic} and {route}`); });
+    }
+    need("writing.checklist", (W.checklist || []).length, 16); (W.checklist || []).forEach((x, i) => chkTxt(`writing.checklist[${i}]`, x, [])); dupCheck("writing.checklist", W.checklist || []);
+    for (const k of Object.keys(W)) if (!(k in SPEC) && !["topics", "drill_intro", "checklist"].includes(k)) err("writing unknown key " + k);
+    console.log("\nWRITING: " + Object.keys(SPEC).map(k => `${k}:${(W[k] || []).length}`).join(" ") + ` | topics B${(T.B || []).length} C${(T.C || []).length} D${(T.D || []).length} E${(T.E || []).length} | checklist ${(W.checklist || []).length}`);
+    for (const k of ["nightly", "logged", "weekly_behind", "fallback"]) { const a = W[k]; console.log(`  [writing.${k}] ${a[Math.floor(Math.random() * a.length)].text}`); }
+  }
+}
+
 console.log("\nERRORS:", errs.length); errs.forEach(e => console.log(" -", e));
 process.exit(errs.length ? 1 : 0);

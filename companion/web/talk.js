@@ -234,6 +234,20 @@
     return { text: fill(e.text, c), emo: e.emo || 'idle', chips: (e.chips || []).map(x => fill(x, c)).filter(Boolean) };
   }
 
+  /* ---- writing mode lines (talk.json writing.*) ---- */
+  const wdata = () => (data && data.writing) || {};
+  function wline(key, vars, ctx) {
+    const list = String(key).split('.').reduce((o, k) => o && o[k], wdata());
+    if (!Array.isArray(list) || !list.length) return null;
+    const k = 'grau.talk.wr.' + key, used = lsGet(k, []);
+    const norm = (e) => typeof e === 'string' ? { text: e } : e;
+    const fresh = list.filter(e => !used.includes(norm(e).text));
+    const e = norm(pick(fresh.length ? fresh : list));
+    used.push(e.text); lsSet(k, used.slice(-3));
+    const c = Object.assign({ now: new Date() }, ctx || {}, { vars: vars || {} });
+    return { text: fill(e.text, c), emo: e.emo || 'idle' };
+  }
+
   /* ---- farewell ---- */
   function farewell(ctx) {
     const list = (data && data.farewell) || [];
@@ -245,5 +259,5 @@
     return { text: fill(list[i].text, ctx || { now: new Date() }), emo: list[i].emo || 'idle' };
   }
 
-  window.GrauTalk = { load, buildCtx, extractTopic, pickInitiate, markUsed, matchRule, touchReply, act, actionChips, agenda, quick, pickDialog, dialogNode, chipClassify, chipReply, farewell, slotOf, isLoaded: () => !!data };
+  window.GrauTalk = { load, buildCtx, extractTopic, pickInitiate, markUsed, matchRule, touchReply, act, actionChips, agenda, wline, wdata, quick, pickDialog, dialogNode, chipClassify, chipReply, farewell, slotOf, isLoaded: () => !!data };
 })();

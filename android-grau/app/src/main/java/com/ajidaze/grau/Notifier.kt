@@ -65,7 +65,13 @@ object Notifier {
 
     fun schedule(c: Context) {
         val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        for (i in 0..1) am.cancel(alarmIntent(c, i))
+        for (i in 0..2) am.cancel(alarmIntent(c, i))
+        if (writingOn(c)) {   // 執筆モード：いつもの通知は止め、夜の1回だけ
+            ensureChannel(c)
+            val t = nextTrigger(prefs(c).getString("wrTime", "22:00")!!)
+            am.setWindow(AlarmManager.RTC, maxOf(t - WINDOW_MS / 2, System.currentTimeMillis() + 30_000), WINDOW_MS, alarmIntent(c, 2))
+            return
+        }
         if (!enabled(c)) return
         ensureChannel(c)
         for (i in 0..1) {
@@ -73,6 +79,61 @@ object Notifier {
             val start = maxOf(t - WINDOW_MS / 2, System.currentTimeMillis() + 30_000)
             am.setWindow(AlarmManager.RTC, start, WINDOW_MS, alarmIntent(c, i))
         }
+    }
+
+    /* ---- 執筆モード：夜1回の確認 ---- */
+    fun writingOn(c: Context) = prefs(c).getBoolean("wrOn", false)
+
+    fun setWriting(c: Context, json: String) {
+        val o = try { JSONObject(json) } catch (_: Exception) { return }
+        prefs(c).edit().putBoolean("wrOn", o.optBoolean("on", false)).putString("wrTime", fixTime(o.optString("time", "22:00"), "22:00"))
+            .putString("wrNightly", (o.optJSONArray("nightly") ?: JSONArray()).toString()).putString("wrWeekly", o.optString("weekly", ""))
+            .putString("wrLogged", o.optString("logged", "")).putInt("wrWeekChars", o.optInt("weekChars", 0)).putInt("wrWeekDays", o.optInt("weekDays", 0)).apply()
+        schedule(c)
+    }
+
+    /** 夜の通知の判断（writing.js の decideNight と同じ）：日曜は週報、記録があれば出さない */
+    fun decideNight(loggedCount: Int, sunday: Boolean): String = if (sunday) "weekly" else if (loggedCount >= 1) "skip" else "nightly"
+
+    private fun ymd(cal: Calendar) = "%04d-%02d-%02d".format(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH))
+
+    fun fireWriting(c: Context) {
+        val cal = Calendar.getInstance(); val today = ymd(cal)
+        var count = -1; var weekChars = prefs(c).getInt("wrWeekChars", 0); var weekDays = prefs(c).getInt("wrWeekDays", 0)
+        try {   // ConTodo のファイルを今読んで、今日の記録を数える（読めなければ、ウェブが最後に渡した状態を使う）
+            val s = prefs(c).getString("contodoUri", null)
+            if (s != null) {
+                val text = c.contentResolver.openInputStream(android.net.Uri.parse(s))!!.use { it.bufferedReader().readText() }
+                val o = JSONObject(text)
+                if (o.optInt("v") == 1 && o.has("tasks")) {
+                    val logs = o.optJSONArray("wlogs") ?: JSONArray()
+                    val min = o.optJSONObject("wgoal")?.optInt("min", 200) ?: 200
+                    val dow = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7           // 月=0
+                    val ws = (cal.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -dow) }
+                    val week = HashSet<String>(); for (i in 0..6) { week.add(ymd(ws)); ws.add(Calendar.DAY_OF_YEAR, 1) }
+                    val byDay = HashMap<String, Int>(); var n = 0; var wc = 0
+                    for (i in 0 until logs.length()) {
+                        val l = logs.optJSONObject(i) ?: continue
+                        if (l.optBoolean("deleted", false)) continue
+                        val d = l.optString("date"); val ch = l.optInt("chars", 0)
+                        if (d == today) n++
+                        if (week.contains(d)) { wc += ch; byDay[d] = (byDay[d] ?: 0) + ch }
+                    }
+                    count = n; weekChars = wc; weekDays = byDay.values.count { it >= min }
+                }
+            }
+        } catch (_: Exception) {}
+        if (count < 0) count = if (prefs(c).getString("wrLogged", "") == today) 1 else 0
+        val kind = decideNight(count, cal.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY)
+        if (kind == "skip") return
+        val text = if (kind == "weekly") {
+            prefs(c).getString("wrWeekly", "")!!.replace("{week_chars}", "%,d".format(weekChars)).replace("{week}", "%,d".format(weekChars)).replace("{days}", weekDays.toString())
+        } else {
+            val arr = try { JSONArray(prefs(c).getString("wrNightly", "[]")) } catch (_: Exception) { JSONArray() }
+            if (arr.length() > 0) arr.getString((0 until arr.length()).random()) else "今日の執筆は、済みましたか。"
+        }
+        if (text.isBlank()) return
+        showItem(c, JSONObject().put("id", "writing:$kind").put("text", text).put("emo", "idle").put("replies", JSONArray()))
     }
 
     /* ---- キュー（ウェブ側が毎回の起動時に10件作って渡す） ---- */
@@ -130,6 +191,12 @@ object Notifier {
         if (!allowed(c)) return false
         ensureChannel(c)
         val item = pop(c, remove) ?: if (fallbackText != null) JSONObject().put("id", "test").put("text", fallbackText).put("emo", "idle").put("replies", JSONArray()) else return false
+        return showItem(c, item)
+    }
+
+    fun showItem(c: Context, item: JSONObject): Boolean {
+        if (!allowed(c)) return false
+        ensureChannel(c)
         val text = item.optString("text")
         if (text.isBlank()) return false
         val open = Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(EXTRA_TALK, item.toString())
@@ -149,7 +216,10 @@ object Notifier {
 class NotifyReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         if (i.action != Notifier.ACTION_ALARM) return
-        try { if (Notifier.enabled(c)) Notifier.show(c, true) } finally { Notifier.schedule(c) }
+        try {
+            if (Notifier.writingOn(c)) { if (i.getIntExtra("slot", 0) == 2) Notifier.fireWriting(c) }
+            else if (Notifier.enabled(c)) Notifier.show(c, true)
+        } finally { Notifier.schedule(c) }
     }
 }
 
