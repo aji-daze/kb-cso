@@ -181,3 +181,16 @@ input[type=range]{padding:0;width:100%}
   #touch.composing #side #reply{position:fixed;top:auto;bottom:calc(var(--cbH,60px) + 8px);left:calc(55% + 28px);right:28px}
   #touch #compose{left:55%}
 }
+
+/* 執筆モード */
+#wTimer{position:absolute;left:50%;top:40%;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:10px;background:rgba(38,46,64,.92);border:1px solid var(--accent);border-radius:20px;padding:8px 14px}
+#wTimer[hidden]{display:none}
+#wTime{font-size:30px;font-variant-numeric:tabular-nums;letter-spacing:.04em;min-width:3.4em;text-align:center}
+#wTimer button{white-space:nowrap;flex:none;border-radius:14px;padding:4px 12px;min-height:32px;font-size:14px}
+#wProg .wl{font-size:14px;line-height:1.8}
+#wProg .wl.warn{color:#e6b0a8}
+#wProg .wl.chk{color:var(--accent)}
+#wSim{width:100%;resize:vertical}
+#wSimRes .wl{font-size:13px;margin-top:6px}
+.wprev{white-space:pre-wrap;word-break:break-all;font-size:14px;line-height:1.7;margin-top:6px;max-height:30vh;overflow:auto}
+.wprev mark{background:#7FB3CF55;color:var(--text);border-radius:3px;padding:0 1px}

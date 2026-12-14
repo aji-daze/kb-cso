@@ -2,7 +2,7 @@
 /* Grau — plain JS, no build step. */
 (function () {
   const $ = (id) => document.getElementById(id);
-  const STATES = ['idle','question','thinking','bored','alert','sleepy','peek','hide','sigh','shy','relax','doubt','surprised','annoyed','proud','faceaway','sulk','fond','gloom','sparkle','nod','deny','smug','wink','teary','dizzy','excited','cheer','wave','stretch','shiver','pout','curious','spin','bow','determined','worried','blank','dance','idea','content'];
+  const STATES = ['work','idle','question','thinking','bored','alert','sleepy','peek','hide','sigh','shy','relax','doubt','surprised','annoyed','proud','faceaway','sulk','fond','gloom','sparkle','nod','deny','smug','wink','teary','dizzy','excited','cheer','wave','stretch','shiver','pout','curious','spin','bow','determined','worried','blank','dance','idea','content'];
   const NATIVE = typeof window.GrauNative !== 'undefined';
   const FALLBACK_PERSONA = {
     name: 'Grau',
@@ -63,7 +63,7 @@
   async function getSetting(k, d) { const r = await dbGet('settings', k); return r ? r.value : d; }
   // sync-aware writes: stable ids, update times, deletion tombstones, change tracking
   const SYNC_STORES = { messages: 1, summaries: 1, notes: 1, books: 1, profile: 1 };
-  const SYNC_SET = ['verbosity', 'directness', 'styleVer', 'talkRules', 'fbOn', 'newsOn', 'aff'];
+  const SYNC_SET = ['verbosity', 'directness', 'styleVer', 'talkRules', 'fbOn', 'newsOn', 'aff', 'wtopics'];
   let syncQuiet = false;
   function mkUid() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   async function addTombs(ids) {
@@ -163,6 +163,7 @@
     if (rdef.prompt) sys += '\n' + rdef.prompt.replace(/\{books\}/g, booksText()).replace(/\{newsTime\}/g, newsTs ? new Date(newsTs).toLocaleString('ja-JP', { dateStyle: 'short', timeStyle: 'short' }) : '不明').replace(/\{news\}/g, newsText());
     sys += ((persona.affection && persona.affection.stance) || [])[level] || '';
     sys += ctBlock();
+    if (wReady()) { const p = wPace(); sys += '\n\n# 執筆の状況（数字のみ）\n連続' + p.streak + '日、今週' + p.weekChars + '字、応募作' + p.mainTotal + '/' + p.target + '字、必要ペース1日' + p.pace + '字、初稿の締めまで' + p.daysLeft + '日。数字は求められたときか、励ますときだけ触れる。'; }
     const n = Math.max(6, Math.round(2 + verb * 12));
     if (o.touch) {
       const L = touchLimits();
@@ -565,7 +566,7 @@
     let q = window.GrauTalk.quick ? window.GrauTalk.quick(new Date()) : [];
     if (!q.length) q = TQUICK.slice();
     if (!q.includes('話して')) q.unshift('話して');
-    q = q.filter(x => x !== 'またね'); if (ctLinked() && !q.includes('予定')) q.push('予定'); q.push('またね');
+    q = q.filter(x => x !== 'またね'); if (ctLinked() && !q.includes('予定')) q.push('予定'); if (wr.on && !q.includes('執筆')) q.push('執筆'); q.push('またね');
     return q;
   }
   function renderTChips() {
@@ -644,6 +645,7 @@
       }
     }
     if (label === 'またね') { const f = T.farewell(ctx); await showLine({ text: f.text, emo: f.emo }); setTimeout(() => emote('thinking'), 3000); return; }
+    if (await wChip(label)) return;
     if (label === '予定' && ctLinked()) { await showAgendaList(); return; }
     if (label === 'チャットで続ける') { await setRoom('talk'); showTab('chat'); return; }
     if (label === '詳しく' && cur.newsTitle) { await setRoom('news'); showTab('chat'); msgBox.value = 'このニュースについて：' + cur.newsTitle; autosize(); syncSend(); return; }
@@ -728,7 +730,7 @@
     idleTimer2 = setTimeout(async () => {
       if (idleDone) return;
       const rest = MIN10 - (Date.now() - lastInput);
-      if (document.hidden || busy || rest > 0 || !$('touch').classList.contains('on') || (cur.chips && cur.chips.length)) return armIdle(Math.max(rest, 60000));
+      if (document.hidden || busy || rest > 0 || wTimer || (wf && wf.step) || !$('touch').classList.contains('on') || (cur.chips && cur.chips.length)) return armIdle(Math.max(rest, 60000));
       idleDone = true; await maybeInitiate('idle');
     }, ms);
   }
@@ -766,6 +768,7 @@
   replyBox.addEventListener('click', () => { if (composeBusy) { stopped = true; if (curAbort) curAbort.abort(); if (curLocalId && NATIVE) window.GrauNative.cancel(curLocalId); } });
   const SOCIAL_RULE = /^(greet_|goodnight|going_sleep|thanks|okaeri|otsukare|bye_ish|hisashiburi|good_job|cheers|sorry)/;
   async function composeSend(text) {
+    if (wWantsText()) { lastInput = Date.now(); holdSeq++; await wText(text); return; }
     const prevLine = cur && cur.text, prevDlg = !!(cur && cur.dlg);
     lastInput = Date.now(); holdSeq++; sayYou(text); tUser.push(text); tUser = tUser.slice(-10);
     await logTouch('user', text);
@@ -904,7 +907,7 @@
     const dd = aff.day; let n = 0;
     if (kind === 'act') { if ((dd.act[key] || 0) >= 3) return false; dd.act[key] = (dd.act[key] || 0) + 1; n = 2; }
     else if (kind === 'poke') { if (dd.poke <= -3) return false; dd.poke--; n = -1; }
-    else { const cap = { pet: 6, dlg: 5, chat: 5 }[kind]; if (dd[kind] >= cap) return false; dd[kind]++; n = 1; }
+    else { const cap = { pet: 6, dlg: 5, chat: 5, write: 1 }[kind]; if ((dd[kind] || 0) >= cap) return false; dd[kind] = (dd[kind] || 0) + 1; n = 1; }
     const old = level; aff.pts = Math.max(0, aff.pts + n); level = levelOf(aff.pts);
     await saveAff(); paintAff();
     if (level !== old) { postAff(); levelChanged(old, level); }
@@ -956,7 +959,10 @@
     const tasks = o.tasks.filter(t => t && !t.done && !t.sample).slice(0, 15).map(t => { const st = (t.steps || []).find(s => s && !s.done); return { title: String(t.title || '').slice(0, 40), step: st ? String(st.text || '').slice(0, 40) : '' }; });
     let focus = 0;
     (Array.isArray(o.sessions) ? o.sessions : []).forEach(s => { if (s && s.at && ymd(new Date(s.at)) === days[0]) focus += +s.min || 0; });
-    return { items, tasks, focus: Math.round(focus) };
+    const g = o.wgoal && typeof o.wgoal === 'object' ? o.wgoal : null;
+    const wgoal = g ? { name: String(g.name || ''), deadline: g.deadline, draftBy: g.draftBy, target: +g.target || 0, base: +g.base || 0, baseDate: g.baseDate, min: +g.min || 200, checkDate: g.checkDate, checkRatio: +g.checkRatio || 0 } : null;
+    const wlogs = Array.isArray(o.wlogs) ? o.wlogs.filter(l => l && !l.deleted && l.date).map(l => ({ id: l.id, date: l.date, chars: +l.chars || 0, min: +l.min || 0, kind: l.kind })) : [];
+    return { items, tasks, focus: Math.round(focus), wgoal, wlogs };
   }
   async function loadCt() { const s = await getSetting('contodo', null); if (s && s.readAt) ct = s; paintCt(); }
   function readContodo() {
@@ -1120,7 +1126,7 @@
     const o = Object.assign({}, a); o.pts = Math.max(a.pts || 0, b.pts || 0); o.last = [a.last || '', b.last || ''].sort().pop();
     const da = a.day || {}, db_ = b.day || {};
     if (da.d === db_.d) {
-      const day = Object.assign({}, da); ['pet', 'dlg', 'chat'].forEach(k => { day[k] = Math.max(da[k] || 0, db_[k] || 0); }); day.poke = Math.min(da.poke || 0, db_.poke || 0);
+      const day = Object.assign({}, da); ['pet', 'dlg', 'chat', 'write'].forEach(k => { day[k] = Math.max(da[k] || 0, db_[k] || 0); }); day.poke = Math.min(da.poke || 0, db_.poke || 0);
       day.act = Object.assign({}, da.act); Object.keys(db_.act || {}).forEach(k => { day.act[k] = Math.max(day.act[k] || 0, db_.act[k] || 0); }); o.day = day;
     } else o.day = String(da.d || '') >= String(db_.d || '') ? da : db_;
     return o;
@@ -1140,6 +1146,7 @@
     (R.profile || []).forEach(p => { const x = pm.get(p.key); if (!x || (p.updatedAt || 0) > (x.updatedAt || 0) || ((p.updatedAt || 0) === (x.updatedAt || 0) && rRev > lRev)) pm.set(p.key, p); });
     const profile = [...pm.values()].filter(p => !(tm.has('profile:' + p.key) && tm.get('profile:' + p.key) >= (p.updatedAt || 0))).sort((a, b) => String(a.key).localeCompare(String(b.key)));
     const settings = rRev > lRev ? Object.assign({}, L.settings, R.settings) : Object.assign({}, R.settings, L.settings);
+    { const seen = new Set(), wt = []; [].concat((L.settings || {}).wtopics || [], (R.settings || {}).wtopics || []).forEach(h => { const k = h.topic + '|' + h.date; if (!seen.has(k)) { seen.add(k); wt.push(h); } }); if (wt.length) settings.wtopics = wt.sort((x, y) => String(x.date).localeCompare(String(y.date))); }
     const out = { messages: uni(L.messages, R.messages, true).sort(byTs), profile, summaries: uni(L.summaries, R.summaries).sort(byTs), notes: uni(L.notes, R.notes).sort(byTs), books: uni(L.books, R.books, true).sort(byTs), aff: mergeAff(L.aff, R.aff), settings, tombs: tombs.sort((a, b) => String(a.id).localeCompare(String(b.id))) };
     return out;
   }
@@ -1161,7 +1168,7 @@
         remote.providers.forEach(p => { if (p && p.id && !ids.has(p.id)) cur.push(p); }); saveProviders(cur);
       }
     } finally { syncQuiet = false; }
-    newsOn = await getSetting('newsOn', true); fbOn = await getSetting('fbOn', true);
+    newsOn = await getSetting('newsOn', true); fbOn = await getSetting('fbOn', true); wTopics = await getSetting('wtopics', []) || [];
     await loadBooks(); await loadAff(true); await loadRoom(); if ($('memory').classList.contains('on')) renderMemory(); renderSettings();
     lastMsgTs = (await dbAll('messages')).reduce((t, x) => Math.max(t, x.ts || 0), 0);
   }
@@ -1227,13 +1234,246 @@
   $('syKeys').onchange = (e) => { lsSet(SYNC_KEYS, e.target.checked); syncTouch(); };
   setInterval(() => { if (!document.hidden && syMeta.linked) syncRun(false); }, 5 * 60 * 1000);
 
+  /* ---------- 執筆モード (writing habit; ConTodo is the record, nothing of the manuscript is kept) ---------- */
+  const WR = () => window.GrauWriting;
+  let wr = { on: false, time: '22:00' }, wf = null, wTopics = [], wTimer = null;
+  const wKinds = { '応募作': 'main', 'ドリルB': 'B', 'ドリルC': 'C', 'ドリルD': 'D', 'ドリルE': 'E', '筆写A': 'A' };
+  async function loadWr() { wr.on = await getSetting('wrOn', false); wr.time = await getSetting('wrTime', '22:00'); wTopics = await getSetting('wtopics', []) || []; wrPaint(); }
+  const wReady = () => wr.on && ct && ct.wgoal && WR();
+  const wPace = () => WR().pace(ct.wgoal, ct.wlogs || [], today());
+  const wTalk = () => (window.GrauTalk && window.GrauTalk.wline) ? window.GrauTalk : null;
+  const wlineOr = (key, vars, dflt) => { const T = wTalk(); const l = T && T.wline(key, vars); return l && l.text ? l : { text: dflt, emo: 'idle' }; };
+  const nf = (n) => Number(n || 0).toLocaleString('ja-JP');
+  function wVars() { if (!wReady()) return {}; const p = wPace(); return { streak: p.streak, today: nf(p.todayChars), pace: nf(p.pace), week: nf(p.weekChars), week_chars: nf(p.weekChars), days: p.weekDays, main: nf(p.mainTotal), main_total: nf(p.mainTotal), target: nf(p.target), daysLeft: p.daysLeft, delta: nf(Math.abs(p.planDelta)) }; }
+  function wrPaint() {
+    if (!$('wrOn')) return;
+    $('wrOn').checked = wr.on; $('wrTime').value = wr.time; $('wrTime').disabled = !wr.on;
+    const n = CTN(); let t = '';
+    if (wr.on) {
+      if (!n || !ctLinked()) t = 'ConTodoの連携が必要です（上の「ConTodo連携」でファイルを選ぶ）';
+      else if (ct && !ct.wgoal) t = 'ConTodoを最新版にしてください（執筆記録に未対応）';
+      else t = '夜の通知: ' + wr.time + '（記録がある日は出しません）。いつもの通知は止めています。';
+      if (wPending > 0) t += '\n保留中の記録: ' + wPending + '件';
+    }
+    $('wrStatus').textContent = t;
+    $('wTools').hidden = !wr.on; $('wToolsH').hidden = !wr.on;
+  }
+  let wPending = 0;
+  $('wrOn').onchange = async (e) => {
+    wr.on = e.target.checked; await setSetting('wrOn', wr.on);
+    if (wr.on && !ctLinked()) { toast('執筆モードにはConTodoの連携が必要です'); const n = CTN(); if (n) n.contodoPick(); }
+    wrPaint(); renderTChips(); pushQueue(); renderMemory();
+  };
+  $('wrTime').onchange = async (e) => { wr.time = e.target.value || '22:00'; await setSetting('wrTime', wr.time); pushQueue(); };
+
+  /* -- write-back to ConTodo: re-read, patch wlogs only, bump rev, write -- */
+  const wWait = {};
+  window.__contodoWDone = (id, ok, err) => { const c = wWait[id]; if (c) { delete wWait[id]; c(ok, err); } };
+  function ctRawRead() {
+    return new Promise((res, rej) => {
+      const n = CTN(), id = 'r' + Date.now() + Math.random().toString(36).slice(2, 5);
+      const to = setTimeout(() => { delete ctCbs[id]; rej(new Error('読み込みがタイムアウトしました')); }, 20000);
+      ctCbs[id] = (ok, body) => { clearTimeout(to); ok ? res(body) : rej(new Error(body)); };
+      try { n.contodoRead(id); } catch (e) { clearTimeout(to); delete ctCbs[id]; rej(e); }
+    });
+  }
+  function ctRawWrite(text) {
+    return new Promise((res, rej) => {
+      const n = CTN(), id = 'w' + Date.now() + Math.random().toString(36).slice(2, 5);
+      const to = setTimeout(() => { delete wWait[id]; rej(new Error('書き込みがタイムアウトしました')); }, 20000);
+      wWait[id] = (ok, err) => { clearTimeout(to); ok ? res() : rej(new Error(err)); };
+      try { n.contodoWrite(id, text); } catch (e) { clearTimeout(to); delete wWait[id]; rej(e); }
+    });
+  }
+  async function writeLogs(entries) {
+    const n = CTN();
+    const pend = (await getSetting('wpending', [])) || [], all = pend.concat(entries);
+    const keep = async (msg) => { await setSetting('wpending', all); wPending = all.length; ctErr = msg; paintCt(); wrPaint(); return { ok: false, err: msg, pending: all.length }; };
+    if (!n || !n.contodoWrite || !n.contodoName()) return keep('ConTodoが連携されていません');
+    try {
+      const text = await ctRawRead();
+      let o; try { o = JSON.parse(text); } catch (e) { return keep('ConTodoの形式ではありません'); }
+      if (!o || o.v !== 1 || !Array.isArray(o.tasks)) return keep('ConTodoの形式ではありません');
+      if (!('wgoal' in o)) return keep('ConTodoを最新版にしてください（執筆記録に未対応）');
+      if (!Array.isArray(o.wlogs)) o.wlogs = [];
+      all.forEach(e => { const i = o.wlogs.findIndex(x => x && x.id === e.id); if (i >= 0) o.wlogs[i] = Object.assign({}, o.wlogs[i], e); else o.wlogs.push(e); });
+      o.rev = Date.now();
+      await ctRawWrite(JSON.stringify(o, null, /^\{\s*\n/.test(text) ? 2 : 0));
+      await setSetting('wpending', []); wPending = 0; ctErr = '';
+      const now = new Date(); ct = Object.assign({ name: n.contodoName(), readAt: now.getTime() }, ctBuild(o, now)); await setSetting('contodo', ct);
+      paintCt(); wrPaint(); return { ok: true };
+    } catch (e) {
+      const m = /許可/.test(String(e.message)) ? '書き込み許可がありません。ファイルを選び直してください' : String(e.message || e);
+      return keep(m);
+    }
+  }
+  async function flushPending() { const p = (await getSetting('wpending', [])) || []; wPending = p.length; if (p.length && ct && ct.wgoal) await writeLogs([]); }
+
+  /* -- 執筆 quick-button flow (token-free) -- */
+  const todayKey = (k) => 'grau.w.' + k;
+  const wDeclined = () => localStorage.getItem(todayKey('declined')) === today();
+  async function wSay(text, emo, chips, hold) { const mm = chips ? { chips, quickSet: [] } : miniSet(null, 'ほかには'); await showLine({ text, emo: emo || 'idle', chips: mm.chips, quickSet: mm.quickSet, hold: !!hold }); }
+  async function wStart() {
+    if (!wReady()) { await wSay(ct && !ct.wgoal ? 'ConTodoを最新版にしてください（執筆記録に未対応）。' : 'ConTodoの連携が必要です。設定で選んでください。', 'idle', ['ほかには']); return; }
+    wf = { step: 'ask' }; const l = wlineOr('ask', wVars(), '今日の執筆は。');
+    await wSay(l.text, l.emo, ['書いた', 'まだ', '今日は無理']);
+  }
+  async function wDrillSuggest() {
+    const T = wTalk(), p = WR().drillPick(today(), ct.wlogs || [], T ? T.wdata().topics : {}, wTopics, ct.wgoal && ct.wgoal.draftBy);
+    localStorage.setItem(todayKey('sug'), JSON.stringify(Object.assign({ date: today() }, p)));
+    wf = { step: 'drill', preset: p };
+    const intro = wlineOr('drill_intro.' + (p.bprime ? 'Bprime' : p.kind), wVars(), '');
+    const body = p.main ? p.text + '。' : '「' + (p.topic || 'お題は自由') + '」' + (p.emotion ? '（感情：' + p.emotion + '）' : '') + (p.route ? '（経路：' + p.route + '）' : '') + p.chars + '字。';
+    await wSay((intro.text ? intro.text + '\n' : '') + (p.main ? '' : 'お題：') + body, intro.emo || 'determined', ['書いた', '今日は無理']);
+  }
+  async function wNo() {
+    if (wDeclined()) { wf = null; const l = wlineOr('declined', wVars(), '了解しました。'); await wSay(l.text, l.emo); return; }
+    if (localStorage.getItem(todayKey('offered')) === today()) { localStorage.setItem(todayKey('declined'), today()); wf = null; const l = wlineOr('declined', wVars(), '了解しました。'); await wSay(l.text, l.emo); return; }
+    localStorage.setItem(todayKey('offered'), today()); wf = { step: 'offer' };
+    const l = wlineOr('fallback', wVars(), 'ドリル800字なら、どうでしょう。ゼロの日を作らないことが優先です。');
+    await wSay(l.text, l.emo, ['ドリルをやる', 'やめておく']);
+  }
+  async function wAskChars() { wf.step = 'chars'; await wSay('字数は。', 'idle', ['200', '400', '800', '1200', '2000', '数字で入力']); }
+  async function wAskKind() {
+    if (wf.preset && wf.preset.kind) { wf.kind = wf.preset.kind; wf.topic = wf.preset.main ? '' : (wf.preset.topic || ''); return wAskHeading(); }
+    wf.step = 'kind'; await wSay('種類は。', 'idle', ['応募作', 'ドリルB', 'ドリルC', 'ドリルD', 'ドリルE', '筆写A']);
+  }
+  async function wAskHeading() { wf.step = 'heading'; await wSay('見出しは（短く）。なければ「なし」。', 'idle', ['なし']); }
+  async function wAfterHeading() {
+    if (wf.kind === 'B' && WR().drillWeek(ct.wlogs || [], today()) >= 3) { wf.step = 'note'; await wSay('比喩を使った箇所と理由を、一行で。なければ「なし」。', 'thinking', ['なし']); return; }
+    await wCommit();
+  }
+  async function wCommit() {
+    const f = wf; wf = null; const now = Date.now();
+    if (!f.topic && f.kind && f.kind !== 'main' && f.kind !== 'A') { try { const s = JSON.parse(localStorage.getItem(todayKey('sug'))); if (s && s.date === today() && s.kind === f.kind) f.topic = s.topic || ''; } catch (e) {} }
+    const e = { id: 'w' + mkUid().replace(/-/g, '').slice(0, 14), date: today(), chars: f.chars, kind: f.kind, heading: f.heading || '', topic: f.topic || '', note: f.note || '', src: 'grau', at: now, upd: now, deleted: false };
+    if (f.min) e.min = f.min;
+    if (e.topic && f.kind !== 'main' && f.kind !== 'A') { wTopics = wTopics.concat([{ topic: e.topic, date: e.date, kind: e.kind }]).slice(-200); await setSetting('wtopics', wTopics); }
+    const r = await writeLogs([e]);
+    // keep the numbers current even when the write is pending
+    if (!r.ok) { ct.wlogs = (ct.wlogs || []).concat([{ id: e.id, date: e.date, chars: e.chars, min: e.min || 0, kind: e.kind }]); await setSetting('contodo', ct); }
+    const p = wPace(), first = await affAdd('write');
+    const lk = f.kind === 'main' ? 'logged_main' : /^[BCDE]$/.test(f.kind) ? 'logged_drill' : 'logged';
+    const l0 = wTalk() && wTalk().wline(lk, wVars()), l = l0 && l0.text ? l0 : wlineOr('logged', wVars(), '記録しました。連続' + p.streak + '日目です。');
+    await wSay(l.text + (r.ok ? '' : '\n（ConTodoには、まだ書けていません：' + r.err + '）'), l.emo, null);
+    pushQueue(); if ($('memory').classList.contains('on')) renderMemory();
+  }
+  async function wTimerStart() {
+    wf = { step: 'timer' }; wTimerOn(15 * 60 * 1000);
+    const sl = wlineOr('start15', wVars(), '始めます。……15分だけ。'); await wSay(sl.text, 'determined', [], true); emote('work');
+  }
+  function wTimerOn(ms) {
+    wTimer = { end: Date.now() + ms, paused: 0, total: ms };
+    $('wTimer').hidden = false; wTimerTick();
+    clearInterval(wTimer.iv); wTimer.iv = setInterval(wTimerTick, 500);
+  }
+  function wTimerTick() {
+    if (!wTimer) return;
+    const left = wTimer.paused ? wTimer.paused : Math.max(0, wTimer.end - Date.now());
+    const s = Math.ceil(left / 1000); $('wTime').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    $('wTimerPause').textContent = wTimer.paused ? '再開' : '一時停止';
+    if (!wTimer.paused && left <= 0) wTimerEnd(true);
+  }
+  async function wTimerEnd(done) {
+    if (!wTimer) return; const t = wTimer; clearInterval(t.iv); wTimer = null; $('wTimer').hidden = true;
+    const spent = Math.round((t.total - (t.paused || Math.max(0, t.end - Date.now()))) / 60000);
+    if (done) { wf = { step: 'chars', min: 15 }; const el_ = wlineOr('end15', wVars(), '15分、終了です。'); await wSay(el_.text + '\n字数は。', 'proud', ['200', '400', '800', '1200', '2000', '数字で入力']); }
+    else { wf = { step: 'ask' }; await wSay('止めました。' + (spent > 0 ? spent + '分、進めました。' : ''), 'idle', ['書いた', '今日は無理']); }
+  }
+  $('wTimerPause').onclick = () => { if (!wTimer) return; if (wTimer.paused) { wTimer.end = Date.now() + wTimer.paused; wTimer.paused = 0; } else wTimer.paused = Math.max(1, wTimer.end - Date.now()); wTimerTick(); };
+  $('wTimerStop').onclick = () => wTimerEnd(false);
+  async function wSetChars(n) { n = Math.round(Number(n)); if (!(n > 0) || n > 100000) { await wSay('数字で教えてください。', 'idle', ['200', '400', '800', '1200', '2000', '数字で入力']); return; } wf.chars = n; await wAskKind(); }
+  // returns true when the chip belongs to the flow
+  async function wChip(label) {
+    if (label === '執筆' && wr.on) { await wStart(); return true; }
+    if (!wf) return false;
+    if (label === 'またね') { if (wTimer) wTimerEnd(false); wf = null; return false; }
+    const s = wf.step;
+    if (s === 'ask' || s === 'notyet' || s === 'drill' || s === 'offer') {
+      if (label === '書いた') { wf.step = 'chars'; await wAskChars(); return true; }
+      if (label === 'まだ' && s === 'ask') { wf.step = 'notyet'; const l = wlineOr('notyet', wVars(), 'では、今から15分だけ。'); await wSay(l.text, l.emo, ['今から15分', 'ドリルにする', '今日は無理']); return true; }
+      if (label === '今から15分') { await wTimerStart(); return true; }
+      if (label === 'ドリルにする' || label === 'ドリルをやる') { await wDrillSuggest(); return true; }
+      if (label === '今日は無理') { await wNo(); return true; }
+      if (label === 'やめておく') { localStorage.setItem(todayKey('declined'), today()); wf = null; const l = wlineOr('declined', wVars(), '了解しました。'); await wSay(l.text, l.emo); return true; }
+    }
+    if (s === 'chars') { if (label === '数字で入力') { wf.await = 'chars'; openCompose(); return true; } if (/^\d+$/.test(label)) { await wSetChars(label); return true; } }
+    if (s === 'kind' && wKinds[label]) { wf.kind = wKinds[label]; wf.topic = ''; await wAskHeading(); return true; }
+    if (s === 'heading' && label === 'なし') { await wAfterHeading(); return true; }
+    if (s === 'note' && label === 'なし') { await wCommit(); return true; }
+    return false;
+  }
+  async function wText(text) {   // text typed in the compose bar while a step awaits it
+    const s = wf.step; text = String(text || '').trim();
+    if (s === 'chars') { await wSetChars(text.replace(/[,，、]/g, '').replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 65248))); return; }
+    if (s === 'heading') { wf.heading = text.slice(0, 40); await wAfterHeading(); return; }
+    if (s === 'note') { wf.note = text.slice(0, 80); await wCommit(); return; }
+  }
+  const wWantsText = () => !!(wf && (wf.step === 'heading' || wf.step === 'note' || (wf.step === 'chars' && wf.await)));
+
+  /* -- checkpoint line on open (once) + notification payload -- */
+  async function wOpenLine() {
+    if (!wReady()) return false;
+    const p = wPace();
+    if (wReady() && ct.wgoal.checkDate && today() > ct.wgoal.checkDate && localStorage.getItem(todayKey('alt')) !== 'done') {
+      localStorage.setItem(todayKey('alt'), 'done'); showTab('touch');
+      const l = p.behind ? wlineOr('checkpoint_switch', wVars(), '1/31時点で目標の60%に届いていません。文學界新人賞（9月末）への切り替えを検討してください。') : wlineOr('checkpoint_ok', wVars(), '1/31のチェックを通過しました。');
+      await wSay(l.text, l.emo, ['執筆', 'ほかには']); return true;
+    }
+    return false;
+  }
+  function pushWriting(cfgOk) {
+    const n = CTN(); if (!n || !n.setWriting) return;
+    const T = wTalk(), W = T ? T.wdata() : {};
+    const strs = (a) => (Array.isArray(a) ? a : []).map(e => typeof e === 'string' ? e : e && e.text).filter(Boolean);
+    let weekly = '', logged = '', wk = { c: 0, d: 0 };
+    if (wReady()) {
+      const p = wPace(); wk = { c: p.weekChars, d: p.weekDays };
+      const v = Object.assign(wVars(), { week: '{week_chars}', week_chars: '{week_chars}', days: '{days}' });
+      const l = T && T.wline('weekly', v), l2 = T && T.wline(p.planDelta < 0 ? 'weekly_behind' : 'weekly_ahead', v);
+      weekly = (l && l.text || '今週は{week_chars}字、{days}日でした。応募作は' + nf(p.mainTotal) + '字、必要ペースは1日' + nf(p.pace) + '字です。') + (l2 && l2.text ? '\n' + l2.text : '');
+      if (p.todayCount > 0) logged = today();
+    }
+    n.setWriting(JSON.stringify({ on: wr.on, time: wr.time, nightly: strs(W.nightly).slice(0, 12), weekly, logged, weekChars: wk.c, weekDays: wk.d }));
+  }
+  /* -- tools in the 記憶 tab -- */
+  function wRenderTools() {
+    if (!wr.on || !$('wProg')) return;
+    const box = $('wProg'); box.textContent = '';
+    const line = (t, cls) => box.append(el('div', { class: cls || 'wl' }, t));
+    if (!ct) { line('ConTodoを連携すると、進み具合が出ます。'); }
+    else if (!ct.wgoal) { line('ConTodoを最新版にしてください（執筆記録に未対応）。'); }
+    else {
+      const p = wPace(), pct = Math.min(100, Math.round(100 * p.mainTotal / Math.max(1, p.target)));
+      line('応募作 ' + nf(p.mainTotal) + ' / ' + nf(p.target) + '字（' + pct + '%）');
+      box.append(el('div', { class: 'bar' }, el('i', { style: 'width:' + pct + '%;background:var(--accent)' })));
+      line('必要ペース 1日' + nf(p.pace) + '字（初稿 ' + nf(p.draftPace) + (p.checkPace ? ' / 1/31 ' + nf(p.checkPace) : '') + '）　残り' + p.daysLeft + '日');
+      line('予定との差 ' + (p.planDelta >= 0 ? '+' : '−') + nf(Math.abs(p.planDelta)) + '字');
+      line('連続 ' + p.streak + '日　今週 ' + nf(p.weekChars) + '字 / ' + p.weekDays + '日');
+      if (ct.wgoal.checkDate) line('1/31の目標 ' + nf(Math.round(ct.wgoal.target * (ct.wgoal.checkRatio || 0))) + '字：' + (p.behind ? '届いていません。文學界新人賞（9月末）への切り替えを検討してください' : today() > ct.wgoal.checkDate ? '達成' : '残り' + nf(Math.max(0, Math.round(ct.wgoal.target * ct.wgoal.checkRatio) - p.mainTotal)) + '字'), p.behind ? 'wl warn' : 'wl');
+      const T = wTalk(), ck = T && WR().checklistItem(today(), T.wdata().checklist);
+      if (ck) line('応募前チェック：' + ck.text, 'wl chk');
+    }
+    if (wPending) line('保留中の記録 ' + wPending + '件（次に書き込めたとき送ります）', 'wl warn');
+  }
+  $('wSimGo').onclick = () => {
+    const t = $('wSim').value, r = WR().simileCheck(t), out = $('wSimRes'); out.textContent = '';
+    out.append(el('div', { class: 'wl' }, '直喩 ' + r.count + '箇所 / ' + nf(r.length) + '字　→　1万字あたり ' + r.density + '（目標 10以下）' + (r.density <= 10 ? '。目標の範囲です' : '。多めです') + '（暗喩は数えられません）'));
+    const pv = el('div', { class: 'wprev' }); let pos = 0;
+    r.hits.forEach(h => { pv.append(t.slice(pos, h.at)); pv.append(el('mark', null, t.substr(h.at, h.len))); pos = h.at + h.len; }); pv.append(t.slice(pos)); out.append(pv);
+  };
+  $('wSimClr').onclick = () => { $('wSim').value = ''; $('wSimRes').textContent = ''; };
+  function wCut() { const r = WR().cutCheck($('wCutB').value, $('wCutA').value, 0.7); $('wCutRes').textContent = ($('wCutB').value && $('wCutA').value) ? '残り ' + r.percent + '%（目標70%以下）' + (r.ok ? '。達成です' : '。あと' + nf(r.needed) + '字削ります') : ''; }
+  $('wCutB').oninput = $('wCutA').oninput = wCut;
+
   /* ---------- notifications (native) ---------- */
   const notifCfg = () => { try { return NATIVE && window.GrauNative.notifyConfig ? JSON.parse(window.GrauNative.notifyConfig()) : null; } catch (e) { return null; } };
   async function pushQueue() {
     if (!NATIVE || !window.GrauNative.setTalkQueue || !talkReady) return;
     const cfg = notifCfg(); if (!cfg) return;
+    pushWriting();
     const items = [];
-    if (cfg.enabled) {
+    if (cfg.enabled && !wr.on) {
       const now = new Date(), when = [];
       for (let d = 0; d < 7; d++) for (const t of [cfg.t1, cfg.t2]) {
         const [hh, mm] = String(t).split(':').map(Number);
@@ -1260,6 +1500,7 @@
     handledOpen = key;
     if (cur.text === o.text) { showTab('touch'); return; }
     if (window.GrauTalk) window.GrauTalk.markUsed(o.id);
+    if (/^writing:/.test(o.id || '')) { wf = { step: 'ask' }; await postInitiate({ id: o.id, text: o.text, emo: o.emo || 'idle', replies: ['書いた', 'まだ', '今日は無理'] }); return; }
     await postInitiate({ id: o.id, text: o.text, emo: o.emo || 'idle', replies: Array.isArray(o.replies) ? o.replies : [] });
   }
   window.grauOnNotificationOpen = (json) => { if (!window.__grauReady) pendingOpen = json; else handleOpen(json); };
@@ -1424,7 +1665,7 @@
     return btn;
   }
   async function renderMemory() {
-    renderBooks();
+    renderBooks(); wRenderTools();
     const pl = $('profileList'); pl.textContent = '';
     for (const p of await dbAll('profile')) {
       const v = el('textarea', { value: p.value, rows: 1 });
@@ -1488,7 +1729,7 @@
     renderLlm(); renderProviders(); renderPresets();
     $('tmpl').value = await getSetting('tmpl', 'gemma');
     $('talkRules').checked = await getSetting('talkRules', true);
-    $('newsOn').checked = newsOn; paintCt(); paintSync();
+    $('newsOn').checked = newsOn; paintCt(); paintSync(); wrPaint();
     const nc = notifCfg();
     $('notifOn').disabled = $('notifT1').disabled = $('notifT2').disabled = !nc;
     if (nc) { $('notifOn').checked = nc.enabled; $('notifT1').value = nc.t1; $('notifT2').value = nc.t2; }
@@ -1582,7 +1823,7 @@
     const nc = await getSetting('newsCache', null); if (nc) { newsItems = nc.items || []; newsTs = nc.ts || 0; }
     await loadBooks();
     await loadAff();
-    await loadCt();
+    await loadCt(); await loadWr(); flushPending();
     lastMsgTs = (await dbAll('messages')).reduce((t, m) => Math.max(t, m.ts || 0), 0);
     room = await getSetting('room', 'talk'); if (!roomsOf()[room]) room = 'talk'; lang = langFor(room);
     paintRoom(); await loadRoom();
@@ -1613,10 +1854,10 @@
     readContodo().then(() => {});
     if (syMeta.linked) await syncRun(false);
     let did = false;
-    if (!openedFromNotif && !cur.dlg) did = (await agendaOpen('soon')) || (await greetLine()) || (await agendaOpen('other'));
+    if (!openedFromNotif && !cur.dlg) did = (await agendaOpen('soon')) || (await greetLine()) || (await agendaOpen('other')) || (await wOpenLine());
     if (!did) await maybeInitiate('resume');
     pushQueue();
     armIdle(MIN10);
-    window.grauDebug = { sync: () => syncRun(true), syMeta: () => syMeta, syData: syLocalData, contodo: () => ({ ct, err: ctErr, block: ctBlock() }), ctRead: readContodo, agenda: agendaOpen, initiate: async () => { const it = window.GrauTalk.pickInitiate(await talkCtx()); if (it) await postInitiate(it); return !!it; }, history: () => history, aff: () => aff, level: () => level, setPts: async (p) => { aff.pts = p; level = levelOf(p); await saveAff(); paintAff(); postAff(); }, cur: () => cur, lastSystem: () => lastSystem, setRoom, books: () => bookCache, news: () => newsItems, newsLine: async () => { const l = await newsLine(true); if (l) await showLine(l); return !!l; }, room: () => room, talkReady: () => talkReady, queue: pushQueue };
+    window.grauDebug = { wr: () => ({ wr, wf, ct, wTopics, emo: pendingEmo }), wPace: () => wPace(), wWrite: writeLogs, sync: () => syncRun(true), syMeta: () => syMeta, syData: syLocalData, contodo: () => ({ ct, err: ctErr, block: ctBlock() }), ctRead: readContodo, agenda: agendaOpen, initiate: async () => { const it = window.GrauTalk.pickInitiate(await talkCtx()); if (it) await postInitiate(it); return !!it; }, history: () => history, aff: () => aff, level: () => level, setPts: async (p) => { aff.pts = p; level = levelOf(p); await saveAff(); paintAff(); postAff(); }, cur: () => cur, lastSystem: () => lastSystem, setRoom, books: () => bookCache, news: () => newsItems, newsLine: async () => { const l = await newsLine(true); if (l) await showLine(l); return !!l; }, room: () => room, talkReady: () => talkReady, queue: pushQueue };
   })();
 })();

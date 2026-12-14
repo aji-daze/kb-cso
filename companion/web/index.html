@@ -19,7 +19,7 @@
 
 <main>
   <section id="touch" class="tab on">
-    <div id="stage"><iframe id="char" src="grau3d.html" title="Grau"></iframe><div id="reply" hidden aria-live="polite"><div id="rtext"></div><div id="srcTag"></div></div><div id="youSaid"></div><button type="button" id="affMeter" aria-label="好感度"><span class="hrt">♥</span><span id="affName"></span><span class="bar"><i id="affBar"></i></span></button></div>
+    <div id="stage"><iframe id="char" src="grau3d.html" title="Grau"></iframe><div id="reply" hidden aria-live="polite"><div id="rtext"></div><div id="srcTag"></div></div><div id="youSaid"></div><div id="wTimer" hidden><span id="wTime">15:00</span><button type="button" id="wTimerPause">一時停止</button><button type="button" id="wTimerStop">やめる</button></div><button type="button" id="affMeter" aria-label="好感度"><span class="hrt">♥</span><span id="affName"></span><span class="bar"><i id="affBar"></i></span></button></div>
     <div id="side">
     <div id="actRow"><button type="button" data-act="tea">🍵 お茶</button><button type="button" data-act="snack">🍪 おやつ</button><button type="button" data-act="play">⚽ あそぶ</button></div>
     <div id="tchips"></div>
@@ -53,6 +53,13 @@
     <h2>Grauがあなたについて知っていること</h2>
     <div id="profileList"></div>
     <div class="row"><input id="newKey" placeholder="項目（例: 職業）"><input id="newVal" placeholder="内容"><button id="addFact">追加</button></div>
+    <h2 id="wToolsH" hidden>執筆</h2>
+    <div id="wTools" hidden>
+      <div class="card" id="wProg"></div>
+      <div class="card"><div class="small">比喩チェック（直喩のみ。貼った文章は保存も送信もしません）</div><textarea id="wSim" rows="4" placeholder="文章を貼る"></textarea><div class="row"><button type="button" id="wSimGo">調べる</button><button type="button" id="wSimClr">消す</button></div><div id="wSimRes"></div></div>
+      <div class="card"><div class="small">削りチェック</div><div class="row"><input type="number" id="wCutB" inputmode="numeric" placeholder="削る前の字数"><input type="number" id="wCutA" inputmode="numeric" placeholder="削った後の字数"></div><div class="small" id="wCutRes"></div></div>
+    </div>
+
     <h2>本棚</h2>
     <div id="bookList"></div>
     <div class="row"><button id="addBookMem">本を追加</button></div>
@@ -105,6 +112,14 @@
       <div class="small">オンにすると、APIキーがドライブのファイルに平文で保存されます。ファイルの共有範囲に注意してください。通常はオフのままにします。</div>
     </div>
 
+    <h2>執筆モード</h2>
+    <div class="card">
+      <label class="check"><input type="checkbox" id="wrOn"> 執筆モードを使う</label>
+      <div class="row"><label style="margin:0">夜の確認 <input type="time" id="wrTime" value="22:00"></label></div>
+      <div class="small" id="wrStatus" style="white-space:pre-line"></div>
+      <div class="small">オンの間は、夜の1回だけ通知します（記録がある日は出しません）。記録はConTodoに書き、本文は保存しません。ConTodoのファイルは、書き込み許可つきで選び直してください。</div>
+    </div>
+
     <h2>通知</h2>
     <div class="card">
       <label class="check"><input type="checkbox" id="notifOn"> 1日2回、グラウから通知する</label>
@@ -146,6 +161,7 @@
 <div id="affSheet" hidden><div class="card"><h2>好感度</h2><div id="affInfo"></div><button type="button" id="affClose">閉じる</button></div></div>
 <div id="toast"></div>
 <script src="talk.js"></script>
+<script src="writing.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

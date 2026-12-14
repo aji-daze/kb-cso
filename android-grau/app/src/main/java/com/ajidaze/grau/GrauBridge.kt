@@ -92,7 +92,7 @@ class GrauBridge(private val act: Activity, private val web: WebView, private va
         act.runOnUiThread {
             val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
                 .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "application/octet-stream", "text/plain"))
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
             try { act.startActivityForResult(i, REQ_CONTODO) } catch (_: Exception) {
                 try {
                     i.type = "*/*"; i.removeExtra(Intent.EXTRA_MIME_TYPES)
@@ -106,8 +106,10 @@ class GrauBridge(private val act: Activity, private val web: WebView, private va
         if (uri == null) return
         if (prefs.getString("contodoUri", null) != uri.toString()) contodoRelease()   // release the old file first; re-picking the same file must keep its grant
         try {
-            act.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        } catch (_: Exception) {}
+            act.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        } catch (_: Exception) {
+            try { act.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+        }
         var name = ""
         try {
             act.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
@@ -139,8 +141,33 @@ class GrauBridge(private val act: Activity, private val web: WebView, private va
 
     private fun contodoRelease() {
         val s = prefs.getString("contodoUri", null) ?: return
-        try { act.contentResolver.releasePersistableUriPermission(Uri.parse(s), Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+        try { act.contentResolver.releasePersistableUriPermission(Uri.parse(s), Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } catch (_: Exception) {}
     }
+
+    /** ConTodo の同期ファイルへ書き戻す（読み直したうえで、ウェブ側が作った全文を書く）。結果は window.__contodoWDone(id, ok, err) */
+    @JavascriptInterface
+    fun contodoWrite(id: String, text: String) {
+        val s = prefs.getString("contodoUri", null)
+        if (s == null) { js("window.__contodoWDone&&window.__contodoWDone(${q(id)},false,${q("ファイルが選ばれていません")})"); return }
+        Thread {
+            var ok = false; var out = ""
+            try {
+                val uri = Uri.parse(s)
+                var os: java.io.OutputStream? = null
+                try { os = act.contentResolver.openOutputStream(uri, "wt") } catch (e: SecurityException) { throw e } catch (_: Exception) {}
+                if (os == null) os = act.contentResolver.openOutputStream(uri, "w")
+                if (os == null) throw java.io.FileNotFoundException()
+                os.use { it.write(text.toByteArray(Charsets.UTF_8)) }; ok = true
+            } catch (e: SecurityException) { out = "書き込み許可がありません。ファイルを選び直してください"
+            } catch (e: java.io.FileNotFoundException) { out = "ファイルが見つかりません。選び直してください"
+            } catch (e: Exception) { out = "書き込めませんでした: ${e.message}" }
+            js("window.__contodoWDone&&window.__contodoWDone(${q(id)},$ok,${q(out)})")
+        }.start()
+    }
+
+    /** 執筆モードの夜の通知の設定（ウェブから）。JSON: {on,time,nightly[],weekly,logged,weekChars,weekDays} */
+    @JavascriptInterface
+    fun setWriting(json: String) = Notifier.setWriting(act, json)
 
     @JavascriptInterface
     fun contodoClear() { contodoRelease(); prefs.edit().remove("contodoUri").remove("contodoName").apply() }
