@@ -979,6 +979,7 @@
           const now = new Date();
           ct = Object.assign({ name: n.contodoName(), readAt: now.getTime() }, ctBuild(o, now)); ctErr = '';
           await setSetting('contodo', ct); res(true); pushQueue();
+          verifySent(o);
         } catch (e) { ctErr = String(e.message || e); res(false); }
         paintCt(); renderTChips();
       };
@@ -1296,16 +1297,31 @@
       if (!o || o.v !== 1 || !Array.isArray(o.tasks)) return keep('ConTodoの形式ではありません');
       if (!('wgoal' in o)) return keep('ConTodoを最新版にしてください（執筆記録に未対応）');
       if (!Array.isArray(o.wlogs)) o.wlogs = [];
-      all.forEach(e => { const i = o.wlogs.findIndex(x => x && x.id === e.id); if (i >= 0) o.wlogs[i] = Object.assign({}, o.wlogs[i], e); else o.wlogs.push(e); });
-      o.rev = Date.now();
+      // ConTodo contract: edits bump upd past the stored one; rev = max(now, read rev + 1); every other key (syncRev included) is written back as read
+      all.forEach(e => {
+        const i = o.wlogs.findIndex(x => x && x.id === e.id);
+        if (i >= 0) { const prev = o.wlogs[i]; o.wlogs[i] = Object.assign({}, prev, e, { upd: Math.max(Date.now(), (Number(prev.upd) || 0) + 1, Number(e.upd) || 0) }); }
+        else o.wlogs.push(e);
+      });
+      o.rev = Math.max(Date.now(), (Number(o.rev) || 0) + 1);
       await ctRawWrite(JSON.stringify(o, null, /^\{\s*\n/.test(text) ? 2 : 0));
       await setSetting('wpending', []); wPending = 0; ctErr = '';
+      // remember what was written: if a concurrent ConTodo write wins the race, the next read re-adds it
+      const cut = Date.now() - 14 * 864e5, sent = ((await getSetting('wsent', [])) || []).filter(x => x.at >= cut && !all.some(e => e.id === x.id));
+      await setSetting('wsent', sent.concat(all.map(e => Object.assign({}, e, { at: e.at || Date.now() }))));
       const now = new Date(); ct = Object.assign({ name: n.contodoName(), readAt: now.getTime() }, ctBuild(o, now)); await setSetting('contodo', ct);
       paintCt(); wrPaint(); return { ok: true };
     } catch (e) {
       const m = /許可/.test(String(e.message)) ? '書き込み許可がありません。ファイルを選び直してください' : String(e.message || e);
       return keep(m);
     }
+  }
+  async function verifySent(o) {
+    if (!o || !('wgoal' in o)) return;
+    const have = new Map((Array.isArray(o.wlogs) ? o.wlogs : []).map(x => [x && x.id, x]));
+    const sent = (await getSetting('wsent', [])) || [];
+    const lost = sent.filter(e => { const x = have.get(e.id); return !x || (Number(x.upd) || 0) < (Number(e.upd) || 0); });
+    if (lost.length && !verifySent.busy) { verifySent.busy = true; try { await writeLogs(lost); } finally { verifySent.busy = false; } }
   }
   async function flushPending() { const p = (await getSetting('wpending', [])) || []; wPending = p.length; if (p.length && ct && ct.wgoal) await writeLogs([]); }
 
