@@ -81,7 +81,9 @@
     const d = ctx.now || new Date();
     const used = lsGet('grau.talk.used', []);
     const skip = new Set(used.concat(opts.exclude || []));
-    const ok = (e) => timeOk(e.time, d) && (e.needs || []).every(n => known(ctx, n));
+    const md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const inWin = (e) => !e.when || ((!e.when.from || md >= e.when.from) && (!e.when.to || md <= e.when.to));   // optional season window, inclusive, never wraps the year
+    const ok = (e) => timeOk(e.time, d) && inWin(e) && (e.needs || []).every(n => known(ctx, n));
     let pool = data.initiate.filter(e => ok(e) && !skip.has(e.id));
     if (!pool.length) pool = data.initiate.filter(e => ok(e) && !(opts.exclude || []).includes(e.id));
     if (!pool.length) return null;
@@ -248,6 +250,19 @@
     return { text: fill(e.text, c), emo: e.emo || 'idle' };
   }
 
+  /* ---- generic section line: tline('memory.ack', vars) ---- */
+  function tline(path, vars, ctx) {
+    const list = String(path).split('.').reduce((o, k) => o && o[k], data || {});
+    if (!Array.isArray(list) || !list.length) return null;
+    const k = 'grau.talk.tl.' + path, used = lsGet(k, []);
+    const norm = (e) => typeof e === 'string' ? { text: e } : e;
+    const fresh = list.filter(e => !used.includes(norm(e).text));
+    const e = norm(pick(fresh.length ? fresh : list));
+    used.push(e.text); lsSet(k, used.slice(-3));
+    const c = Object.assign({ now: new Date() }, ctx || {}, { vars: vars || {} });
+    return { text: fill(e.text, c), emo: e.emo || 'idle' };
+  }
+
   /* ---- farewell ---- */
   function farewell(ctx) {
     const list = (data && data.farewell) || [];
@@ -259,5 +274,5 @@
     return { text: fill(list[i].text, ctx || { now: new Date() }), emo: list[i].emo || 'idle' };
   }
 
-  window.GrauTalk = { load, buildCtx, extractTopic, pickInitiate, markUsed, matchRule, touchReply, act, actionChips, agenda, wline, wdata, quick, pickDialog, dialogNode, chipClassify, chipReply, farewell, slotOf, isLoaded: () => !!data };
+  window.GrauTalk = { load, buildCtx, extractTopic, pickInitiate, markUsed, matchRule, touchReply, act, actionChips, agenda, wline, wdata, tline, quick, pickDialog, dialogNode, chipClassify, chipReply, farewell, slotOf, isLoaded: () => !!data };
 })();

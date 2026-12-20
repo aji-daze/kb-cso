@@ -168,6 +168,8 @@ object Notifier {
             val e = list.getJSONObject(i)
             val needs = e.optJSONArray("needs"); val time = e.optJSONArray("time")
             if (needs != null && needs.length() > 0) continue
+            val w = e.optJSONObject("when")
+            if (w != null) { val md = "%02d-%02d".format(cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH)); if (md < w.optString("from", "00-00") || md > w.optString("to", "99-99")) continue }
             if (time != null && time.length() > 0 && (0 until time.length()).none { time.getString(it) == slot }) continue
             ok.add(e)
         }
