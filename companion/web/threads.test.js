@@ -1,0 +1,16 @@
+const T = require('./threads.js'); let fail = 0;
+const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++; };
+ok(T.cleanTitle('ねえ、今日の夕飯どうしようかな。カレーかな') === '今日の夕飯どうしようかな', 'title first sentence: ' + T.cleanTitle('ねえ、今日の夕飯どうしようかな。カレーかな'));
+ok(Array.from(T.cleanTitle('あ'.repeat(50))).length === 20 && T.cleanTitle('あ'.repeat(50)).endsWith('…'), 'title truncated to 20');
+ok(T.cleanTitle('  \n ') === T.DEFAULT_TITLE && T.cleanTitle('https://x.y/z') === T.DEFAULT_TITLE, 'empty -> default');
+const th = [{ uid: 'a', title: '犬の話', updated: 5 }, { uid: 'b', title: '仕事', updated: 9 }, { uid: 'c', title: '雑談', updated: 1 }];
+ok(T.sortThreads(th).map(x => x.uid).join('') === 'bac', 'sort by updated desc');
+const mm = new Map([['c', [{ text: '明日は猫を見に行く' }]]]);
+ok(T.searchThreads(th, mm, '猫').map(x => x.t.uid).join('') === 'c' && T.searchThreads(th, mm, '猫')[0].snip.includes('猫'), 'search messages');
+ok(T.searchThreads(th, mm, '仕事').length === 1 && T.searchThreads(th, mm, '').length === 3, 'search titles / empty');
+const h = [{ role: 'user', text: 'q'.repeat(300), ts: 1 }, { role: 'assistant', text: 'ans', ts: 2, emo: 'smile' }];
+const a = T.makeArchive(h[1], h, { uid: 'a', title: '犬の話' }, 99);
+ok(a.question.length === 200 && a.msgTs === 2 && a.threadId === 'a' && a.threadTitle === '犬の話' && a.savedAt === 99, 'makeArchive');
+const L = [{ text: 'foo', savedAt: 1, memo: '' }, { text: 'bar', savedAt: 5, memo: 'ほげ' }];
+ok(T.searchArchive(L, '').map(x => x.text).join() === 'bar,foo' && T.searchArchive(L, 'ほげ').length === 1, 'archive search/sort');
+console.log(fail ? 'FAILED' : 'ALL OK'); process.exit(fail ? 1 : 0);

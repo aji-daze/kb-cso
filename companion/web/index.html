@@ -32,8 +32,8 @@
   </section>
 
   <section id="chat" class="tab">
-    <div id="chatHead"><div class="av"></div><div class="nm">グラウ</div><div id="chatStatus" class="st"></div>
-      <button type="button" id="srchBtn" class="ib" aria-label="検索">🔍</button><button type="button" id="roomMenuBtn" class="ib" aria-label="部屋のメニュー">⋮</button></div>
+    <div id="chatHead"><button type="button" id="thrBtn" class="ib" aria-label="会話の一覧">≡</button><button type="button" id="thrTitle" class="ttl">会話</button><div id="chatStatus" class="st"></div>
+      <button type="button" id="arcBtn" class="ib" aria-label="保存した返答">★</button><button type="button" id="thrNew" class="ib" aria-label="新しい会話">＋</button><button type="button" id="srchBtn" class="ib" aria-label="検索">🔍</button><button type="button" id="roomMenuBtn" class="ib" aria-label="部屋のメニュー">⋮</button></div>
     <div id="rooms" role="tablist"></div>
     <div id="roomTools" hidden><button type="button" id="tgFb" hidden>添削 ON</button><button type="button" id="addBookBtn" hidden>本棚に追加</button></div>
     <div id="searchBar" hidden><input id="searchIn" type="search" placeholder="この部屋の会話を検索"><button type="button" id="searchX">閉じる</button></div>
@@ -47,6 +47,16 @@
       </button>
     </form>
     <div id="menu" hidden></div>
+    <div id="thrPanel" class="sheet" hidden>
+      <div class="shh"><b>会話</b><span id="thrRoom"></span><button type="button" id="thrNew2">＋ 新しい会話</button><button type="button" id="thrX" aria-label="閉じる">✕</button></div>
+      <input id="thrSearch" type="search" placeholder="タイトルと本文を検索">
+      <div id="thrList" class="shl"></div>
+    </div>
+    <div id="arcPanel" class="sheet" hidden>
+      <div class="shh"><b>保存した返答</b><span></span><button type="button" id="arcX" aria-label="閉じる">✕</button></div>
+      <input id="arcSearch" type="search" placeholder="検索">
+      <div id="arcList" class="shl"></div>
+    </div>
   </section>
 
   <section id="memory" class="tab">
@@ -170,6 +180,7 @@
 <script src="talk.js"></script>
 <script src="writing.js"></script>
 <script src="memory.js"></script>
+<script src="threads.js"></script>
 <script src="weather.js"></script>
 <script src="app.js"></script>
 </body>

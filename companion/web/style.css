@@ -107,7 +107,7 @@ input[type=range]{padding:0;width:100%}
 #toBottomBtn{position:absolute;right:14px;bottom:10px;width:40px;height:40px;border-radius:50%;padding:0;background:var(--surf);border:1px solid var(--accent);color:var(--accent);font-size:18px;box-shadow:0 2px 10px #0006}
 #toBottomBtn[hidden]{display:none}
 #chatHead .ib{margin-left:0;background:none;border:0;padding:4px 8px;font-size:17px;min-height:34px}
-#chatHead .st{flex:1}
+#chatHead .st{flex:none}
 #rooms{flex:none;display:flex;gap:6px;overflow-x:auto;padding:8px var(--sp);scrollbar-width:none;border-bottom:1px solid var(--line)}
 #rooms::-webkit-scrollbar{display:none}
 #rooms button{flex:none;border-radius:16px;padding:5px 14px;font-size:14px;min-height:32px;background:transparent;color:var(--gray)}
@@ -195,3 +195,36 @@ input[type=range]{padding:0;width:100%}
 #wSimRes .wl{font-size:13px;margin-top:6px}
 .wprev{white-space:pre-wrap;word-break:break-all;font-size:14px;line-height:1.7;margin-top:6px;max-height:30vh;overflow:auto}
 .wprev mark{background:#7FB3CF55;color:var(--text);border-radius:3px;padding:0 1px}
+
+/* conversations + archive */
+#chatHead{gap:2px}
+#chatHead .ttl{flex:1;min-width:0;text-align:left;background:none;border:0;font-weight:600;font-size:16px;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+#chatHead #arcBtn{color:var(--accent)}
+.sheet{position:absolute;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column}
+.sheet[hidden]{display:none}
+.sheet .shh{flex:none;display:flex;align-items:center;gap:8px;padding:8px var(--sp);border-bottom:1px solid var(--line)}
+.sheet .shh span{flex:1;color:var(--muted);font-size:12px}
+.sheet .shh button{font-size:14px;min-height:34px;border-radius:14px;padding:4px 12px}
+.sheet>input{flex:none;margin:8px var(--sp);width:calc(100% - 2*var(--sp))}
+.shl{flex:1;min-height:0;overflow-y:auto;padding:0 var(--sp) calc(20px + env(safe-area-inset-bottom))}
+.shl .empty{color:var(--muted);text-align:center;padding:30px 0;font-size:14px}
+.thr{display:flex;align-items:center;gap:4px;margin:0 0 6px;background:var(--surf);border-radius:12px;border:1px solid transparent}
+.thr.on{border-color:var(--accent)}
+.thr .tb{flex:1;min-width:0;text-align:left;background:none;border:0;padding:9px 12px;display:flex;flex-direction:column;gap:2px}
+.thr .tb .tt{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thr .tb small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thr .tedit,.thr .tdel{flex:none;background:none;border:0;color:var(--gray);font-size:13px;min-height:34px;padding:4px 8px}
+.thr .tren{flex:1;min-width:0;margin:6px 8px}
+.arc{background:var(--surf);border-radius:12px;padding:10px 12px;margin:0 0 8px}
+.arc .aq{color:var(--muted);font-size:12px;margin-bottom:4px}
+.arc .aq:empty{display:none}
+.arc .at{font-size:14px;line-height:1.6;white-space:pre-wrap;max-height:6.4em;overflow:hidden}
+.arc .at.open{max-height:none}
+.arc small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.arc .am{width:100%;margin-top:6px}
+.arc .ab{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.arc .ab button{font-size:13px;min-height:30px;padding:2px 10px;border-radius:12px}
+.arc .gone{color:var(--muted);font-size:12px;margin-right:auto}
+.m .meta .star{background:none;border:0;padding:0 4px;min-height:20px;font-size:14px;color:var(--muted);line-height:1}
+.m .meta .star.on{color:var(--accent)}
+.m.flash .b{outline:2px solid var(--accent)}
