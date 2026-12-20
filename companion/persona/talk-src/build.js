@@ -1,7 +1,7 @@
 const fs=require("fs");
 const slots=Object.assign({},require("./d-slots.js"),require("./d-slots2.js"),require("./d-touch.js").slots,require("./d-chip.js").slots,require("./d-actions.js").slots);
 const touch=require("./d-touch.js").touch;
-const initiate=[...require("./d-init.js"),...require("./d-init2.js"),...require("./d-init3.js")];
+const initiate=[...require("./d-init.js"),...require("./d-init2.js"),...require("./d-init3.js"),...require("./d-season.js").initiate];
 const rules2=require("./d-rules2.js");
 const EXTRA=rules2.EXTRA||{};
 const parse=s=>{const i=s.lastIndexOf("@");return {text:s.slice(0,i),emo:s.slice(i+1)};};
@@ -45,7 +45,8 @@ const dialogs=[...require("./d-dialogs.js"),...require("./d-dialogs2.js"),...req
 const actions=require("./d-actions.js").actions;
 const agenda=require("./d-agenda.js");
 const writing=require("./d-writing.js");
-const data={version:1,slots,initiate,rules,farewell,touch,chip,dialogs,actions,agenda,writing};
+const season=require("./d-season.js");
+const data={version:1,slots,initiate,rules,farewell,touch,chip,dialogs,actions,agenda,writing,weather:season.weather,memory:season.memory};
 require("./d-retag.js").retag(data);
 fs.writeFileSync(require("path").join(__dirname,"..","talk.json"),JSON.stringify(data,null,1));
 console.log("written");

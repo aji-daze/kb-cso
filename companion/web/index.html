@@ -90,6 +90,13 @@
       <div class="small">あいさつなどは端末内の定型文で返します。通信もモデルも使いません。</div>
     </div>
 
+    <h2>天気</h2>
+    <div class="card">
+      <div class="row"><input id="wxCity" placeholder="都市名（例: 東京）" autocomplete="off"><button id="wxSave" type="button">設定</button></div>
+      <div class="small" id="wxStatus" style="white-space:pre-line"></div>
+      <div class="small">都市名だけをOpen-Meteoに送り、天気を3時間ごとに更新します。空にすると、天気を使いません。</div>
+    </div>
+
     <h2>ニュース</h2>
     <div class="card">
       <label class="check"><input type="checkbox" id="newsOn"> ニュースを取得する</label>
@@ -162,6 +169,8 @@
 <div id="toast"></div>
 <script src="talk.js"></script>
 <script src="writing.js"></script>
+<script src="memory.js"></script>
+<script src="weather.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

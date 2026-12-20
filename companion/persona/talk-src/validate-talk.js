@@ -425,5 +425,34 @@ for (const k of KINDS) for (const part of ["any", PARTS[Math.floor(Math.random()
   }
 }
 
+// ---- season (when-gated initiate), weather, memory
+{
+  const WIN = { xmas_soon: [5, "12-18", "12-23"], xmas: [5, "12-24", "12-25"], yearend: [4, "12-26", "12-30"], omisoka: [4, "12-31", "12-31"], newyear: [6, "01-01", "01-03"], matsu: [3, "01-04", "01-07"], setsubun: [3, "02-02", "02-03"], valentine: [5, "02-13", "02-14"], whiteday: [2, "03-14", "03-14"], hanami: [4, "03-25", "04-10"], gw: [3, "04-29", "05-05"], tanabata: [2, "07-07", "07-07"], obon: [2, "08-13", "08-16"], tsukimi: [3, "09-15", "09-25"], halloween: [4, "10-28", "10-31"] };
+  const mmdd = s => /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s || "");
+  const per = {};
+  for (const e of d.initiate) if (e.when !== undefined) {
+    if (!e.when || !mmdd(e.when.from) || !mmdd(e.when.to)) { err(e.id + ": bad when (need {from:'MM-DD', to:'MM-DD'})"); continue; }
+    const m = /^s_(.+)_\d+$/.exec(e.id); if (m) per[m[1]] = (per[m[1]] || 0) + 1;
+    const W = m && WIN[m[1]]; if (W && (W[1] !== e.when.from || W[2] !== e.when.to)) err(`${e.id}: window ${e.when.from}..${e.when.to} differs from spec ${W[1]}..${W[2]}`);
+    if (e.when.from > e.when.to) err(e.id + ": when.from after when.to (year-wrap not supported)");
+  }
+  for (const k in WIN) need("season " + k, per[k] || 0, WIN[k][0]);
+  const gen = (where, tx, allowed) => {
+    for (const x of tok(tx)) if (!allowed.includes(x)) err(`${where}: slot {${x}} not allowed`);
+    if (/[！!]/.test(tx)) err(where + ": exclamation"); if (/\p{Extended_Pictographic}/u.test(tx)) err(where + ": emoji");
+    for (const b of ["わかります", "頑張って", "素晴らしい"]) if (tx.includes(b)) err(`${where}: banned ${b}`);
+    if (/[{}]/.test(tx.replace(/\{[a-z_]+\}/g, ""))) err(where + ": stray brace");
+  };
+  const WX = d.weather || {}; const WXMIN = { "晴れ": 4, "くもり": 4, "雨": 4, "雪": 4, "雷": 4, "霧": 4, hot: 4, cold: 4, rainSoon: 4 };
+  for (const k in WXMIN) { const a = WX[k] || []; need("weather." + k, a.length, WXMIN[k]); a.forEach((x, i) => { gen(`weather.${k}[${i}]`, x.text, ["temp", "max", "min", "pop"]); if (!EMO.has(x.emo)) err(`weather.${k}[${i}] bad emo`); if (x.text.split(/。/).filter(Boolean).length > 3) err(`weather.${k}[${i}] too long`); }); }
+  for (const k in WX) if (!(k in WXMIN)) err("weather unknown kind " + k);
+  const MM = d.memory || {}; const MMIN = { ack: [8, ["what"]], forget: [5, []], forgetNone: [3, []], recall: [6, ["fact"]] };
+  for (const k in MMIN) { const a = MM[k] || []; need("memory." + k, a.length, MMIN[k][0]); a.forEach((x, i) => { gen(`memory.${k}[${i}]`, x.text, MMIN[k][1]); if (!EMO.has(x.emo)) err(`memory.${k}[${i}] bad emo`); }); }
+  if ((MM.ack || []).filter(x => !x.text.includes("{what}")).length < 3) err("memory.ack: need >=3 lines that work without {what}");
+  (MM.recall || []).forEach((x, i) => { if (!x.text.includes("{fact}")) err(`memory.recall[${i}] must use {fact}`); });
+  for (const k in MM) if (!(k in MMIN)) err("memory unknown key " + k);
+  console.log(`\nSEASON: ${Object.values(per).reduce((a, b) => a + b, 0)} when-gated initiate in ${Object.keys(per).length} windows | weather ${Object.keys(WX).map(k => k + ":" + WX[k].length).join(" ")} | memory ${Object.keys(MM).map(k => k + ":" + MM[k].length).join(" ")}`);
+}
+
 console.log("\nERRORS:", errs.length); errs.forEach(e => console.log(" -", e));
 process.exit(errs.length ? 1 : 0);
