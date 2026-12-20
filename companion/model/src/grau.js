@@ -2,6 +2,7 @@
 // Rendered inside the Android app's WebView. Control API: window.grau.*
 // or postMessage JSON {type:"emotion"|"action", value:"..."}.
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const COL = {
   bg: 0x1c2230, body: 0xb9bdca, lid: '#26324a', irisTop: '#cfe6f2', irisBot: '#5e93b4',
@@ -98,6 +99,22 @@ const face = new THREE.Mesh(
   new THREE.SphereGeometry(R * 1.004, 64, 32, Math.PI / 2 - PHI_W / 2, PHI_W, TH0, TH_L),
   new THREE.MeshStandardMaterial({ map: faceTex, transparent: true, roughness: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
 body.add(face);
+// glossy 3D eye lenses: additive, black base -> only specular glints and env reflections show, so the drawn eye stays readable
+const eyeEnv = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const lensMat = new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03,
+  envMap: eyeEnv, envMapIntensity: 0.6, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+renderer.localClippingEnabled = true;
+const faceDir = (X, Y) => { const ph = Math.PI / 2 - PHI_W / 2 + (X / FW) * PHI_W, th = TH0 + (Y / FH) * TH_L;
+  return new THREE.Vector3(-Math.cos(ph) * Math.sin(th), Math.cos(th), Math.sin(ph) * Math.sin(th)); };
+const lenses = [-1, 1].map(side => {
+  const th = TH0 + (0.58 + 14 / FH) * TH_L, ph = Math.PI / 2 + side * (206.5 / FW) * PHI_W;
+  const n = new THREE.Vector3(-Math.cos(ph) * Math.sin(th), Math.cos(th), Math.sin(ph) * Math.sin(th));
+  const lm = lensMat.clone(); lm.clippingPlanes = [new THREE.Plane()];
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), lm);
+  m.userData = { n, local: new THREE.Plane() };
+  m.scale.set(0.24, 0.225, 0.07); m.position.copy(n).multiplyScalar(R * 0.985);
+  m.lookAt(n.clone().multiplyScalar(2)); m.renderOrder = 3; body.add(m); return m;
+});
 
 // ---------- props ----------
 function makeBook() {
@@ -410,7 +427,7 @@ const EXPR = {
   blank:     { lid: 0,    tilt: 0,     mode: 'dot' },
   content:   { lid: 1,    tilt: 0,     mode: 'arc', blush: true },
 };
-let blink = 0, lookX = 0, lookY = 0;
+let blink = 0, blinkDrawn = false, lookX = 0, lookY = 0;
 
 function drawFace(ex) {
   const g = fctx; g.clearRect(0, 0, FW, FH);
@@ -422,6 +439,7 @@ function drawFace(ex) {
   g.quadraticCurveTo(sx, sy, sx, sy - s * 1.4); g.fillStyle = COL.star; g.fill();
 
   const lid = Math.min(1, ex.lid + blink * (1 - ex.lid));
+  lenses.forEach((l, i) => { l.visible = (ex.mode === 'eye' || (ex.mode === 'wink' && i === 0)) && lid < 0.9; });
   [-1, 1].forEach(side => {
     const cx = side * 118, cy = 8, rw = 72, rh = 68;
     if (ex.mode === 'line' || (ex.mode === 'eye' && lid > 0.95)) {
@@ -447,21 +465,45 @@ function drawFace(ex) {
     // eye white + iris, clipped by the upper lid (a tilted line)
     const topY = cy - rh + lid * rh * 2;
     const tiltDy = ex.tilt * 90 * side * -1; // inner corner side = toward center
+    { const L = lenses[side < 0 ? 0 : 1], toC = (x, y) => faceDir(FW / 2 + x * 1.75, FH * 0.58 + y * 1.75);
+      const p1 = toC(cx - rw, topY - tiltDy), p2 = toC(cx + rw, topY + tiltDy), n = L.userData.n;
+      const nrm = new THREE.Vector3().subVectors(p2, p1).cross(n).normalize();
+      if (nrm.dot(toC(cx, cy + rh + 20).sub(p1)) < 0) nrm.negate();
+      L.userData.local.setFromNormalAndCoplanarPoint(nrm, p1); }
     g.save();
     g.beginPath(); g.ellipse(cx, cy, rw, rh, 0, 0, Math.PI * 2); g.clip();
     g.beginPath();
     g.moveTo(cx - rw - 10, topY - tiltDy); g.lineTo(cx + rw + 10, topY + tiltDy);
     g.lineTo(cx + rw + 10, cy + rh + 10); g.lineTo(cx - rw - 10, cy + rh + 10); g.closePath(); g.clip();
-    g.fillStyle = '#f4f7fb'; g.fillRect(cx - rw, cy - rh, rw * 2, rh * 2);
+    const wg = g.createLinearGradient(0, cy - rh, 0, cy + rh);
+    wg.addColorStop(0, '#c6d0df'); wg.addColorStop(0.35, '#eef3f9'); wg.addColorStop(1, '#f8fbfe');
+    g.fillStyle = wg; g.fillRect(cx - rw, cy - rh, rw * 2, rh * 2);
     const look = (ex.look || 0) + lookX;
     const ix = cx + look * 30, iy = cy + 6 + lookY * 15, ir = 62 * (ex.irisScale || 1);
-    const gr = g.createLinearGradient(0, iy - ir, 0, iy + ir);
-    gr.addColorStop(0, COL.irisBot); gr.addColorStop(0.55, '#8dbfd8'); gr.addColorStop(1, COL.irisTop);
+    // iris: deep top, glowing bottom
+    const gr = g.createRadialGradient(ix, iy + ir * 0.45, ir * 0.1, ix, iy, ir);
+    gr.addColorStop(0, '#d9f3ff'); gr.addColorStop(0.35, '#8cc6e2'); gr.addColorStop(0.75, '#4b84aa'); gr.addColorStop(1, '#264a6a');
     g.beginPath(); g.arc(ix, iy, ir, 0, Math.PI * 2); g.fillStyle = gr; g.fill();
-    g.lineWidth = 6; g.strokeStyle = COL.irisLine; g.stroke();
-    g.beginPath(); g.arc(ix, iy + 6, ir * 0.42, 0, Math.PI * 2); g.fillStyle = 'rgba(40,80,110,0.55)'; g.fill();
-    g.beginPath(); g.arc(ix - ir * 0.35, iy - ir * 0.05, 13, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();
-    g.beginPath(); g.arc(ix + ir * 0.35, iy + ir * 0.35, 6, 0, Math.PI * 2); g.fill();
+    const sh = g.createLinearGradient(0, iy - ir, 0, iy + ir * 0.1);
+    sh.addColorStop(0, 'rgba(18,36,62,0.75)'); sh.addColorStop(1, 'rgba(18,36,62,0)');
+    g.fillStyle = sh; g.fill();
+    // fine radial fibres
+    g.save(); g.beginPath(); g.arc(ix, iy, ir * 0.95, 0, Math.PI * 2); g.clip(); g.strokeStyle = 'rgba(220,245,255,0.22)'; g.lineWidth = 2.5;
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 14) { g.beginPath(); g.moveTo(ix + Math.cos(a) * ir * 0.5, iy + Math.sin(a) * ir * 0.5); g.lineTo(ix + Math.cos(a) * ir * 0.92, iy + Math.sin(a) * ir * 0.92); g.stroke(); }
+    g.restore();
+    // pupil
+    const pg = g.createRadialGradient(ix, iy + 2, 0, ix, iy + 6, ir * 0.44);
+    pg.addColorStop(0, '#0f2236'); pg.addColorStop(1, 'rgba(24,52,82,0.85)');
+    g.beginPath(); g.ellipse(ix, iy + 6, ir * 0.36, ir * 0.42, 0, 0, Math.PI * 2); g.fillStyle = pg; g.fill();
+    // lower crescent glow
+    g.beginPath(); g.arc(ix, iy + ir * 0.12, ir * 0.78, Math.PI * 0.2, Math.PI * 0.8); g.strokeStyle = 'rgba(205,240,255,0.55)'; g.lineWidth = 7; g.stroke();
+    g.beginPath(); g.arc(ix, iy, ir, 0, Math.PI * 2); g.lineWidth = 6; g.strokeStyle = COL.irisLine; g.stroke();
+    // highlights
+    g.save(); g.shadowColor = 'rgba(255,255,255,0.9)'; g.shadowBlur = 10; g.fillStyle = '#fff';
+    g.beginPath(); g.ellipse(ix - ir * 0.34, iy - ir * 0.3, 24, 18, -0.5, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(ix + ir * 0.38, iy + ir * 0.38, 8, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(ix - ir * 0.05, iy - ir * 0.52, 4.5, 0, Math.PI * 2); g.fill();
+    g.restore();
     if (ex.stars) {
       const st = (x0, y0, r0) => { g.beginPath(); g.moveTo(x0, y0 - r0); g.quadraticCurveTo(x0, y0, x0 + r0 * 0.7, y0); g.quadraticCurveTo(x0, y0, x0, y0 + r0); g.quadraticCurveTo(x0, y0, x0 - r0 * 0.7, y0); g.quadraticCurveTo(x0, y0, x0, y0 - r0); g.fillStyle = '#fff'; g.fill(); };
       st(ix - ir * 0.26, iy - ir * 0.18, 36); st(ix + ir * 0.32, iy + ir * 0.28, 18);
@@ -638,7 +680,7 @@ function tick() {
   if (state.face !== 'sleepy' && state.face !== 'happy') {
     if (t > nextBlink) { blink = Math.min(1, blink + dt * 14); if (blink >= 1) nextBlink = t + 2.5 + Math.random() * 3.5; }
     else if (blink > 0) blink = Math.max(0, blink - dt * 10);
-    if (blink > 0) drawFace(EXPR[state.face]);
+    if (blink > 0 || blinkDrawn) { drawFace(EXPR[state.face]); blinkDrawn = blink > 0; }
   }
   // base breathing
   let sy = 1 + Math.sin(t * 2.0) * 0.015, sxz = 1 - Math.sin(t * 2.0) * 0.008;
@@ -734,6 +776,8 @@ function tick() {
   if (Math.abs(ck - composeK) > 1e-4) { composeK = ck; applyCamera(); }
   tickAction(dt, t); tickSeason(dt, t); tickWeather(dt, t);
   if (!action) autonomy(performance.now());
+  body.updateWorldMatrix(true, false);
+  lenses.forEach(l => { l.material.clippingPlanes[0].copy(l.userData.local).applyMatrix4(body.matrixWorld); });
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
 }
