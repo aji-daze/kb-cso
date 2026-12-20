@@ -37,11 +37,11 @@
   }
 
   /* ---------- IndexedDB ---------- */
-  const STORES = { messages: { keyPath: 'id', autoIncrement: true }, profile: { keyPath: 'key' }, summaries: { keyPath: 'id', autoIncrement: true }, notes: { keyPath: 'id', autoIncrement: true }, settings: { keyPath: 'key' }, usage: { keyPath: 'key' }, touchlog: { keyPath: 'id', autoIncrement: true }, books: { keyPath: 'id', autoIncrement: true } };
+  const STORES = { messages: { keyPath: 'id', autoIncrement: true }, profile: { keyPath: 'key' }, summaries: { keyPath: 'id', autoIncrement: true }, notes: { keyPath: 'id', autoIncrement: true }, settings: { keyPath: 'key' }, usage: { keyPath: 'key' }, touchlog: { keyPath: 'id', autoIncrement: true }, books: { keyPath: 'id', autoIncrement: true }, threads: { keyPath: 'uid' }, archive: { keyPath: 'id', autoIncrement: true } };
   let db;
   function openDB() {
     return new Promise((res, rej) => {
-      const r = indexedDB.open('grau', 4);
+      const r = indexedDB.open('grau', 5);
       r.onupgradeneeded = () => { for (const n in STORES) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n, STORES[n]); };
       r.onsuccess = () => { db = r.result; res(); };
       r.onerror = () => rej(r.error);
@@ -62,7 +62,7 @@
   const dbGet = (s, k) => tx(s, 'readonly', (o) => o.get(k));
   async function getSetting(k, d) { const r = await dbGet('settings', k); return r ? r.value : d; }
   // sync-aware writes: stable ids, update times, deletion tombstones, change tracking
-  const SYNC_STORES = { messages: 1, summaries: 1, notes: 1, books: 1, profile: 1 };
+  const SYNC_STORES = { messages: 1, summaries: 1, notes: 1, books: 1, profile: 1, threads: 1, archive: 1 };
   const SYNC_SET = ['verbosity', 'directness', 'styleVer', 'talkRules', 'fbOn', 'newsOn', 'aff', 'wtopics'];
   let syncQuiet = false;
   function mkUid() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
@@ -75,7 +75,7 @@
   const tombId = (s, v) => s === 'profile' ? 'profile:' + v.key : v && v.uid;
   async function dbPut(s, v) {
     if (!syncQuiet && SYNC_STORES[s]) {
-      if (s === 'profile') v.updatedAt = Date.now(); else { if (!v.uid) v.uid = mkUid(); if (s === 'messages') v.upd = Date.now(); }
+      if (s === 'profile') v.updatedAt = Date.now(); else { if (!v.uid) v.uid = mkUid(); if (s === 'messages' || s === 'threads' || s === 'archive') v.upd = Date.now(); }
       syncTouch();
     }
     return dbPutRaw(s, v);
@@ -224,7 +224,8 @@
     lastSystem = sys;
     const msgs = [{ role: 'system', content: sys }];
     ((lg !== 'ja' && persona.fewshot_en) || persona.fewshot || []).slice(0, rm === 'talk' ? 10 : 4).forEach(f => { msgs.push({ role: 'user', content: f.user }, { role: 'assistant', content: f.assistant }); });
-    const hist = (await dbAll('messages')).filter(m => (m.room || 'talk') === rm).slice(-16);
+    const th = o.touch ? null : await thrFor(rm);
+    const hist = (await dbAll('messages')).filter(m => (m.room || 'talk') === rm && (!th || m.threadId === th.uid)).slice(-16);
     if (o.touch) {
       // ふれあい: the conversation there is mostly template lines and button taps, kept in touchlog, not in messages.
       // Without them the model cannot see what Grau just said and answers out of context.
@@ -419,6 +420,7 @@
   function metaOf(m) {
     const meta = el('div', { class: 'meta' }, hhmm(m.ts));
     if (m.role === 'assistant') { const s = srcLabel(m); if (s) meta.append('・' + s + (m.lang === 'en' ? '・英語' : m.lang === 'learn' ? '・学習' : '')); }
+    if (m.role === 'assistant' && m.threadId) meta.append(starBtn(m));
     meta.append(el('button', { class: 'more', 'aria-label': 'メニュー', onclick: (e) => { e.stopPropagation(); openMenu(m, e.currentTarget); } }, '⋯'));
     return meta;
   }
@@ -427,6 +429,7 @@
     if (m.role === 'assistant') b.innerHTML = renderBody(m.text); else b.textContent = m.text;
     const col = el('div', { class: 'col' }, b, metaOf(m));
     const row = el('div', { class: 'm ' + (m.role === 'user' ? 'user' : 'grau') + (animate ? ' in' : '') });
+    row.dataset.ts = m.ts;
     if (m.role === 'assistant') row.append(el('div', { class: 'av' }));
     row.append(col);
     row._m = m;
@@ -451,7 +454,9 @@
   }
   async function finishGrau(h, m) {
     m.role = 'assistant'; m.ts = Date.now();
-    m.room = m.room || room; m.id = await dbPut('messages', m); lastMsgTs = m.ts; history.push(m);
+    m.room = m.room || room; m.threadId = m.threadId || (await thrFor(m.room)).uid; m.id = await dbPut('messages', m); lastMsgTs = m.ts; await thrTouch(m);
+    if (m.room !== room || m.threadId !== curBy[room]) { h.row.remove(); return; }
+    history.push(m);
     const stick = nearBottom();
     h.row.replaceWith(buildRow(m, false));
     if (stick) toBottom();
@@ -475,6 +480,7 @@
       if (m === lastA && !busy && history.indexOf(m) > 0) items.push(['再生成', () => regen(m)]);
       items.push([m.noMem ? '記憶させない（設定済み）' : '記憶させない', () => noMemory(m)]);
     } else if (!busy) items.push(['編集して再送', () => editResend(m)]);
+    if (m.role === 'assistant' && m.threadId) items.push([arcSet.has(TH().arcKey(m.threadId, m.ts)) ? '保存を外す' : '保存', () => arcToggle(m)]);
     popMenu(anchor, items);
   }
   document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); }, true);
@@ -486,7 +492,7 @@
     node.addEventListener('contextmenu', (e) => e.preventDefault());
   }
   function copyText(t) {
-    try { if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t); return; } } catch (e) {}
+    try { if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).catch(() => {}); return; } } catch (e) {}
     const ta = el('textarea', { value: t }); ta.style.cssText = 'position:fixed;opacity:0;top:0'; document.body.append(ta); ta.select();
     try { document.execCommand('copy'); } catch (e) {} ta.remove();
   }
@@ -1168,6 +1174,7 @@
       messages: (await dbAll('messages')).map(noId).sort(byTs),
       profile: (await dbAll('profile')).sort((a, b) => String(a.key).localeCompare(String(b.key))),
       summaries: (await dbAll('summaries')).map(noId).sort(byTs), notes: (await dbAll('notes')).map(noId).sort(byTs), books: (await dbAll('books')).map(noId).sort(byTs),
+      threads: (await dbAll('threads')).sort(byTs), archive: (await dbAll('archive')).map(noId).sort(byTs),
       aff: await st('aff', null), settings, tombs: ((await st('tomb', [])) || []).slice().sort((a, b) => String(a.id).localeCompare(String(b.id)))
     };
     return d;
@@ -1199,7 +1206,7 @@
     const profile = [...pm.values()].filter(p => !(tm.has('profile:' + p.key) && tm.get('profile:' + p.key) >= (p.updatedAt || 0))).sort((a, b) => String(a.key).localeCompare(String(b.key)));
     const settings = rRev > lRev ? Object.assign({}, L.settings, R.settings) : Object.assign({}, R.settings, L.settings);
     { const seen = new Set(), wt = []; [].concat((L.settings || {}).wtopics || [], (R.settings || {}).wtopics || []).forEach(h => { const k = h.topic + '|' + h.date; if (!seen.has(k)) { seen.add(k); wt.push(h); } }); if (wt.length) settings.wtopics = wt.sort((x, y) => String(x.date).localeCompare(String(y.date))); }
-    const out = { messages: uni(L.messages, R.messages, true).sort(byTs), profile, summaries: uni(L.summaries, R.summaries).sort(byTs), notes: uni(L.notes, R.notes).sort(byTs), books: uni(L.books, R.books, true).sort(byTs), aff: mergeAff(L.aff, R.aff), settings, tombs: tombs.sort((a, b) => String(a.id).localeCompare(String(b.id))) };
+    const out = { messages: uni(L.messages, R.messages, true).sort(byTs), profile, summaries: uni(L.summaries, R.summaries).sort(byTs), notes: uni(L.notes, R.notes).sort(byTs), books: uni(L.books, R.books, true).sort(byTs), threads: uni(L.threads, R.threads, true).sort(byTs), archive: uni(L.archive, R.archive, true).sort(byTs), aff: mergeAff(L.aff, R.aff), settings, tombs: tombs.sort((a, b) => String(a.id).localeCompare(String(b.id))) };
     return out;
   }
   const withProviders = (d) => { if (lsGet(SYNC_KEYS, false)) d.providers = providers(); return d; };
@@ -1209,7 +1216,7 @@
     const old = await dbAll('messages'), lastId = await getSetting('lastSummarized', 0), lastMsg = old.find(x => x.id === lastId), lastTs = lastMsg ? (lastMsg.ts || 0) : 0;
     syncQuiet = true;
     try {
-      for (const s of ['messages', 'summaries', 'notes', 'books', 'profile']) { await dbClearRaw(s); for (const v of m[s]) await dbPutRaw(s, v); }
+      for (const s of ['messages', 'summaries', 'notes', 'books', 'profile', 'threads', 'archive']) { await dbClearRaw(s); for (const v of (m[s] || [])) await dbPutRaw(s, v); }
       for (const k of Object.keys(m.settings || {})) await dbPutRaw('settings', { key: k, value: m.settings[k] });
       if (m.aff) await dbPutRaw('settings', { key: 'aff', value: m.aff });
       await dbPutRaw('settings', { key: 'tomb', value: m.tombs });
@@ -1640,7 +1647,7 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) onShow(); });
 
   /* ---------- chat ---------- */
-  async function saveMsg(m) { m.room = m.room || 'talk'; m.id = await dbPut('messages', m); lastMsgTs = m.ts; return m; }
+  async function saveMsg(m) { m.room = m.room || 'talk'; m.threadId = m.threadId || (await thrFor(m.room)).uid; m.id = await dbPut('messages', m); lastMsgTs = m.ts; await thrTouch(m); return m; }
   async function send(text, opts) {
     opts = opts || {};
     if (busy) return;
@@ -1698,12 +1705,18 @@
     $('tgFb').textContent = '添削 ' + (fbOn ? 'ON' : 'OFF');
     msgBox.placeholder = room === 'english' ? (fbOn ? 'Write in English' : 'Message') : 'メッセージ';
   }
-  async function loadRoom() {
-    const all = (await dbAll('messages')).filter(m => (m.room || 'talk') === room);
+  async function loadRoom(o) {
+    o = o || {};
+    const every = await dbAll('messages'); await thrLoad(); await thrMigrate(every);
+    const t = await thrFor(room); paintHead(t);
+    const all = every.filter(m => m.threadId === t.uid);
     history = []; lastDay = ''; log.textContent = '';
-    all.slice(-80).forEach(m => addMsg(m, false));
+    let from = Math.max(0, all.length - 80);
+    if (o.focusTs) { const i = all.findIndex(m => m.ts === o.focusTs); if (i >= 0 && i < from) from = Math.max(0, i - 20); }
+    all.slice(from).forEach(m => addMsg(m, false));
     if (!history.length) showStarters();
     toBottom(); wasNear = true; applySearch();
+    if (o.focusTs) { const r = [...log.children].find(c => c._m && c._m.ts === o.focusTs); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 2200); wasNear = false; } }
   }
   function showStarters() {
     const r = roomsOf()[room] || {}; const box = el('div', { id: 'starters' }, el('div', { class: 't' }, r.name ? r.name + 'の話題' : ''));
@@ -1720,13 +1733,182 @@
   $('tgFb').onclick = async () => { fbOn = !fbOn; await setSetting('fbOn', fbOn); lang = langFor(room); paintRoom(); };
   $('addBookBtn').onclick = () => openBookForm();
 
+
+  /* ---------- conversations (threads) and the reply archive ---------- */
+  const TH = () => window.GrauThreads;
+  let threads = [], arc = [], arcSet = new Set(), curBy = {}, thrPend = {};   // thrPend: new threads not saved until their first message
+  const fmtDT = (ts) => { const d = new Date(ts); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+  async function thrLoad() {
+    threads = await dbAll('threads'); arc = await dbAll('archive');
+    Object.keys(thrPend).forEach(u => { const p = thrPend[u]; if (threads.some(x => x.uid === u)) delete thrPend[u]; else if (curBy[p.room || 'talk'] === u) threads.push(p); else delete thrPend[u]; });
+    arcSet = new Set(arc.map(a => TH().arcKey(a.threadId, a.msgTs)));
+  }
+  async function thrNewRec(rm, title, extra) {
+    const now = Date.now();
+    const t = Object.assign({ uid: mkUid(), title: title || TH().DEFAULT_TITLE, room: rm, ts: now, created: now, updated: now, auto: true }, extra || {});
+    thrPend[t.uid] = t; threads.push(t); return t;
+  }
+  // messages from before threads (or written by an older client) go into one thread per room
+  async function thrMigrate(all) {
+    const orph = all.filter(m => !m.threadId); if (!orph.length) return;
+    const by = {}; orph.forEach(m => { const r = m.room || 'talk'; (by[r] = by[r] || []).push(m); });
+    for (const rm in by) {
+      const list = by[rm].sort((a, b) => (a.ts || 0) - (b.ts || 0)), uid = 'T-legacy-' + rm;
+      let t = threads.find(x => x.uid === uid) || await dbGet('threads', uid);
+      if (!t) { t = { uid, title: TH().LEGACY_TITLE, room: rm, ts: list[0].ts || Date.now(), created: list[0].ts || Date.now(), updated: list[list.length - 1].ts || Date.now(), auto: false }; await dbPutRaw('threads', t); threads.push(t); }
+      else if (!threads.includes(t)) threads.push(t);
+      for (const m of list) { m.threadId = uid; await dbPutRaw('messages', m); }
+    }
+  }
+  async function thrFor(rm) {
+    rm = rm || room;
+    let t = curBy[rm] && threads.find(x => x.uid === curBy[rm]);
+    if (t) return t;
+    const id = await getSetting('thr.' + rm, '');
+    t = threads.find(x => x.uid === id && (x.room || 'talk') === rm) || TH().sortThreads(threads.filter(x => (x.room || 'talk') === rm))[0];
+    if (!t) t = await thrNewRec(rm);
+    curBy[rm] = t.uid; return t;
+  }
+  async function thrSet(t) { curBy[t.room || 'talk'] = t.uid; await dbPutRaw('settings', { key: 'thr.' + (t.room || 'talk'), value: t.uid }); }
+  async function thrTouch(m) {
+    const t = threads.find(x => x.uid === m.threadId); if (!t) return;
+    t.updated = Math.max(t.updated || 0, m.ts || Date.now());
+    if (m.role === 'user' && t.auto) { t.title = TH().cleanTitle(m.text); t.auto = false; if (m.threadId === curBy[room]) paintHead(t); }
+    delete thrPend[t.uid]; await dbPut('threads', t);
+  }
+  function paintHead(t) { $('thrTitle').textContent = t.title; $('thrTitle').title = t.title; }
+  async function thrGreet() {
+    if (room !== 'talk' || !talkReady || !window.GrauTalk.act) return;
+    const g = window.GrauTalk.act(null, 'greet', level); if (!g || !g.text) return;
+    const m = await saveMsg({ role: 'assistant', text: g.text, raw: g.text, emo: g.emo, src: 'rule', ts: Date.now(), room });
+    addMsg(m, true); toBottom(); emote(g.emo || 'idle');
+  }
+  async function thrNewConv() {
+    if (busy) return toast('応答中です');
+    const t0 = await thrFor(room);
+    const used = (await dbAll('messages')).some(m => m.threadId === t0.uid && m.role === 'user');
+    closePanels();
+    if (!used) { msgBox.focus(); return; }
+    const t = await thrNewRec(room); await thrSet(t); await loadRoom(); await thrGreet(); msgBox.focus();
+  }
+  async function thrOpen(t) {
+    if (busy && t.uid !== curBy[room]) return toast('応答中です');
+    await thrSet(t); closePanels(); await loadRoom();
+  }
+  async function thrDelete(t) {
+    if (busy && t.uid === curBy[t.room || 'talk']) return toast('応答中です');
+    for (const m of (await dbAll('messages')).filter(x => x.threadId === t.uid)) await dbDel('messages', m.id);
+    if (thrPend[t.uid]) delete thrPend[t.uid]; else await dbDel('threads', t.uid);
+    threads = threads.filter(x => x.uid !== t.uid);
+    if (curBy[t.room || 'talk'] === t.uid) {
+      delete curBy[t.room || 'talk'];
+      const had = threads.some(x => (x.room || 'talk') === (t.room || 'talk'));
+      await loadRoom(); if (!had) await thrGreet();
+    }
+    await renderThreads();
+  }
+  function startRename(t, node) {
+    const inp = el('input', { class: 'tren', value: t.title, maxLength: 60 });
+    node.replaceWith(inp); inp.focus(); inp.select();
+    let done = false;
+    const fin = async (save) => {
+      if (done) return; done = true;
+      const v = inp.value.trim();
+      if (save && v && v !== t.title) { t.title = v; t.auto = false; await dbPut('threads', t); if (t.uid === curBy[room]) paintHead(t); }
+      renderThreads();
+    };
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); fin(true); } else if (e.key === 'Escape') fin(false); };
+    inp.onblur = () => fin(true);
+  }
+  async function renderThreads(rename) {
+    const box = $('thrList'); const q = $('thrSearch').value;
+    const mb = new Map();
+    (await dbAll('messages')).forEach(m => { if (m.threadId) { if (!mb.has(m.threadId)) mb.set(m.threadId, []); mb.get(m.threadId).push(m); } });
+    for (const l of mb.values()) l.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    const list = TH().searchThreads(threads.filter(t => (t.room || 'talk') === room), mb, q);
+    box.textContent = '';
+    if (!list.length) box.append(el('div', { class: 'empty' }, q ? '見つかりません' : '会話はありません'));
+    for (const { t, snip } of list) {
+      const prev = snip || TH().previewOf(mb.get(t.uid));
+      const tt = el('span', { class: 'tt' }, t.title);
+      const body = el('button', { type: 'button', class: 'tb', onclick: () => thrOpen(t) }, tt, el('small', {}, fmtDT(t.updated || t.ts) + (prev ? '　' + prev : '')));
+      const del = el('button', { type: 'button', class: 'tdel', 'aria-label': '削除' }, '削除'); twoTap(del, () => thrDelete(t));
+      const row = el('div', { class: 'thr' + (t.uid === curBy[room] ? ' on' : '') }, body, el('button', { type: 'button', class: 'tedit', 'aria-label': '名前を変える', onclick: () => startRename(t, tt) }, '✎'), del);
+      row.dataset.uid = t.uid; box.append(row);
+      if (rename === t.uid) startRename(t, tt);
+    }
+    $('thrRoom').textContent = roomName(room);
+  }
+  function closePanels() {
+    let any = false;
+    ['thrPanel', 'arcPanel'].forEach(i => { if (!$(i).hidden) { $(i).hidden = true; any = true; } });
+    return any;
+  }
+  async function openThreads(rename) { closeMenu(); $('arcPanel').hidden = true; $('thrSearch').value = ''; $('thrPanel').hidden = false; await renderThreads(rename); }
+  $('thrBtn').onclick = () => { if ($('thrPanel').hidden) openThreads(); else closePanels(); };
+  $('thrX').onclick = closePanels; $('arcX').onclick = closePanels;
+  $('thrNew').onclick = thrNewConv; $('thrNew2').onclick = thrNewConv;
+  $('thrSearch').addEventListener('input', () => renderThreads());
+  { let t = null, long = false; const b = $('thrTitle');
+    b.addEventListener('pointerdown', () => { long = false; clearTimeout(t); t = setTimeout(() => { long = true; openThreads(curBy[room]); }, 520); });
+    ['pointerup', 'pointermove', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, () => clearTimeout(t)));
+    b.addEventListener('click', () => { if (long) { long = false; return; } if ($('thrPanel').hidden) openThreads(); else closePanels(); }); }
+
+  // reply archive
+  function starBtn(m) {
+    const on = arcSet.has(TH().arcKey(m.threadId, m.ts));
+    const b = el('button', { type: 'button', class: 'star' + (on ? ' on' : ''), 'aria-label': on ? '保存を外す' : '保存', 'aria-pressed': String(on) }, on ? '★' : '☆');
+    b.onclick = async (e) => { e.stopPropagation(); await arcToggle(m); const n = starBtn(m); b.replaceWith(n); };
+    return b;
+  }
+  async function arcToggle(m) {
+    const key = TH().arcKey(m.threadId, m.ts);
+    if (arcSet.has(key)) {
+      const it = arc.find(a => TH().arcKey(a.threadId, a.msgTs) === key);
+      if (it) { await dbDel('archive', it.id); arc = arc.filter(x => x !== it); }
+      arcSet.delete(key); toast('保存を外しました');
+    } else {
+      const t = threads.find(x => x.uid === m.threadId);
+      const it = TH().makeArchive(m, history, t, Date.now()); it.id = await dbPut('archive', it);
+      arc.push(it); arcSet.add(key); toast('保存しました');
+    }
+    [...log.children].forEach(r => { if (r._m === m) { const o = r.querySelector('.star'); if (o) o.replaceWith(starBtn(m)); } });
+    if (!$('arcPanel').hidden) renderArchive();
+  }
+  function renderArchive() {
+    const box = $('arcList'), list = TH().searchArchive(arc, $('arcSearch').value);
+    box.textContent = '';
+    if (!list.length) box.append(el('div', { class: 'empty' }, $('arcSearch').value ? '見つかりません' : '保存した返答はまだありません'));
+    list.forEach(it => {
+      const txt = el('div', { class: 'at' }, it.text);
+      txt.onclick = () => txt.classList.toggle('open');
+      const memo = el('textarea', { class: 'am', rows: 2, placeholder: 'メモ', value: it.memo || '' }); memo.hidden = !it.memo;
+      memo.onblur = async () => { const v = memo.value.trim(); if (v !== (it.memo || '')) { it.memo = v; await dbPut('archive', it); } };
+      const exists = threads.some(t => t.uid === it.threadId);
+      const del = el('button', { type: 'button' }, '削除'); twoTap(del, async () => { await dbDel('archive', it.id); arc = arc.filter(x => x !== it); arcSet.delete(TH().arcKey(it.threadId, it.msgTs)); renderArchive(); [...log.children].forEach(r => { if (r._m && r._m.threadId === it.threadId && r._m.ts === it.msgTs) { const o = r.querySelector('.star'); if (o) o.replaceWith(starBtn(r._m)); } }); });
+      const btns = el('div', { class: 'ab' },
+        exists ? el('button', { type: 'button', class: 'ago', onclick: () => arcJump(it) }, '元の会話') : el('span', { class: 'gone' }, '元の会話は削除済み'),
+        el('button', { type: 'button', class: 'acp', onclick: () => { copyText(it.text); toast('コピーしました'); } }, 'コピー'),
+        el('button', { type: 'button', class: 'amemo', onclick: () => { memo.hidden = !memo.hidden; if (!memo.hidden) memo.focus(); } }, 'メモ'), del);
+      box.append(el('div', { class: 'arc' }, el('div', { class: 'aq' }, (it.question ? 'Q. ' + TH().oneLine(it.question, 60) : '') ), txt, memo, el('small', {}, fmtDT(it.savedAt) + '　' + (it.threadTitle || '')), btns));
+    });
+  }
+  async function arcJump(it) {
+    const t = threads.find(x => x.uid === it.threadId); if (!t) return toast('元の会話はありません');
+    if (busy) return toast('応答中です');
+    room = t.room || 'talk'; lang = langFor(room); await setSetting('room', room); await thrSet(t);
+    closePanels(); closeSearch(); paintRoom(); await loadRoom({ focusTs: it.msgTs });
+  }
+  $('arcBtn').onclick = async () => { if (!$('arcPanel').hidden) return closePanels(); closeMenu(); $('thrPanel').hidden = true; await thrLoad(); $('arcSearch').value = ''; $('arcPanel').hidden = false; renderArchive(); };
+  $('arcSearch').addEventListener('input', renderArchive);
+
   /* ---------- room menu / search / scroll button ---------- */
   let resetArmed = false;
   $('roomMenuBtn').onclick = (e) => {
     e.stopPropagation(); resetArmed = false;
     const items = [['会話をリセット', async () => {
       if (busy) return toast('応答中です');
-      for (const m of (await dbAll('messages')).filter(x => (x.room || 'talk') === room)) await dbDel('messages', m.id);
+      { const th = await thrFor(room); for (const m of (await dbAll('messages')).filter(x => x.threadId === th.uid)) await dbDel('messages', m.id); if (!th.legacy && th.title !== TH().DEFAULT_TITLE) { th.title = TH().DEFAULT_TITLE; th.auto = true; await dbPut('threads', th); } }
       await loadRoom(); toast(roomName(room) + 'の会話を消しました');
     }]];
     items.keep = (label) => { if (!resetArmed) { resetArmed = true; const b = [...menu.children].find(x => x.textContent === label); if (b) b.textContent = '本当に消す'; return true; } return false; };
@@ -1763,7 +1945,7 @@
     await loadRoom();
     msgBox.value = m.text; autosize(); syncSend(); msgBox.focus();
   }
-  window.grauBack = () => { if (composing) { closeCompose(); return true; } if (!$('bookDlg').hidden) { $('bookDlg').hidden = true; return true; } if (!menu.hidden) { closeMenu(); return true; } if (!$('touch').classList.contains('on')) { showTab('touch'); return true; } return false; };
+  window.grauBack = () => { if (closePanels()) return true; if (composing) { closeCompose(); return true; } if (!$('bookDlg').hidden) { $('bookDlg').hidden = true; return true; } if (!menu.hidden) { closeMenu(); return true; } if (!$('touch').classList.contains('on')) { showTab('touch'); return true; } return false; };
 
   /* ---------- tabs ---------- */
   function showTab(n) {
@@ -1874,7 +2056,7 @@
   $('dlModel').onclick = () => { const u = $('dlUrl').value.trim(); if (!u) return; NATIVE ? window.GrauNative.downloadModel(u) : toast('アプリ版でのみ使えます'); };
   $('dlCancel').onclick = () => NATIVE && window.GrauNative.cancelDownload();
   $('delModel').onclick = () => NATIVE && window.GrauNative.deleteModel();
-  $('clearChat').onclick = async () => { await dbClear('messages'); await setSetting('lastSummarized', 0); await loadRoom(); toast('会話履歴を消しました'); };
+  $('clearChat').onclick = async () => { await dbClear('messages'); await dbClear('threads'); curBy = {}; await setSetting('lastSummarized', 0); await loadRoom(); toast('会話履歴を消しました'); };
 
   /* ---------- export / import ---------- */
   async function exportAll() {
@@ -1980,6 +2162,6 @@
     if (!did) await maybeInitiate('resume');
     pushQueue();
     armIdle(MIN10);
-    window.grauDebug = { wx: () => ({ wxCity, wxData }), wxSet: wxSetCity, wxLine, facts: factsAll, cmd: memoryCmd, wr: () => ({ wr, wf, ct, wTopics, emo: pendingEmo }), wPace: () => wPace(), wWrite: writeLogs, sync: () => syncRun(true), syMeta: () => syMeta, syData: syLocalData, contodo: () => ({ ct, err: ctErr, block: ctBlock() }), ctRead: readContodo, agenda: agendaOpen, initiate: async () => { const it = window.GrauTalk.pickInitiate(await talkCtx()); if (it) await postInitiate(it); return !!it; }, history: () => history, aff: () => aff, level: () => level, setPts: async (p) => { aff.pts = p; level = levelOf(p); await saveAff(); paintAff(); postAff(); }, cur: () => cur, lastSystem: () => lastSystem, setRoom, books: () => bookCache, news: () => newsItems, newsLine: async () => { const l = await newsLine(true); if (l) await showLine(l); return !!l; }, room: () => room, talkReady: () => talkReady, queue: pushQueue };
+    window.grauDebug = { thr: () => ({ threads: threads.filter(t => !thrPend[t.uid]), arc, curBy }), wx: () => ({ wxCity, wxData }), wxSet: wxSetCity, wxLine, facts: factsAll, cmd: memoryCmd, wr: () => ({ wr, wf, ct, wTopics, emo: pendingEmo }), wPace: () => wPace(), wWrite: writeLogs, sync: () => syncRun(true), syMeta: () => syMeta, syData: syLocalData, contodo: () => ({ ct, err: ctErr, block: ctBlock() }), ctRead: readContodo, agenda: agendaOpen, initiate: async () => { const it = window.GrauTalk.pickInitiate(await talkCtx()); if (it) await postInitiate(it); return !!it; }, history: () => history, aff: () => aff, level: () => level, setPts: async (p) => { aff.pts = p; level = levelOf(p); await saveAff(); paintAff(); postAff(); }, cur: () => cur, lastSystem: () => lastSystem, setRoom, books: () => bookCache, news: () => newsItems, newsLine: async () => { const l = await newsLine(true); if (l) await showLine(l); return !!l; }, room: () => room, talkReady: () => talkReady, queue: pushQueue };
   })();
 })();
