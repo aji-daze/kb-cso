@@ -252,6 +252,71 @@ const HOLD = {
 const _v = new THREE.Vector3();
 
 // floating symbols (billboard sprites)
+// ---------- seasonal accessories (by date; ?season=xmas|winter|newyear|valentine|sakura|halloween|tsukimi to preview) ----------
+const SEASON = {};
+{ // santa hat
+  const g = new THREE.Group(), red = std(0xc8434b, { roughness: 0.7 }), fur = std(0xf5f5f2, { roughness: 1 });
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.62, 32), red); cone.position.y = 0.3; cone.rotation.z = -0.25; cone.position.x = 0.06; g.add(cone);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.075, 12, 36), fur); rim.rotation.x = Math.PI / 2; g.add(rim);
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), fur); pom.position.set(0.2, 0.6, 0); g.add(pom);
+  g.position.set(0.12, 0.86, 0.04); g.rotation.z = -0.28; g.rotation.x = -0.08; g.visible = false; turn.add(g); SEASON.hat = g; }
+{ // scarf
+  const g = new THREE.Group(), wool = std(0x5f86ad, { roughness: 1 }), stripe = std(0xe9edf2, { roughness: 1 });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.1, 14, 48), wool); ring.rotation.x = Math.PI / 2; ring.scale.set(1, 1.04, 1); g.add(ring);
+  const tail1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.42, 0.07), wool); tail1.position.set(-0.38, -0.2, 0.76); tail1.rotation.z = 0.12; tail1.rotation.x = -0.25; g.add(tail1);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(0.205, 0.05, 0.075), stripe); band.position.set(-0.405, -0.34, 0.79); band.rotation.copy(tail1.rotation); g.add(band);
+  g.position.y = -0.56; g.visible = false; turn.add(g); SEASON.scarf = g; }
+{ // kagami mochi (new year)
+  const g = new THREE.Group(), w = std(0xf7f5ee, { roughness: 0.6 });
+  const stand = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, 0.62), std(0xd9b98a)); stand.position.y = 0.07; g.add(stand);
+  const m1 = new THREE.Mesh(new THREE.SphereGeometry(0.27, 24, 16), w); m1.scale.set(1, 0.5, 1); m1.position.y = 0.25; g.add(m1);
+  const m2 = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 16), w); m2.scale.set(1, 0.55, 1); m2.position.y = 0.43; g.add(m2);
+  const o = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), std(0xf09a2e)); o.position.y = 0.58; g.add(o);
+  g.position.set(-1.35, -0.98, 0.3); g.visible = false; root.add(g); SEASON.mochi = g; }
+{ // chocolate box (valentine)
+  const g = new THREE.Group();
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.42), std(0x7a3b45, { roughness: 0.5 })); box.position.y = 0.1; g.add(box);
+  const r1 = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.21, 0.06), std(0xf2b6c6)); r1.position.y = 0.1; g.add(r1);
+  const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.21, 0.44), std(0xf2b6c6)); r2.position.y = 0.1; g.add(r2);
+  const bow = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.025, 8, 16), std(0xf2b6c6)); bow.position.y = 0.24; g.add(bow);
+  g.position.set(1.3, -0.98, 0.45); g.rotation.y = -0.4; g.visible = false; root.add(g); SEASON.choco = g; }
+{ // pumpkin (halloween)
+  const g = new THREE.Group(), or = std(0xe58a2c, { roughness: 0.7 });
+  for (let i = 0; i < 6; i++) { const lobe = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 14), or); lobe.scale.set(0.6, 0.85, 1); const a = i / 6 * Math.PI; lobe.rotation.y = a; lobe.position.y = 0.2; g.add(lobe); }
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.12, 8), std(0x5d6b3a)); stem.position.y = 0.42; g.add(stem);
+  g.position.set(1.3, -0.98, 0.35); g.visible = false; root.add(g); SEASON.pumpkin = g; }
+{ // tsukimi dango
+  const g = new THREE.Group(), w = std(0xf7f5ee, { roughness: 0.6 });
+  const stand = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 0.55), std(0xd9b98a)); stand.position.y = 0.06; g.add(stand);
+  [[-0.1, 0.2, -0.1], [0.1, 0.2, -0.1], [-0.1, 0.2, 0.1], [0.1, 0.2, 0.1], [0, 0.36, 0]].forEach(([x, y, z]) => { const d = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), w); d.position.set(x, y, z); g.add(d); });
+  g.position.set(1.3, -0.98, 0.35); g.visible = false; root.add(g); SEASON.dango = g; }
+// sakura petals
+const petals = [];
+{ const pm = new THREE.MeshStandardMaterial({ color: 0xf5c6d3, roughness: 0.8, side: THREE.DoubleSide });
+  const geo = new THREE.CircleGeometry(0.05, 10);
+  for (let i = 0; i < 28; i++) { const m = new THREE.Mesh(geo, pm); m.scale.set(1, 0.65, 1); m.visible = false; m.userData = { x: (Math.random() - 0.5) * 4, y: Math.random() * 4 - 1.2, z: (Math.random() - 0.5) * 1.5, s: 0.15 + Math.random() * 0.2, p: Math.random() * 6 }; scene.add(m); petals.push(m); } }
+function seasonNow(d) {
+  const ov = params.get('season'); if (ov) return { xmas: ov === 'xmas', winter: ov === 'winter' || ov === 'xmas', newyear: ov === 'newyear', valentine: ov === 'valentine', sakura: ov === 'sakura', halloween: ov === 'halloween', tsukimi: ov === 'tsukimi' };
+  const m = d.getMonth() + 1, day = d.getDate(), md = m * 100 + day;
+  return { xmas: md >= 1220 && md <= 1225, winter: m === 12 || m <= 2, newyear: md >= 101 && md <= 107, valentine: md >= 210 && md <= 214,
+    sakura: md >= 325 && md <= 415, halloween: md >= 1025 && md <= 1031, tsukimi: md >= 910 && md <= 925 };
+}
+let season = seasonNow(new Date());
+setInterval(() => { season = seasonNow(new Date()); seasonVis(); }, 10 * 60 * 1000);
+function seasonVis() {
+  const P = (k) => PROPS[k] && PROPS[k].visible;
+  const wrapped = P('blanket'), headBusy = wrapped || P('crown');
+  SEASON.hat.visible = season.xmas && !headBusy;
+  SEASON.scarf.visible = season.winter && !wrapped && stateName !== 'sleepy';
+  SEASON.mochi.visible = season.newyear; SEASON.choco.visible = season.valentine; SEASON.pumpkin.visible = season.halloween; SEASON.dango.visible = season.tsukimi;
+  petals.forEach(p => { p.visible = season.sakura; });
+}
+function tickSeason(dt, t) {
+  if (!season.sakura) return;
+  petals.forEach(p => { const u = p.userData; u.y -= dt * u.s; if (u.y < -1.3) { u.y = 2.8; u.x = (Math.random() - 0.5) * 4; }
+    p.position.set(u.x + Math.sin(t * 0.8 + u.p) * 0.25, u.y, u.z); p.rotation.set(t * 0.9 + u.p, t * 0.6 + u.p, 0); });
+}
+
 function symbolTex(kind) {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
   g.lineJoin = 'round'; g.lineCap = 'round';
@@ -478,6 +543,7 @@ function setEmotion(name) {
   else symbol.visible = false;
   mat.color.set(s.face === 'sad' ? 0x8e94a6 : COL.body);
   drawFace(EXPR[s.face]);
+  seasonVis();
   post({ type: 'state', value: name });
   return true;
 }
@@ -652,7 +718,7 @@ function tick() {
   shadow.scale.setScalar(1 - root.position.y * 0.6);
   const ck = composeK + ((composeOn ? 1 : 0) - composeK) * Math.min(1, dt * 5);
   if (Math.abs(ck - composeK) > 1e-4) { composeK = ck; applyCamera(); }
-  tickAction(dt, t);
+  tickAction(dt, t); tickSeason(dt, t);
   if (!action) autonomy(performance.now());
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
