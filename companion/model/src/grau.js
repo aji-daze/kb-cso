@@ -295,6 +295,20 @@ const petals = [];
 { const pm = new THREE.MeshStandardMaterial({ color: 0xf5c6d3, roughness: 0.8, side: THREE.DoubleSide });
   const geo = new THREE.CircleGeometry(0.05, 10);
   for (let i = 0; i < 28; i++) { const m = new THREE.Mesh(geo, pm); m.scale.set(1, 0.65, 1); m.visible = false; m.userData = { x: (Math.random() - 0.5) * 4, y: Math.random() * 4 - 1.2, z: (Math.random() - 0.5) * 1.5, s: 0.15 + Math.random() * 0.2, p: Math.random() * 6 }; scene.add(m); petals.push(m); } }
+// weather particles (app sends {type:'weather', kind}; ?weather=雨|雪 to preview)
+const wx = { kind: params.get('weather') || '', rain: [], snow: [] };
+{ const rm = new THREE.MeshBasicMaterial({ color: 0x9fb4cc, transparent: true, opacity: 0.45 });
+  const rg = new THREE.BoxGeometry(0.008, 0.16, 0.008);
+  for (let i = 0; i < 60; i++) { const m = new THREE.Mesh(rg, rm); m.visible = false; m.userData = { x: (Math.random() - 0.5) * 4.4, y: Math.random() * 4.2 - 1.3, z: (Math.random() - 0.5) * 1.6 - 0.3, s: 3.2 + Math.random() * 1.2 }; scene.add(m); wx.rain.push(m); }
+  const sm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+  const sg = new THREE.SphereGeometry(0.022, 8, 6);
+  for (let i = 0; i < 40; i++) { const m = new THREE.Mesh(sg, sm); m.visible = false; m.userData = { x: (Math.random() - 0.5) * 4.4, y: Math.random() * 4.2 - 1.3, z: (Math.random() - 0.5) * 1.6 - 0.3, s: 0.22 + Math.random() * 0.18, p: Math.random() * 6 }; scene.add(m); wx.snow.push(m); } }
+function setWeather(kind) { wx.kind = kind || ''; const r = /雨|雷/.test(wx.kind), sn = /雪/.test(wx.kind); wx.rain.forEach(m => { m.visible = r; }); wx.snow.forEach(m => { m.visible = sn; }); }
+function tickWeather(dt, t) {
+  if (wx.rain[0].visible) wx.rain.forEach(m => { const u = m.userData; u.y -= dt * u.s; if (u.y < -1.3) { u.y = 2.9; u.x = (Math.random() - 0.5) * 4.4; } m.position.set(u.x, u.y, u.z); });
+  if (wx.snow[0].visible) wx.snow.forEach(m => { const u = m.userData; u.y -= dt * u.s; if (u.y < -1.3) { u.y = 2.9; u.x = (Math.random() - 0.5) * 4.4; } m.position.set(u.x + Math.sin(t * 0.7 + u.p) * 0.18, u.y, u.z); });
+}
+setWeather(wx.kind);
 function seasonNow(d) {
   const ov = params.get('season'); if (ov) return { xmas: ov === 'xmas', winter: ov === 'winter' || ov === 'xmas', newyear: ov === 'newyear', valentine: ov === 'valentine', sakura: ov === 'sakura', halloween: ov === 'halloween', tsukimi: ov === 'tsukimi' };
   const m = d.getMonth() + 1, day = d.getDate(), md = m * 100 + day;
@@ -718,7 +732,7 @@ function tick() {
   shadow.scale.setScalar(1 - root.position.y * 0.6);
   const ck = composeK + ((composeOn ? 1 : 0) - composeK) * Math.min(1, dt * 5);
   if (Math.abs(ck - composeK) > 1e-4) { composeK = ck; applyCamera(); }
-  tickAction(dt, t); tickSeason(dt, t);
+  tickAction(dt, t); tickSeason(dt, t); tickWeather(dt, t);
   if (!action) autonomy(performance.now());
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
@@ -830,6 +844,7 @@ function onMessage(e) {
     if (m.type === 'emotion' && performance.now() - lastPet < 3000 && ['fond', 'sulk', 'shy', 'relax', 'happy'].includes(m.value)) return;
     if (m.type === 'compose') { composeOn = !!m.value; return; }
     if (m.type === 'action') { startAction(m.value); return; }
+    if (m.type === 'weather') { setWeather(String(m.kind || '')); return; }
     if (m.type === 'affection') { affection = Math.max(0, Math.min(4, m.value | 0)); return; }
     if (m.type === 'emotion' && action) return;
     if (m.type === 'emotion') { setEmotion(m.value); lastInput = performance.now(); }
