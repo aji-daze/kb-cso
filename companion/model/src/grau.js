@@ -106,15 +106,17 @@ const lensMat = new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.0
 renderer.localClippingEnabled = true;
 const faceDir = (X, Y) => { const ph = Math.PI / 2 - PHI_W / 2 + (X / FW) * PHI_W, th = TH0 + (Y / FH) * TH_L;
   return new THREE.Vector3(-Math.cos(ph) * Math.sin(th), Math.cos(th), Math.sin(ph) * Math.sin(th)); };
-const lenses = [-1, 1].map(side => {
-  const th = TH0 + (0.58 + 14 / FH) * TH_L, ph = Math.PI / 2 + side * (206.5 / FW) * PHI_W;
-  const n = new THREE.Vector3(-Math.cos(ph) * Math.sin(th), Math.cos(th), Math.sin(ph) * Math.sin(th));
+// 3D dome over the iris only (follows the iris; clipped by the eyelid line)
+const Z1 = new THREE.Vector3(0, 0, 1);
+const lenses = [-1, 1].map(() => {
   const lm = lensMat.clone(); lm.clippingPlanes = [new THREE.Plane()];
   const m = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), lm);
-  m.userData = { n, local: new THREE.Plane() };
-  m.scale.set(0.24, 0.225, 0.07); m.position.copy(n).multiplyScalar(R * 0.985);
-  m.lookAt(n.clone().multiplyScalar(2)); m.renderOrder = 3; body.add(m); return m;
+  m.userData = { local: new THREE.Plane() }; m.renderOrder = 3; body.add(m); return m;
 });
+function placeLens(L, ix, iy, ir) {
+  const n = faceDir(FW / 2 + ix * 1.75, FH * 0.58 + iy * 1.75), a = ir * 1.75 / FW * PHI_W;
+  L.position.copy(n).multiplyScalar(R * 0.99); L.quaternion.setFromUnitVectors(Z1, n); L.scale.set(a, a, a * 0.32);
+}
 
 // ---------- props ----------
 function makeBook() {
@@ -466,7 +468,7 @@ function drawFace(ex) {
     const topY = cy - rh + lid * rh * 2;
     const tiltDy = ex.tilt * 90 * side * -1; // inner corner side = toward center
     { const L = lenses[side < 0 ? 0 : 1], toC = (x, y) => faceDir(FW / 2 + x * 1.75, FH * 0.58 + y * 1.75);
-      const p1 = toC(cx - rw, topY - tiltDy), p2 = toC(cx + rw, topY + tiltDy), n = L.userData.n;
+      const p1 = toC(cx - rw, topY - tiltDy), p2 = toC(cx + rw, topY + tiltDy), n = toC(cx, cy);
       const nrm = new THREE.Vector3().subVectors(p2, p1).cross(n).normalize();
       if (nrm.dot(toC(cx, cy + rh + 20).sub(p1)) < 0) nrm.negate();
       L.userData.local.setFromNormalAndCoplanarPoint(nrm, p1); }
@@ -475,11 +477,10 @@ function drawFace(ex) {
     g.beginPath();
     g.moveTo(cx - rw - 10, topY - tiltDy); g.lineTo(cx + rw + 10, topY + tiltDy);
     g.lineTo(cx + rw + 10, cy + rh + 10); g.lineTo(cx - rw - 10, cy + rh + 10); g.closePath(); g.clip();
-    const wg = g.createLinearGradient(0, cy - rh, 0, cy + rh);
-    wg.addColorStop(0, '#c6d0df'); wg.addColorStop(0.35, '#eef3f9'); wg.addColorStop(1, '#f8fbfe');
-    g.fillStyle = wg; g.fillRect(cx - rw, cy - rh, rw * 2, rh * 2);
+    g.fillStyle = '#f4f7fb'; g.fillRect(cx - rw, cy - rh, rw * 2, rh * 2);
     const look = (ex.look || 0) + lookX;
     const ix = cx + look * 30, iy = cy + 6 + lookY * 15, ir = 62 * (ex.irisScale || 1);
+    placeLens(lenses[side < 0 ? 0 : 1], ix, iy, ir);
     // iris: deep top, glowing bottom
     const gr = g.createRadialGradient(ix, iy + ir * 0.45, ir * 0.1, ix, iy, ir);
     gr.addColorStop(0, '#d9f3ff'); gr.addColorStop(0.35, '#8cc6e2'); gr.addColorStop(0.75, '#4b84aa'); gr.addColorStop(1, '#264a6a');
