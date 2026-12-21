@@ -124,12 +124,13 @@ const Timeline = (() => {
       const live = today ? (st <= cur && en > cur ? ' now' : (en <= cur ? ' past' : '')) : '';
       const lane = b._lane || 0;
       const n = b._lanes || 1;
-      const ro = b.src === 'contodo';
+      const ro = b.src === 'contodo' && !b.ev; // シフトだけは ConTodo で直す。予定は動かせる
+      const ct = b.src === 'contodo';
       const rep = b.repeat && b.repeat !== 'none' ? '<i class="rep" title="繰り返し">↻</i>' : '';
       const short = hgt < 38 ? ' short' : '';
       html += `<div class="block k-${b.kind || 'work'}${live}${short}${ro ? ' ro' : ''}" data-id="${b.id}"
         style="${b.color ? `--kc:${b.color};` : ''}top:${top}px;height:${hgt}px;left:calc(52px + (100% - 56px) * ${lane} / ${n});width:calc((100% - 56px) / ${n} - 3px)">
-        <b>${rep}${esc(b.title)}</b><span class="when">${b.start}–${b.end}<em>${durLabel(U.min(b.end) - st)}</em>${ro ? ' · ConTodo' : ''}</span>
+        <b>${rep}${esc(b.title)}</b><span class="when">${b.start}–${b.end}<em>${durLabel(U.min(b.end) - st)}</em>${ct ? ' · ConTodo' : ''}</span>
         ${ro ? '' : '<i class="grip" aria-hidden="true"></i>'}</div>`;
     });
 
@@ -292,7 +293,13 @@ const Timeline = (() => {
   }
 
   // ---------- ドラッグで動かす・長さを変える ----------
-  function blockById(id) { return Store.get().blocks.find((x) => x.id === id); }
+  function blockById(id) {
+    if (String(id).indexOf('ct-e-') === 0) {
+      // ConTodo の予定：動かした結果は ConTodo の予定に書き戻す
+      return (Bridge.available() ? Bridge.blocks(viewKey()) : []).find((x) => x.id === id) || null;
+    }
+    return Store.get().blocks.find((x) => x.id === id);
+  }
 
   function onDown(e) {
     const el = e.target.closest('.block');
@@ -354,6 +361,11 @@ const Timeline = (() => {
     swallowClick = true;
     setTimeout(() => { swallowClick = false; }, 50);
     if (d.nst === d.st && d.nen === d.en) { render(); return; }
+    if (d.b.ev) {
+      Bridge.moveEvent(d.b.ev, U.hm(d.nst), U.hm(d.nen));
+      render();
+      return;
+    }
     d.b.start = U.hm(d.nst);
     d.b.end = U.hm(d.nen);
     Store.save();

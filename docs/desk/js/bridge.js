@@ -82,6 +82,14 @@ const Bridge = (() => {
     });
   }
 
+  // ConTodo の予定の時刻を変える（DESK で長押しして動かしたとき）
+  function moveEvent(id, start, end) {
+    return write((s) => {
+      const e = s.events.find((x) => x.id === id);
+      if (e) { e.start = start; e.end = end; }
+    });
+  }
+
   // 読み直してから書く
   function write(fn) {
     const s = state();
@@ -141,7 +149,7 @@ const Bridge = (() => {
       out.push({
         id: 'ct-e-' + e.id, title: e.title,
         start: e.start, end: e.end || U.hm(U.min(e.start) + 60),
-        kind: 'meet', repeat: 'none', date: dateKey, src: 'contodo',
+        kind: 'meet', repeat: 'none', date: dateKey, src: 'contodo', ev: e.id,
         color: okColor(e.color), ref: e.date,
       });
     });
@@ -221,5 +229,5 @@ const Bridge = (() => {
     }, 4000);
   }
 
-  return { available, deskData, writeDesk, addEvent, host, syncInfo, addTask, allDay, state, tasks, advance, undone, blocks, focus, logSession, runningTimer, watch };
+  return { available, deskData, writeDesk, addEvent, moveEvent, host, syncInfo, addTask, allDay, state, tasks, advance, undone, blocks, focus, logSession, runningTimer, watch };
 })();
