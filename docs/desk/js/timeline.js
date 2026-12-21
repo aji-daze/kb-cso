@@ -255,6 +255,14 @@ const Timeline = (() => {
       kind: U.el('blkKind').value,
     };
     const cur = editing && s.blocks.find((b) => b.id === editing);
+    // 新しい1回きりの予定は ConTodo の予定にする（カレンダー・ほかの端末・通知にも届く）
+    if (!cur && repeat === 'none' && Bridge.available()) {
+      Bridge.addEvent({ title: data.title, date: viewKey(), start, end, note: '', color: '' });
+      close();
+      render();
+      toast('ConTodo の予定に入れた');
+      return;
+    }
     if (cur) {
       // 繰り返しの種類を変えたときは、いま見ている日を基準にする
       if (repeat !== cur.repeat) { data.date = viewKey(); data.dow = view.getDay(); }
@@ -428,6 +436,13 @@ const Timeline = (() => {
     if (!rows.length) return;
     const s = Store.get();
     const rep = U.el('bulkRepeat').value;
+    if (rep === 'none' && Bridge.available()) {
+      rows.forEach((r) => Bridge.addEvent({ title: r.title, date: viewKey(), start: r.start, end: r.end, note: '', color: '' }));
+      U.el('bulkModal').hidden = true;
+      render();
+      toast(`${rows.length}件を ConTodo の予定に入れた`);
+      return;
+    }
     rows.forEach((r) => s.blocks.push(Object.assign({ id: U.id(), repeat: rep, date: viewKey(), dow: view.getDay() }, r)));
     Store.save();
     U.el('bulkModal').hidden = true;

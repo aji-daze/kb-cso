@@ -292,6 +292,7 @@
 
     renderAll();
     Clock.start();
+    Store.attach();
     Store.subscribe(publishSnapshot);
     // ConTodo 側の変更を拾って描き直す
     Bridge.watch(renderAll);

@@ -62,6 +62,26 @@ const Bridge = (() => {
 
   function okColor(c) { return /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : ''; }
 
+  // DESK の共有データ（繰り返しの時間ブロック・メモ・リンク）。ConTodo の同期ファイルに乗る
+  function deskData() {
+    const s = state();
+    return s && s.desk && typeof s.desk === 'object' ? s.desk : null;
+  }
+  function writeDesk(fn) {
+    return write((s) => {
+      if (!s.desk || typeof s.desk !== 'object') s.desk = {};
+      fn(s.desk);
+      s.desk.upd = Date.now();
+    });
+  }
+
+  // 1回きりの予定は ConTodo の予定として作る（ConTodo のカレンダーにも出て、通知も届く）
+  function addEvent(ev) {
+    return write((s) => {
+      s.events.push(Object.assign({ id: Math.random().toString(36).slice(2, 10) }, ev));
+    });
+  }
+
   // 読み直してから書く
   function write(fn) {
     const s = state();
@@ -201,5 +221,5 @@ const Bridge = (() => {
     }, 4000);
   }
 
-  return { available, host, syncInfo, addTask, allDay, state, tasks, advance, undone, blocks, focus, logSession, runningTimer, watch };
+  return { available, deskData, writeDesk, addEvent, host, syncInfo, addTask, allDay, state, tasks, advance, undone, blocks, focus, logSession, runningTimer, watch };
 })();

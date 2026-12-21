@@ -86,12 +86,59 @@ const Store = (() => {
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
-  function save() {
+  // ---------- ConTodo との共有 ----------
+  // 時間ブロック（繰り返し）・メモ・リンクは ConTodo のデータ（state.desk）に入れる。
+  // ConTodo の同期ファイルに乗るので、ほかの端末の DESK にも届く。
+  // 壁紙・テーマ・タイマーなど、この端末の画面の設定は desk.v1 にだけ置く。
+  const SHARED = ['blocks', 'notes', 'links'];
+  let sharedJson = '';
+  let attached = false; // attach() のあとだけ ConTodo へ書く（移す前に上書きしないため）
+  const sharedOf = (o) => JSON.stringify(SHARED.map((k) => o[k]));
+
+  // ConTodo 側の内容を、手元の state に重ねる
+  function overlay() {
+    const d = typeof Bridge !== 'undefined' && Bridge.available() ? Bridge.deskData() : null;
+    if (!d) return false;
+    SHARED.forEach((k) => { if (d[k] !== undefined) state[k] = clone(d[k]); });
+    sharedJson = sharedOf(state);
+    return true;
+  }
+
+  // 起動時に1回。初めてなら、この端末の分を ConTodo へ移す（1回きりの予定は ConTodo の予定にする）
+  function attach() {
+    if (typeof Bridge === 'undefined' || !Bridge.available()) return;
+    attached = true;
+    const d = Bridge.deskData();
+    if (!d || !d.migrated) {
+      const local = state.blocks || [];
+      const once = local.filter((b) => !b.repeat || b.repeat === 'none');
+      const keep = local.filter((b) => b.repeat && b.repeat !== 'none');
+      once.forEach((b) => { if (b.date) Bridge.addEvent({ title: b.title, date: b.date, start: b.start, end: b.end, note: '', color: '' }); });
+      Bridge.writeDesk((x) => {
+        const ids = new Set((x.blocks || []).map((b) => b.id));
+        x.blocks = (x.blocks || []).concat(keep.filter((b) => !ids.has(b.id)));
+        const lids = new Set((x.links || []).map((l) => l.id));
+        x.links = (x.links || []).concat((state.links || []).filter((l) => !lids.has(l.id)));
+        if (!x.notes) x.notes = state.notes || '';
+        x.migrated = 1;
+      });
+    }
+    overlay();
+    save(true);
+    Bridge.watch(() => { if (sharedOf(Bridge.deskData() || {}) !== sharedJson && overlay()) subs.forEach((fn) => fn(state)); });
+  }
+
+  function save(localOnly) {
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
     } catch (e) {
       // 容量不足やプライベートモードでも画面は動かし続ける。
       console.warn('保存できなかった', e);
+    }
+    // 共有の分が変わったときだけ ConTodo へ書く（設定の変更で同期を起こさない）
+    if (localOnly !== true && attached && typeof Bridge !== 'undefined' && Bridge.available() && sharedOf(state) !== sharedJson) {
+      const snap = clone(SHARED.reduce((o, k) => { o[k] = state[k]; return o; }, {}));
+      if (Bridge.writeDesk((x) => Object.assign(x, snap))) sharedJson = sharedOf(state);
     }
     subs.forEach((fn) => fn(state));
   }
@@ -99,6 +146,7 @@ const Store = (() => {
   return {
     get() { return state; },
     save,
+    attach,
     subscribe(fn) { subs.push(fn); },
     replace(next) { state = Object.assign(clone(DEFAULTS), next); save(); },
     export() { return JSON.stringify(state, null, 2); },
