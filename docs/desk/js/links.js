@@ -51,6 +51,21 @@ const Links = (() => {
       U.el('linkUrl').value = '';
     });
 
+    // ConTodo の中で開いているとき、ドックの「ConTodo」は DESK を閉じて ConTodo に戻る
+    U.el('dock').addEventListener('click', (e) => {
+      const a = e.target.closest('a[href]');
+      const h = Bridge.host();
+      if (!a || !h) return;
+      try {
+        const u = new URL(a.href);
+        const ours = u.origin === location.origin || u.hostname === 'aji-daze.github.io';
+        if (ours && u.pathname.indexOf('/chakushu/') === 0) {
+          e.preventDefault();
+          h.close();
+        }
+      } catch (err) { /* そのまま開く */ }
+    });
+
     U.el('linkEdit').addEventListener('click', (e) => {
       const id = e.target.dataset.del;
       if (!id) return;

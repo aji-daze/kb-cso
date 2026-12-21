@@ -24,6 +24,42 @@ const Bridge = (() => {
 
   function available() { return !!state(); }
 
+  // ConTodo の中に重ねて開かれているとき、親（ConTodo）が窓口を出している。
+  // そのときはタイマー・同期・カレンダーを ConTodo に任せる
+  function host() {
+    try {
+      const h = window.parent !== window && window.parent.__deskHost;
+      return h && h.v ? h : null;
+    } catch (e) { return null; }
+  }
+
+  // ConTodo の同期の状態（ドライブのファイル）
+  function syncInfo() {
+    const h = host();
+    if (h) { try { return h.status(); } catch (e) { /* 下で読む */ } }
+    const m = read('contodo.sync');
+    return { on: !!(m && m.kind), at: (m && m.at) || 0, busy: false, msg: '' };
+  }
+
+  // DESK で書いたタスクは ConTodo に入れる（スマホにも同期される）
+  function addTask(text) {
+    return write((s) => {
+      const id = Math.random().toString(36).slice(2, 10);
+      s.tasks.push({ id, title: text, done: false, steps: [], createdAt: Date.now() });
+      const cur = s.tasks.find((t) => t.id === s.currentId && !t.done);
+      if (!cur || cur.sample) s.currentId = id;
+    });
+  }
+
+  // 終日の予定（時刻のないもの）
+  function allDay(dateKey) {
+    const s = state();
+    if (!s) return [];
+    return s.events.filter((e) => e.date === dateKey && !e.start).map((e) => ({ title: e.title, color: okColor(e.color) }));
+  }
+
+  function okColor(c) { return /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : ''; }
+
   // 読み直してから書く
   function write(fn) {
     const s = state();
@@ -83,17 +119,21 @@ const Bridge = (() => {
         id: 'ct-e-' + e.id, title: e.title,
         start: e.start, end: e.end || U.hm(U.min(e.start) + 60),
         kind: 'meet', repeat: 'none', date: dateKey, src: 'contodo',
-        color: /^#[0-9a-fA-F]{6}$/.test(e.color || '') ? e.color : '',
+        color: okColor(e.color), ref: e.date,
       });
     });
 
     s.shifts.forEach((sh) => {
       if (sh.date !== dateKey || !sh.start) return;
       const job = s.jobs.find((j) => j.id === sh.jobId);
+      const type = (s.shiftTypes || []).find((t) => t.id === sh.typeId);
+      let end = sh.end || U.hm(U.min(sh.start) + 60);
+      if (U.min(end) <= U.min(sh.start)) end = '24:00';   // 日をまたぐシフトは、その日の分だけ
       out.push({
-        id: 'ct-s-' + sh.id, title: (job && job.name) || 'シフト',
-        start: sh.start, end: sh.end || U.hm(U.min(sh.start) + 60),
+        id: 'ct-s-' + sh.id, title: ((job && job.name) || 'シフト') + (type && type.name ? ' ' + type.name : ''),
+        start: sh.start, end,
         kind: 'work', repeat: 'none', date: dateKey, src: 'contodo',
+        color: okColor(job && job.color), ref: sh.date,
       });
     });
 
@@ -158,5 +198,5 @@ const Bridge = (() => {
     }, 4000);
   }
 
-  return { available, state, tasks, advance, undone, blocks, focus, logSession, runningTimer, watch };
+  return { available, host, syncInfo, addTask, allDay, state, tasks, advance, undone, blocks, focus, logSession, runningTimer, watch };
 })();

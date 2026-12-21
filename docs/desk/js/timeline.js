@@ -103,6 +103,10 @@ const Timeline = (() => {
     const workTo = U.min(s.settings.dayEnd);
 
     U.el('tlDate').textContent = dayLabel(view);
+    const ad = Bridge.available() ? Bridge.allDay(viewKey()) : [];
+    const adEl = U.el('tlAllDay');
+    adEl.hidden = !ad.length;
+    adEl.innerHTML = ad.map((e) => `<span class="ad"${e.color ? ` style="--kc:${e.color}"` : ''}>${esc(e.title)}</span>`).join('');
     U.el('tlDate').classList.toggle('is-today', today);
     U.el('btnNow').textContent = today ? '現在' : '今日';
 
@@ -178,7 +182,13 @@ const Timeline = (() => {
   // ---------- 追加・編集 ----------
   function open(id, startMin) {
     // ConTodo から来たブロックは向こうが持ち主。こちらでは編集しない。
-    if (id && String(id).indexOf('ct-') === 0) { toast('ConTodo の予定は ConTodo のカレンダーで直す'); return; }
+    if (id && String(id).indexOf('ct-') === 0) {
+      // ConTodo の中で開いているなら、その日の時間割を ConTodo で開く
+      const h = Bridge.host();
+      if (h) { try { h.openDay(viewKey()); return; } catch (e) { /* 下の案内へ */ } }
+      toast('ConTodo の予定は ConTodo のカレンダーで直す');
+      return;
+    }
     editing = id || null;
     const b = id ? Store.get().blocks.find((x) => x.id === id) : null;
     const base = b || defaultBlock(startMin);

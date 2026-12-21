@@ -19,7 +19,7 @@
 <header class="bar">
   <div class="brand">DESK</div>
   <div class="bar-mid" id="barStatus"></div>
-  <span class="linkchip" id="ctChip" hidden>ConTodo</span>
+  <button class="linkchip" id="ctChip" hidden>ConTodo</button>
   <div class="bar-right">
     <button class="icon" id="btnTheme" title="表示切替 (D)" aria-label="表示切替">◐</button>
     <button class="icon" id="btnHelp" title="ショートカット (?)" aria-label="ショートカット">?</button>
@@ -78,6 +78,7 @@
           <button class="btn sm primary" id="btnAddBlock" title="予定を追加 (B)">＋ 予定</button>
         </div>
       </div>
+      <div class="tl-allday" id="tlAllDay" hidden></div>
       <div class="timeline-wrap" id="timelineWrap">
         <div class="timeline" id="timeline"></div>
       </div>
@@ -217,6 +218,10 @@
       <button class="btn sm" id="btnWallClear">画像を外す</button>
       <input type="file" id="wallFile" accept="image/*" hidden>
     </div>
+
+    <h4>横に置いて使う</h4>
+    <label class="check"><input type="checkbox" id="setKeep"> 開いている間は画面を消さない</label>
+    <label class="check" id="rowHide" hidden><input type="checkbox" id="setHide"> 時計・電池のバーも隠す（全画面）</label>
 
     <h4>ショートカット（下部ドック）</h4>
     <ul class="link-edit" id="linkEdit"></ul>

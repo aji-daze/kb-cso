@@ -46,6 +46,8 @@
     U.el('setTheme').value = s.theme;
     U.el('setSkin').value = s.skin || 'glass';
     U.el('setWall').value = s.wallpaper || 'waves';
+    U.el('setKeep').checked = s.keepOn !== false;
+    U.el('setHide').checked = !!s.hideBars;
     Links.render();
     U.el('settingsModal').hidden = false;
   }
@@ -59,10 +61,85 @@
     s.theme = U.el('setTheme').value;
     s.skin = U.el('setSkin').value;
     s.wallpaper = U.el('setWall').value;
+    s.keepOn = U.el('setKeep').checked;
+    s.hideBars = U.el('setHide').checked;
     if (U.min(s.dayEnd) <= U.min(s.dayStart)) s.dayEnd = U.hm(Math.min(U.min(s.dayStart) + 60, 23 * 60 + 59));
     Store.save();
     applyTheme();
+    Screen.apply();
   }
+
+  // ---------- 横に置いて使うための画面設定 ----------
+  // ConTodo（アプリ版）の中なら、画面オン・バーの色・全画面をアプリに頼む。
+  // ブラウザだけで開いているときは、画面オンだけ Wake Lock で試す。
+  const Screen = (() => {
+    let lock = null;
+    let caps = null;
+    async function wake(want) {
+      try {
+        if (want && !lock && navigator.wakeLock && document.visibilityState === 'visible') {
+          lock = await navigator.wakeLock.request('screen');
+          lock.addEventListener('release', () => { lock = null; });
+        } else if (!want && lock) { await lock.release(); lock = null; }
+      } catch (e) { lock = null; }
+    }
+    function apply() {
+      const st = Store.get().settings;
+      const h = Bridge.host();
+      if (h) {
+        try { caps = h.screen({ keep: st.keepOn !== false, hide: !!st.hideBars }); } catch (e) { caps = null; }
+      } else {
+        wake(st.keepOn !== false);
+      }
+      // バーを隠す設定は、アプリ版でできるときだけ出す
+      U.el('rowHide').hidden = !(caps && caps.immersive);
+    }
+    document.addEventListener('visibilitychange', () => { if (!Bridge.host()) wake(Store.get().settings.keepOn !== false); });
+    return { apply };
+  })();
+
+  // ---------- ConTodo との同期の表示 ----------
+  function renderChip() {
+    const chip = U.el('ctChip');
+    chip.hidden = !Bridge.available();
+    if (chip.hidden) return;
+    const si = Bridge.syncInfo();
+    let txt = 'ConTodo';
+    chip.classList.remove('warn', 'busy');
+    if (si.busy) { txt += ' · 同期中…'; chip.classList.add('busy'); }
+    else if (si.msg) { txt += ' · 同期できません'; chip.classList.add('warn'); }
+    else if (si.on && si.at) {
+      const d = new Date(si.at);
+      const today = U.dateKey(d) === U.dateKey(new Date());
+      txt += ` · 同期 ${today ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' '}${U.hm(d.getHours() * 60 + d.getMinutes())}`;
+    }
+    chip.textContent = txt;
+    chip.title = si.msg || (Bridge.host() ? '押すと今すぐ同期' : 'ConTodo のデータを表示中');
+  }
+
+  function bindChip() {
+    U.el('ctChip').addEventListener('click', () => {
+      const h = Bridge.host();
+      if (!h) return;
+      const si = Bridge.syncInfo();
+      if (!si.on) { Timeline.toast('ConTodo の設定で「ドライブと同期」を始めると、スマホと揃う'); return; }
+      try {
+        const p = h.sync();
+        renderChip();
+        if (p && p.then) p.then(() => { renderAll(); }).catch(() => renderChip());
+      } catch (e) { /* 次の表示で出す */ }
+    });
+    setInterval(renderChip, 15 * 1000);
+  }
+
+  // Android の戻るボタン：開いている窓があればそれを閉じる（ConTodo から呼ばれる）
+  window.__deskBack = () => {
+    const open = ['blockModal', 'bulkModal', 'settingsModal', 'helpModal'].filter((id) => !U.el(id).hidden);
+    if (!open.length) return false;
+    if (open.indexOf('settingsModal') !== -1) readSettings();
+    open.forEach((id) => { U.el(id).hidden = true; });
+    return true;
+  };
 
   function bindSettings() {
     U.el('btnSettings').addEventListener('click', openSettings);
@@ -70,7 +147,7 @@
     U.el('settingsModal').addEventListener('click', (e) => {
       if (e.target.id === 'settingsModal') { readSettings(); U.el('settingsModal').hidden = true; }
     });
-    ['setStart', 'setEnd', 'setFocus', 'setBreak', 'setTheme', 'setSkin', 'setWall'].forEach((id) => {
+    ['setStart', 'setEnd', 'setFocus', 'setBreak', 'setTheme', 'setSkin', 'setWall', 'setKeep', 'setHide'].forEach((id) => {
       U.el(id).addEventListener('change', readSettings);
     });
 
@@ -190,7 +267,7 @@
     Links.render();
     Clock.refresh();
     U.el('notes').value = Store.get().notes || '';
-    U.el('ctChip').hidden = !Bridge.available();
+    renderChip();
     publishSnapshot();
   }
 
@@ -209,6 +286,9 @@
     bindSettings();
     bindHelp();
     bindKeys();
+    bindChip();
+    if (Bridge.host()) document.documentElement.classList.add('in-contodo');
+    Screen.apply();
 
     renderAll();
     Clock.start();
@@ -226,6 +306,12 @@
     }, 60 * 1000);
 
     if ('serviceWorker' in navigator) {
+      // 新しい版が入ったら一度だけ読み直す（古い画面が残らないように）
+      const had = !!navigator.serviceWorker.controller;
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (had && !reloaded) { reloaded = true; location.reload(); }
+      });
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
   }

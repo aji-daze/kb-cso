@@ -30,6 +30,8 @@ const Store = (() => {
     settings: {
       theme: 'dark', skin: 'glass', wallpaper: 'waves',
       dayStart: '09:00', dayEnd: '18:00', focusMin: 25, breakMin: 5,
+      keepOn: true,     // 開いている間は画面を消さない（横に置いて使う）
+      hideBars: false,  // 時計・電池のバーも隠して全画面にする（アプリ版のみ）
     },
     tasks: [],
     blocks: [

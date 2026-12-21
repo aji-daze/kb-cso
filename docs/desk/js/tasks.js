@@ -9,6 +9,7 @@ const Tasks = (() => {
 
   function render() {
     const list = U.el('taskList');
+    U.el('taskInput').placeholder = Bridge.available() ? 'やること（ConTodo に入る・N キー）' : 'やること（N キーで入力）';
     const items = all().sort((a, b) => (a.done === b.done ? a.at - b.at : a.done ? 1 : -1));
     if (!items.length) {
       list.innerHTML = '<li class="t-empty">タスクなし。</li>';
@@ -32,6 +33,12 @@ const Tasks = (() => {
   function add(text) {
     const v = text.trim();
     if (!v) return;
+    // ConTodo があればそちらに入れる（スマホの ConTodo にも同期される）
+    if (Bridge.available() && Bridge.addTask(v)) {
+      render();
+      Clock.refresh();
+      return;
+    }
     Store.get().tasks.push({ id: U.id(), text: v, done: false, at: Date.now() });
     Store.save();
   }

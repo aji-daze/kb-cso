@@ -69,10 +69,29 @@ const Timer = (() => {
     render();
   }
 
+  const fmt = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+
+  // ConTodo の中で開いているとき：ConTodo のポモドーロをそのまま映し、ボタンもそちらを動かす
+  function renderHost(h) {
+    let t = null;
+    try { t = h.timerInfo(); } catch (e) { return false; }
+    const disp = U.el('timerDisplay');
+    disp.textContent = fmt(Math.max(0, t.left | 0));
+    disp.classList.toggle('run', !!t.running);
+    U.el('timerMode').textContent = t.label + (t.started && !t.running ? ' ・ 一時停止' : '');
+    U.el('btnTimer').textContent = t.running ? '一時停止' : t.started ? '再開' : '開始';
+    U.el('btnTimerReset').textContent = 'リセット';
+    if (!tick) tick = setInterval(render, 500);
+    stats(Store.get());
+    return true;
+  }
+
   function render() {
     const s = Store.get();
     const t = s.timer;
     const disp = U.el('timerDisplay');
+    const h = Bridge.host();
+    if (h && !t && renderHost(h)) return;
 
     // DESK 側が止まっていて ConTodo でポモドーロが回っているときは、そちらを映す
     const ct = !t && Bridge.available() ? Bridge.runningTimer() : null;
@@ -117,12 +136,20 @@ const Timer = (() => {
   }
 
   function toggle() {
+    const h = Bridge.host();
+    if (h && !state()) { try { h.timer('toggle'); } catch (e) {} render(); return; }
     if (state()) stop(); else start(next);
+  }
+
+  function reset() {
+    const h = Bridge.host();
+    if (h && !state()) { try { h.timer('reset'); } catch (e) {} render(); return; }
+    stop();
   }
 
   function bind() {
     U.el('btnTimer').addEventListener('click', toggle);
-    U.el('btnTimerReset').addEventListener('click', stop);
+    U.el('btnTimerReset').addEventListener('click', reset);
     if (state()) run(); else render();
   }
 
