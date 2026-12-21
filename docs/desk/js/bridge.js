@@ -42,10 +42,12 @@ const Bridge = (() => {
   }
 
   // DESK で書いたタスクは ConTodo に入れる（スマホにも同期される）
-  function addTask(text) {
+  function addTask(text, est) {
     return write((s) => {
       const id = Math.random().toString(36).slice(2, 10);
-      s.tasks.push({ id, title: text, done: false, steps: [], createdAt: Date.now() });
+      const t = { id, title: text, done: false, steps: [], createdAt: Date.now() };
+      if (est) t.est = est;
+      s.tasks.push(t);
       const cur = s.tasks.find((t) => t.id === s.currentId && !t.done);
       if (!cur || cur.sample) s.currentId = id;
     });
@@ -82,6 +84,7 @@ const Bridge = (() => {
         text: t.title,
         step: step ? step.text : '',
         stepId: step ? step.id : null,
+        est: Number(t.est) || 0,
         done: !!t.done,
         src: 'contodo',
         at: 0,

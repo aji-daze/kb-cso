@@ -198,6 +198,7 @@ const Timeline = (() => {
     U.el('blkEnd').value = base.end;
     U.el('blkRepeat').value = base.repeat || 'none';
     setKind(base.kind || 'work');
+    renderTaskPick(!b);
     const rep = b && b.repeat && b.repeat !== 'none';
     U.el('blkDelete').hidden = !b;
     U.el('blkDeleteDay').hidden = !rep;
@@ -225,6 +226,16 @@ const Timeline = (() => {
   }
 
   // 長さボタンのうち、いまの長さと同じものに印
+  // 新しく置くとき：未完了のタスクを並べ、押すと題名と（目安があれば）終了が入る
+  function renderTaskPick(show) {
+    const box = U.el('blkTasks');
+    const list = show ? Tasks.all().filter((t) => !t.done && t.text).slice(0, 16) : [];
+    box.hidden = !list.length;
+    box.innerHTML = list.length ? '<span class="lbl">タスクから</span>' + list.map((t, i) =>
+      `<button type="button" data-i="${i}">${esc(t.text)}${t.est ? `<small>${U.estLabel(t.est)}</small>` : ''}</button>`).join('') : '';
+    box._list = list;
+  }
+
   function markDur() {
     const d = U.min(U.el('blkEnd').value) - U.min(U.el('blkStart').value);
     document.querySelectorAll('#blkDurs button').forEach((b) => b.classList.toggle('on', parseInt(b.dataset.min, 10) === d));
@@ -451,6 +462,19 @@ const Timeline = (() => {
     U.el('blkKinds').addEventListener('click', (e) => {
       const b = e.target.closest('button[data-kind]');
       if (b) setKind(b.dataset.kind);
+    });
+    U.el('blkTasks').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-i]');
+      const box = U.el('blkTasks');
+      const t = btn && box._list && box._list[parseInt(btn.dataset.i, 10)];
+      if (!t) return;
+      U.el('blkTitle').value = t.text;
+      box.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === btn));
+      if (t.est) {
+        const st = U.min(U.el('blkStart').value || '09:00');
+        U.el('blkEnd').value = U.hm(Math.min(st + t.est, 23 * 60 + 59));
+        markDur();
+      }
     });
     U.el('blkDurs').addEventListener('click', (e) => {
       const b = e.target.closest('button[data-min]');

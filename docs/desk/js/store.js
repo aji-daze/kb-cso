@@ -20,6 +20,19 @@ const U = {
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   },
   el(id) { return document.getElementById(id); },
+  // 「資料づくり 30分」「〜 1時間半」「〜 1.5h」の末尾を目安時間（分）として読む（ConTodo と同じ決まり）
+  parseEst(text) {
+    const raw = String(text);
+    const z = raw.replace(/[０-９．]/g, (c) => (c === '．' ? '.' : String.fromCharCode(c.charCodeAt(0) - 0xFEE0)));
+    const m = z.match(/^(.*?)[\s　、,（(]*(?:(\d+(?:\.\d+)?)\s*(?:時間|h|H)\s*(半)?\s*(?:(\d+)\s*(?:分|m|min))?|(\d+)\s*(?:分|m|min))[)）]?\s*$/);
+    if (!m || !m[1].trim()) return { title: raw.trim(), est: 0 };
+    const min = m[5] ? Number(m[5]) : Math.round(Number(m[2]) * 60 + (m[3] ? 30 : 0) + (m[4] ? Number(m[4]) : 0));
+    return min > 0 && min <= 720 ? { title: raw.slice(0, m[1].length).trim(), est: min } : { title: raw.trim(), est: 0 };
+  },
+  estLabel(m) {
+    if (m < 60) return m + '分';
+    return (m % 60 ? (m / 60).toFixed(1).replace(/\.0$/, '') : m / 60) + '時間';
+  },
 };
 
 const Store = (() => {

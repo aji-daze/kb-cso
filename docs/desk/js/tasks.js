@@ -9,7 +9,7 @@ const Tasks = (() => {
 
   function render() {
     const list = U.el('taskList');
-    U.el('taskInput').placeholder = Bridge.available() ? 'やること（ConTodo に入る・N キー）' : 'やること（N キーで入力）';
+    U.el('taskInput').placeholder = Bridge.available() ? 'やること（ConTodo に入る・「〜 30分」で目安）' : 'やること（「〜 30分」で目安）';
     const items = all().sort((a, b) => (a.done === b.done ? a.at - b.at : a.done ? 1 : -1));
     if (!items.length) {
       list.innerHTML = '<li class="t-empty">タスクなし。</li>';
@@ -19,7 +19,7 @@ const Tasks = (() => {
       <li class="${t.done ? 'done' : ''}" data-id="${t.id}" data-src="${t.src}">
         <button class="tick" aria-label="完了">✓</button>
         <span class="t-body">
-          <span class="t-text">${esc(t.text)}</span>
+          <span class="t-text">${esc(t.text)}${t.est ? `<small class="t-est">${U.estLabel(t.est)}</small>` : ''}</span>
           ${t.step ? `<span class="t-step">→ ${esc(t.step)}</span>` : ''}
         </span>
         ${t.src === 'contodo' ? '<span class="t-src" title="ConTodo のタスク">C</span>' : '<button class="t-del" aria-label="削除">×</button>'}
@@ -34,12 +34,15 @@ const Tasks = (() => {
     const v = text.trim();
     if (!v) return;
     // ConTodo があればそちらに入れる（スマホの ConTodo にも同期される）
-    if (Bridge.available() && Bridge.addTask(v)) {
+    const pe = U.parseEst(v);
+    if (Bridge.available() && Bridge.addTask(pe.title, pe.est)) {
       render();
       Clock.refresh();
       return;
     }
-    Store.get().tasks.push({ id: U.id(), text: v, done: false, at: Date.now() });
+    const own = { id: U.id(), text: pe.title, done: false, at: Date.now() };
+    if (pe.est) own.est = pe.est;
+    Store.get().tasks.push(own);
     Store.save();
   }
 
