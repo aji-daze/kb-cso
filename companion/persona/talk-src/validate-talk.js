@@ -451,6 +451,14 @@ for (const k of KINDS) for (const part of ["any", PARTS[Math.floor(Math.random()
   if ((MM.ack || []).filter(x => !x.text.includes("{what}")).length < 3) err("memory.ack: need >=3 lines that work without {what}");
   (MM.recall || []).forEach((x, i) => { if (!x.text.includes("{fact}")) err(`memory.recall[${i}] must use {fact}`); });
   for (const k in MM) if (!(k in MMIN)) err("memory unknown key " + k);
+  const CR = d.chipReact || {}; const CRK = ["いいね", "なるほどね", "ふふっ", "すごい", "ありがと", "わかる"];
+  CRK.forEach(k => { const a = CR[k] || []; need("chipReact." + k, a.length, 3); a.forEach((x, i) => { checkText(`chipReact.${k}[${i}]`, x.text); if (!EMO.has(x.emo)) err(`chipReact.${k}[${i}] bad emo`); if (tok(x.text).length) err(`chipReact.${k}[${i}] no placeholders`); if (x.text.split(/。/).filter(Boolean).length > 3) err(`chipReact.${k}[${i}] too long`); }); });
+  for (const k in CR) if (!CRK.includes(k)) err("chipReact unknown label " + k);
+  // user-side chips must never be dismissive
+  const BANCHIP = /もういい|いらない|別に|^結構です$|どうでもいい|どうでもよい|興味ない|興味がない|うるさい|しつこい|もう結構|どうでも/;
+  const walkChips = (o, path) => { if (!o || typeof o !== "object") return; if (Array.isArray(o)) { o.forEach((x, i) => walkChips(x, path + "[" + i + "]")); return; }
+    for (const k in o) { const v = o[k]; if ((k === "replies" || k === "chips") && Array.isArray(v)) v.forEach((c, i) => { const l = typeof c === "string" ? c : c && c.label; if (typeof l === "string" && BANCHIP.test(l)) err(`dismissive chip ${path}.${k}[${i}] 「${l}」`); }); walkChips(v, path + "." + k); } };
+  walkChips(d, "talk");
   console.log(`\nSEASON: ${Object.values(per).reduce((a, b) => a + b, 0)} when-gated initiate in ${Object.keys(per).length} windows | weather ${Object.keys(WX).map(k => k + ":" + WX[k].length).join(" ")} | memory ${Object.keys(MM).map(k => k + ":" + MM[k].length).join(" ")}`);
 }
 

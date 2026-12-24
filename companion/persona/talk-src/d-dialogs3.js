@@ -3,7 +3,7 @@
 // Y(id, time, weight, minLevel, n1, n1emo, branches, z, zemo)
 //   branches = [[chipLabel, branchText, branchEmo, [leafChip, leafText, leafEmo], [leafChip, leafText, leafEmo]], ...]
 const T = { m: "morning", d: "day", e: "evening", n: "night" };
-const POOL = [["なるほど", "そうなんだ"], ["了解", "ふーん"], ["へえ", "それだけ？"], ["確かに", "わかった"], ["そうかも", "ありがとう"]];
+const POOL = [["なるほど", "そうなんだ"], ["いいね", "そっか"], ["へえ", "もっと聞きたい"], ["確かに", "わかった"], ["そうかも", "ありがとう"]];
 const out = []; let leaf = 0;
 function Y(id, t, weight, minLevel, n1, n1e, branches, zt, ze) {
   const nodes = {}; const keys = ["a", "b", "c"];
@@ -160,7 +160,7 @@ Y("g_work_day", "", 2, 0, "私の今日の仕事は、読書と、記録です�
 
 Y("g_work_book", "", 2, 0, "私が読んだ本は、ほとんど、静かな内容です。理由は、分かりますか。", "thinking", [
   ["分からない", "静かな本は、読み手の集中を、邪魔しません。騒がしい本は、少し、疲れます。", "idle", ["私もそう", "なるほど。あなたも、静かな方が合うのかもしれません。", "relax"], ["刺激も好き", "刺激は、本の外で足りています。……私は、そう考えています。", "faceaway"]],
-  ["好みだから", "その通りです。好みは、理由を超えます。", "proud", ["私も好み", "共通点が、一つ増えました。記録しておきます。", "shy"], ["興味ない", "構いません。報告を求めてはいません。", "faceaway"]]
+  ["好みだから", "その通りです。好みは、理由を超えます。", "proud", ["私も好み", "共通点が、一つ増えました。記録しておきます。", "shy"], ["今はいいかな", "構いません。報告を求めてはいません。", "faceaway"]]
 ], "読書は、私の仕事であり、休息でもあります。", "relax");
 
 Y("g_work_file", "", 2, 0, "私は、あなたの話を、一件ずつ、整理しています。気になる点は、ありますか。", "question", [
