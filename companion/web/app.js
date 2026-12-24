@@ -37,11 +37,11 @@
   }
 
   /* ---------- IndexedDB ---------- */
-  const STORES = { messages: { keyPath: 'id', autoIncrement: true }, profile: { keyPath: 'key' }, summaries: { keyPath: 'id', autoIncrement: true }, notes: { keyPath: 'id', autoIncrement: true }, settings: { keyPath: 'key' }, usage: { keyPath: 'key' }, touchlog: { keyPath: 'id', autoIncrement: true }, books: { keyPath: 'id', autoIncrement: true }, threads: { keyPath: 'uid' }, archive: { keyPath: 'id', autoIncrement: true } };
+  const STORES = { messages: { keyPath: 'id', autoIncrement: true }, profile: { keyPath: 'key' }, summaries: { keyPath: 'id', autoIncrement: true }, notes: { keyPath: 'id', autoIncrement: true }, settings: { keyPath: 'key' }, usage: { keyPath: 'key' }, touchlog: { keyPath: 'id', autoIncrement: true }, books: { keyPath: 'id', autoIncrement: true }, threads: { keyPath: 'uid' }, archive: { keyPath: 'id', autoIncrement: true }, touchtalk: { keyPath: 'id', autoIncrement: true } };
   let db;
   function openDB() {
     return new Promise((res, rej) => {
-      const r = indexedDB.open('grau', 5);
+      const r = indexedDB.open('grau', 6);
       r.onupgradeneeded = () => { for (const n in STORES) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n, STORES[n]); };
       r.onsuccess = () => { db = r.result; res(); };
       r.onerror = () => rej(r.error);
@@ -62,7 +62,7 @@
   const dbGet = (s, k) => tx(s, 'readonly', (o) => o.get(k));
   async function getSetting(k, d) { const r = await dbGet('settings', k); return r ? r.value : d; }
   // sync-aware writes: stable ids, update times, deletion tombstones, change tracking
-  const SYNC_STORES = { messages: 1, summaries: 1, notes: 1, books: 1, profile: 1, threads: 1, archive: 1 };
+  const SYNC_STORES = { messages: 1, summaries: 1, notes: 1, books: 1, profile: 1, threads: 1, archive: 1, touchtalk: 1 };
   const SYNC_SET = ['verbosity', 'directness', 'styleVer', 'talkRules', 'fbOn', 'newsOn', 'aff', 'wtopics'];
   let syncQuiet = false;
   function mkUid() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
@@ -75,7 +75,7 @@
   const tombId = (s, v) => s === 'profile' ? 'profile:' + v.key : v && v.uid;
   async function dbPut(s, v) {
     if (!syncQuiet && SYNC_STORES[s]) {
-      if (s === 'profile') v.updatedAt = Date.now(); else { if (!v.uid) v.uid = mkUid(); if (s === 'messages' || s === 'threads' || s === 'archive') v.upd = Date.now(); }
+      if (s === 'profile') v.updatedAt = Date.now(); else { if (!v.uid) v.uid = mkUid(); if (s === 'messages' || s === 'threads' || s === 'archive' || s === 'touchtalk') v.upd = Date.now(); }
       syncTouch();
     }
     return dbPutRaw(s, v);
@@ -682,6 +682,11 @@
     setPanel(text); clearTimeout(panelTimer);
     panelTimer = setTimeout(() => setPanel(cur.text, srcOf()), 4000);
   }
+  // warmer follow-ups: one continuation chip + one reaction chip (never the one just pressed)
+  const CONT = ['それで？', 'もっと聞かせて', 'それから？', 'うんうん', '続きは？'];
+  const REACT = ['いいね', 'なるほどね', 'ふふっ', 'すごい', 'ありがと', 'わかる'];
+  const PLAIN = ['そうですか。', 'なるほど。', 'ええ。', 'そうですね。', '……そうですか。', '承知しました。'];
+  const pickOf = (a, skip) => { const x = a.filter(v => v !== skip); return x[Math.floor(Math.random() * x.length)]; };
   async function onTChip(label) {
     lastInput = Date.now(); holdSeq++;
     sayYou(label);
@@ -704,7 +709,12 @@
     if (label === '詳しく' && cur.newsTitle) { await setRoom('news'); showTab('chat'); msgBox.value = 'このニュースについて：' + cur.newsTitle; autosize(); syncSend(); return; }
     if (label === 'チャットで聞く') { msgBox.value = 'さっきの話を詳しく：' + cur.text; autosize(); syncSend(); showTab('chat'); return; }
     if (label === '話して') { const nl = await newsLine(); if (nl) { await showLine(nl); return; } if (Math.random() < 0.6 && await startDialog(ctx)) return; const it = T.pickInitiate(ctx); await showLine(it ? { text: it.text, emo: it.emo, chips: it.replies } : { text: '今は、話すことがありません。', emo: 'idle' }); return; }
-    if (label === 'ほかには' || label === 'それで？') {
+    if (REACT.includes(label)) {
+      const rl = (T.tline && T.tline('chipReact.' + label, {}, { level })) || { text: pickOf(PLAIN, ''), emo: 'idle' };
+      const q = miniSet(ctx, 'ほかには', label).quickSet;
+      await showLine({ text: rl.text, emo: rl.emo, chips: [pickOf(CONT, '')].concat(q), quickSet: q }); affAdd('dlg'); return;
+    }
+    if (label === 'ほかには' || CONT.includes(label)) {
       if (await startDialog(ctx)) return;
       const it = T.pickInitiate(ctx); await showLine(it ? { text: it.text, emo: it.emo, chips: it.replies } : { text: '今は、話すことがありません。', emo: 'idle' }); return;
     }
@@ -714,7 +724,7 @@
     const viaRule = () => { const x = T.matchRule(label, ctx); return x ? { text: x.text, emo: x.emo } : null; };
     if (isQuick) r = viaRule() || (T.chipReply && T.chipReply(label, ctx));
     else r = (T.chipReply && T.chipReply(label, ctx)) || viaRule();
-    if (!r) r = { text: 'そうですか。', emo: 'idle' };
+    if (!r) r = { text: pickOf(PLAIN, ''), emo: 'idle' };
     if (!(r.chips && r.chips.length)) {
       if (!isQuick && r.id && Math.random() < 0.7) {
         const d = T.pickDialog && T.pickDialog(ctx, { after: r.id });
@@ -726,8 +736,9 @@
           return;
         }
       }
-      const m = isQuick ? miniSet(ctx, 'ほかには', label) : miniSet(ctx, 'それで？', '');
-      if (!isQuick) m.chips = ['それで？'].concat(m.quickSet, []);
+      let m;
+      if (isQuick) m = miniSet(ctx, 'ほかには', label);
+      else { const q = miniSet(ctx, 'ほかには', label).quickSet.slice(0, 1); m = { chips: [pickOf(CONT, label), pickOf(REACT, label)].concat(q), quickSet: q }; }
       r.chips = m.chips; r.quickSet = m.quickSet;
     }
     await showLine(r);
@@ -829,8 +840,8 @@
     lastInput = Date.now(); holdSeq++; sayYou(text); tUser.push(text); tUser = tUser.slice(-10);
     await logTouch('user', text);
     const ctx = await talkCtx(), T = window.GrauTalk;
-    await saveMsg({ role: 'user', text, ts: Date.now(), room: 'talk' });
-    { const mc = await memoryCmd(text); if (mc) { await saveMsg({ role: 'assistant', text: mc.text, raw: mc.text, emo: mc.emo, src: 'rule', ts: Date.now(), room: 'talk' }); const m = miniSet(ctx, 'ほかには'); await showLine({ text: mc.text, emo: mc.emo, chips: m.chips, quickSet: m.quickSet, src: '定型' }); return; } }
+    await ttSave('user', text);
+    { const mc = await memoryCmd(text); if (mc) { await ttSave('assistant', mc.text, mc.emo, 'rule'); const m = miniSet(ctx, 'ほかには'); await showLine({ text: mc.text, emo: mc.emo, chips: m.chips, quickSet: m.quickSet, src: '定型' }); return; } }
     // Template rules only when they cannot break the flow: never as an answer to Grau's own question or inside a dialog,
     // and, when a model is available, only for social one-liners (greetings, thanks, goodnight...).
     const askedBefore = !!(prevLine && (prevDlg || /[か？?]。?$|ますか|ですか|ませんか/.test(prevLine.trim())));
@@ -838,7 +849,7 @@
     if (talkReady && text.length <= 30 && !askedBefore && await getSetting('talkRules', true)) {
       const r = T.matchRule(text, ctx);
       if (r && (!llmOk || SOCIAL_RULE.test(r.id))) {
-        await saveMsg({ role: 'assistant', text: r.text, raw: r.text, emo: r.emo, src: 'rule', ts: Date.now(), room: 'talk' });
+        await ttSave('assistant', r.text, r.emo, 'rule');
         const m = miniSet(ctx, 'ほかには');
         await showLine({ text: r.text, emo: r.emo, chips: m.chips, quickSet: m.quickSet, src: '定型' }); return;
       }
@@ -857,10 +868,51 @@
     else if (err && !raw) { shown = stopped ? '（中断しました）' : '応答に失敗しました（' + err.message + '）'; emo = 'gloom'; }
     else { shown = cleanText(raw) || '…'; emo = parseEmo(raw); src = res.src === 'api' ? 'API(' + res.prov + ')' : '端末'; meta = { src: res.src, prov: res.prov }; }
     shown = trimToPanel(shown.replace(/[^。\n]*チャットで[^。\n]*。?/g, '').trim() || shown);
-    await saveMsg(Object.assign({ role: 'assistant', text: shown, raw: raw || shown, emo, ts: Date.now(), room: 'talk' }, meta));
+    await ttSave('assistant', shown, emo, meta.src || (raw ? '' : 'rule'));
     composeBusy = false; setBusy(false);
     await showLine({ text: shown, emo, chips: raw ? ['チャットで続ける'] : [], src });
   }
+
+
+  /* ---------- ふれあいログ (free text typed in ふれあい; permanent, separate from chat) ---------- */
+  async function ttSave(role, text, emo, src) {
+    const r = { role, text, ts: Date.now() }; if (emo) r.emo = emo; if (src) r.src = src;
+    r.id = await dbPut('touchtalk', r); return r;
+  }
+  let ttArc = new Set();
+  const ttKey = (e) => TH().arcKey('touch', e.ts);
+  async function renderTT() {
+    const box = $('ttList'), q = $('ttSearch').value.trim().toLowerCase();
+    const all = (await dbAll('touchtalk')).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    await thrLoad(); ttArc = new Set(arc.filter(a => a.threadId === 'touch').map(a => TH().arcKey('touch', a.msgTs)));
+    const list = all.filter(e => !q || String(e.text || '').toLowerCase().includes(q)).reverse();
+    box.textContent = '';
+    if (!list.length) box.append(el('div', { class: 'empty' }, q ? '見つかりません' : 'まだ記録はありません'));
+    let day = '';
+    list.forEach(e => {
+      const dk = dayKey(e.ts);
+      if (dk !== day) { day = dk; box.append(el('div', { class: 'tday' }, dayLabel(e.ts))); }
+      const mine = e.role === 'user';
+      const btns = el('div', { class: 'ab' }, el('button', { type: 'button', class: 'acp', onclick: () => { copyText(e.text); toast('コピーしました'); } }, 'コピー'));
+      if (!mine) btns.append(el('button', { type: 'button', class: 'tstar' + (ttArc.has(ttKey(e)) ? ' on' : ''), 'aria-pressed': String(ttArc.has(ttKey(e))), onclick: () => ttStar(e, all) }, ttArc.has(ttKey(e)) ? '★' : '☆'));
+      const del = el('button', { type: 'button', class: 'tdel2' }, '削除'); twoTap(del, async () => { await dbDel('touchtalk', e.id); renderTT(); }); btns.append(del);
+      box.append(el('div', { class: 'tt ' + (mine ? 'u' : 'g') }, el('small', {}, (mine ? 'あなた' : 'グラウ') + '　' + hhmm(e.ts)), el('div', { class: 'at' }, e.text), btns));
+    });
+  }
+  async function ttStar(e, all) {
+    const key = ttKey(e);
+    if (arcSet.has(key)) { const it = arc.find(a => TH().arcKey(a.threadId, a.msgTs) === key); if (it) { await dbDel('archive', it.id); arc = arc.filter(x => x !== it); } arcSet.delete(key); toast('保存を外しました'); }
+    else {
+      const prev = all.slice().reverse().find(x => x.role === 'user' && x.ts < e.ts);
+      const it = { text: e.text, emo: e.emo, savedAt: Date.now(), ts: Date.now(), threadId: 'touch', threadTitle: 'ふれあい', msgTs: e.ts, question: prev ? Array.from(prev.text).slice(0, 200).join('') : '', memo: '', tags: [] };
+      it.id = await dbPut('archive', it); arc.push(it); arcSet.add(key); toast('保存しました');
+    }
+    renderTT();
+  }
+  async function openTT() { closeCompose(); $('ttSearch').value = ''; $('ttPanel').hidden = false; await renderTT(); }
+  $('ttBtn').onclick = openTT; $('ttOpen').onclick = openTT;
+  $('ttX').onclick = () => { $('ttPanel').hidden = true; };
+  $('ttSearch').addEventListener('input', renderTT);
 
   /* ---------- bookshelf ---------- */
   async function loadBooks() { bookCache = await dbAll('books'); }
@@ -1174,7 +1226,7 @@
       messages: (await dbAll('messages')).map(noId).sort(byTs),
       profile: (await dbAll('profile')).sort((a, b) => String(a.key).localeCompare(String(b.key))),
       summaries: (await dbAll('summaries')).map(noId).sort(byTs), notes: (await dbAll('notes')).map(noId).sort(byTs), books: (await dbAll('books')).map(noId).sort(byTs),
-      threads: (await dbAll('threads')).sort(byTs), archive: (await dbAll('archive')).map(noId).sort(byTs),
+      threads: (await dbAll('threads')).sort(byTs), archive: (await dbAll('archive')).map(noId).sort(byTs), touchtalk: (await dbAll('touchtalk')).map(noId).sort(byTs),
       aff: await st('aff', null), settings, tombs: ((await st('tomb', [])) || []).slice().sort((a, b) => String(a.id).localeCompare(String(b.id)))
     };
     return d;
@@ -1206,7 +1258,7 @@
     const profile = [...pm.values()].filter(p => !(tm.has('profile:' + p.key) && tm.get('profile:' + p.key) >= (p.updatedAt || 0))).sort((a, b) => String(a.key).localeCompare(String(b.key)));
     const settings = rRev > lRev ? Object.assign({}, L.settings, R.settings) : Object.assign({}, R.settings, L.settings);
     { const seen = new Set(), wt = []; [].concat((L.settings || {}).wtopics || [], (R.settings || {}).wtopics || []).forEach(h => { const k = h.topic + '|' + h.date; if (!seen.has(k)) { seen.add(k); wt.push(h); } }); if (wt.length) settings.wtopics = wt.sort((x, y) => String(x.date).localeCompare(String(y.date))); }
-    const out = { messages: uni(L.messages, R.messages, true).sort(byTs), profile, summaries: uni(L.summaries, R.summaries).sort(byTs), notes: uni(L.notes, R.notes).sort(byTs), books: uni(L.books, R.books, true).sort(byTs), threads: uni(L.threads, R.threads, true).sort(byTs), archive: uni(L.archive, R.archive, true).sort(byTs), aff: mergeAff(L.aff, R.aff), settings, tombs: tombs.sort((a, b) => String(a.id).localeCompare(String(b.id))) };
+    const out = { messages: uni(L.messages, R.messages, true).sort(byTs), profile, summaries: uni(L.summaries, R.summaries).sort(byTs), notes: uni(L.notes, R.notes).sort(byTs), books: uni(L.books, R.books, true).sort(byTs), threads: uni(L.threads, R.threads, true).sort(byTs), archive: uni(L.archive, R.archive, true).sort(byTs), touchtalk: uni(L.touchtalk, R.touchtalk, true).sort(byTs), aff: mergeAff(L.aff, R.aff), settings, tombs: tombs.sort((a, b) => String(a.id).localeCompare(String(b.id))) };
     return out;
   }
   const withProviders = (d) => { if (lsGet(SYNC_KEYS, false)) d.providers = providers(); return d; };
@@ -1216,7 +1268,7 @@
     const old = await dbAll('messages'), lastId = await getSetting('lastSummarized', 0), lastMsg = old.find(x => x.id === lastId), lastTs = lastMsg ? (lastMsg.ts || 0) : 0;
     syncQuiet = true;
     try {
-      for (const s of ['messages', 'summaries', 'notes', 'books', 'profile', 'threads', 'archive']) { await dbClearRaw(s); for (const v of (m[s] || [])) await dbPutRaw(s, v); }
+      for (const s of ['messages', 'summaries', 'notes', 'books', 'profile', 'threads', 'archive', 'touchtalk']) { await dbClearRaw(s); for (const v of (m[s] || [])) await dbPutRaw(s, v); }
       for (const k of Object.keys(m.settings || {})) await dbPutRaw('settings', { key: k, value: m.settings[k] });
       if (m.aff) await dbPutRaw('settings', { key: 'aff', value: m.aff });
       await dbPutRaw('settings', { key: 'tomb', value: m.tombs });
@@ -1887,7 +1939,7 @@
       const exists = threads.some(t => t.uid === it.threadId);
       const del = el('button', { type: 'button' }, '削除'); twoTap(del, async () => { await dbDel('archive', it.id); arc = arc.filter(x => x !== it); arcSet.delete(TH().arcKey(it.threadId, it.msgTs)); renderArchive(); [...log.children].forEach(r => { if (r._m && r._m.threadId === it.threadId && r._m.ts === it.msgTs) { const o = r.querySelector('.star'); if (o) o.replaceWith(starBtn(r._m)); } }); });
       const btns = el('div', { class: 'ab' },
-        exists ? el('button', { type: 'button', class: 'ago', onclick: () => arcJump(it) }, '元の会話') : el('span', { class: 'gone' }, '元の会話は削除済み'),
+        exists ? el('button', { type: 'button', class: 'ago', onclick: () => arcJump(it) }, '元の会話') : el('span', { class: 'gone' }, it.threadId === 'touch' ? 'ふれあいの返答' : '元の会話は削除済み'),
         el('button', { type: 'button', class: 'acp', onclick: () => { copyText(it.text); toast('コピーしました'); } }, 'コピー'),
         el('button', { type: 'button', class: 'amemo', onclick: () => { memo.hidden = !memo.hidden; if (!memo.hidden) memo.focus(); } }, 'メモ'), del);
       box.append(el('div', { class: 'arc' }, el('div', { class: 'aq' }, (it.question ? 'Q. ' + TH().oneLine(it.question, 60) : '') ), txt, memo, el('small', {}, fmtDT(it.savedAt) + '　' + (it.threadTitle || '')), btns));
@@ -1945,7 +1997,7 @@
     await loadRoom();
     msgBox.value = m.text; autosize(); syncSend(); msgBox.focus();
   }
-  window.grauBack = () => { if (closePanels()) return true; if (composing) { closeCompose(); return true; } if (!$('bookDlg').hidden) { $('bookDlg').hidden = true; return true; } if (!menu.hidden) { closeMenu(); return true; } if (!$('touch').classList.contains('on')) { showTab('touch'); return true; } return false; };
+  window.grauBack = () => { if (!$('ttPanel').hidden) { $('ttPanel').hidden = true; return true; } if (closePanels()) return true; if (composing) { closeCompose(); return true; } if (!$('bookDlg').hidden) { $('bookDlg').hidden = true; return true; } if (!menu.hidden) { closeMenu(); return true; } if (!$('touch').classList.contains('on')) { showTab('touch'); return true; } return false; };
 
   /* ---------- tabs ---------- */
   function showTab(n) {
@@ -2056,7 +2108,7 @@
   $('dlModel').onclick = () => { const u = $('dlUrl').value.trim(); if (!u) return; NATIVE ? window.GrauNative.downloadModel(u) : toast('アプリ版でのみ使えます'); };
   $('dlCancel').onclick = () => NATIVE && window.GrauNative.cancelDownload();
   $('delModel').onclick = () => NATIVE && window.GrauNative.deleteModel();
-  $('clearChat').onclick = async () => { await dbClear('messages'); await dbClear('threads'); curBy = {}; await setSetting('lastSummarized', 0); await loadRoom(); toast('会話履歴を消しました'); };
+  $('clearChat').onclick = async () => { await dbClear('messages'); await dbClear('threads'); await dbClear('touchtalk'); curBy = {}; await setSetting('lastSummarized', 0); await loadRoom(); toast('会話履歴を消しました'); };
 
   /* ---------- export / import ---------- */
   async function exportAll() {
@@ -2089,7 +2141,9 @@
     if (busy || summing) return;
     const last = await getSetting('lastSummarized', 0);
     const all = (await dbAll('messages')).filter(m => m.id > last);
-    const fresh = all.filter(m => !m.noMem);
+    const lastTT = await getSetting('lastSummarizedTT', 0);
+    const tt = (await dbAll('touchtalk')).filter(r => !r.deleted && r.ts > lastTT && r.text);
+    const fresh = all.filter(m => !m.noMem).concat(tt).sort((a, b) => (a.ts || 0) - (b.ts || 0));
     if (fresh.length < 6) return;
     summing = true;
     try {
@@ -2108,7 +2162,8 @@
         await dbPut('summaries', { text: j.summary.trim(), ts: Date.now() });
         if (j.facts && typeof j.facts === 'object') for (const k in j.facts) { const v = String(j.facts[k] || '').trim(); if (k && v) await factUpsert(k, v); }
         await memoryMaintain();
-        await setSetting('lastSummarized', all[all.length - 1].id);
+        if (all.length) await setSetting('lastSummarized', all[all.length - 1].id);
+        if (tt.length) await setSetting('lastSummarizedTT', Math.max(...tt.map(r => r.ts)));
       }
     } catch (e) { /* 次の機会に再試行 */ }
     finally { summing = false; }
@@ -2162,6 +2217,6 @@
     if (!did) await maybeInitiate('resume');
     pushQueue();
     armIdle(MIN10);
-    window.grauDebug = { thr: () => ({ threads: threads.filter(t => !thrPend[t.uid]), arc, curBy }), wx: () => ({ wxCity, wxData }), wxSet: wxSetCity, wxLine, facts: factsAll, cmd: memoryCmd, wr: () => ({ wr, wf, ct, wTopics, emo: pendingEmo }), wPace: () => wPace(), wWrite: writeLogs, sync: () => syncRun(true), syMeta: () => syMeta, syData: syLocalData, contodo: () => ({ ct, err: ctErr, block: ctBlock() }), ctRead: readContodo, agenda: agendaOpen, initiate: async () => { const it = window.GrauTalk.pickInitiate(await talkCtx()); if (it) await postInitiate(it); return !!it; }, history: () => history, aff: () => aff, level: () => level, setPts: async (p) => { aff.pts = p; level = levelOf(p); await saveAff(); paintAff(); postAff(); }, cur: () => cur, lastSystem: () => lastSystem, setRoom, books: () => bookCache, news: () => newsItems, newsLine: async () => { const l = await newsLine(true); if (l) await showLine(l); return !!l; }, room: () => room, talkReady: () => talkReady, queue: pushQueue };
+    window.grauDebug = { onChip: onTChip, showLine, tt: () => dbAll('touchtalk'), thr: () => ({ threads: threads.filter(t => !thrPend[t.uid]), arc, curBy }), wx: () => ({ wxCity, wxData }), wxSet: wxSetCity, wxLine, facts: factsAll, cmd: memoryCmd, wr: () => ({ wr, wf, ct, wTopics, emo: pendingEmo }), wPace: () => wPace(), wWrite: writeLogs, sync: () => syncRun(true), syMeta: () => syMeta, syData: syLocalData, contodo: () => ({ ct, err: ctErr, block: ctBlock() }), ctRead: readContodo, agenda: agendaOpen, initiate: async () => { const it = window.GrauTalk.pickInitiate(await talkCtx()); if (it) await postInitiate(it); return !!it; }, history: () => history, aff: () => aff, level: () => level, setPts: async (p) => { aff.pts = p; level = levelOf(p); await saveAff(); paintAff(); postAff(); }, cur: () => cur, lastSystem: () => lastSystem, setRoom, books: () => bookCache, news: () => newsItems, newsLine: async () => { const l = await newsLine(true); if (l) await showLine(l); return !!l; }, room: () => room, talkReady: () => talkReady, queue: pushQueue };
   })();
 })();

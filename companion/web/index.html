@@ -27,6 +27,7 @@
     <form id="compose" hidden autocomplete="off">
       <textarea id="cmsg" rows="1" placeholder="話しかける" aria-label="話しかける"></textarea>
       <button type="submit" id="csend" aria-label="送信" disabled>送信</button>
+      <button type="button" id="ttBtn" aria-label="ふれあいログ">🗒</button>
       <button type="button" id="cclose" aria-label="閉じる">✕</button>
     </form>
   </section>
@@ -60,6 +61,7 @@
   </section>
 
   <section id="memory" class="tab">
+    <div class="row"><button type="button" id="ttOpen">ふれあいログを見る</button></div>
     <h2>Grauがあなたについて知っていること</h2>
     <div id="profileList"></div>
     <div class="row"><input id="newKey" placeholder="項目（例: 職業）"><input id="newVal" placeholder="内容"><button id="addFact">追加</button></div>
@@ -167,6 +169,11 @@
     </div>
   </section>
 </main>
+<div id="ttPanel" class="sheet fixed" hidden>
+  <div class="shh"><b>ふれあいログ</b><span></span><button type="button" id="ttX" aria-label="閉じる">✕</button></div>
+  <input id="ttSearch" type="search" placeholder="検索">
+  <div id="ttList" class="shl"></div>
+</div>
 <div id="bookDlg" hidden><form id="bookForm">
   <h2>本を追加</h2>
   <input id="bkTitle" placeholder="タイトル" required>

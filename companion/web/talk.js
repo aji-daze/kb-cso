@@ -252,8 +252,10 @@
 
   /* ---- generic section line: tline('memory.ack', vars) ---- */
   function tline(path, vars, ctx) {
-    const list = String(path).split('.').reduce((o, k) => o && o[k], data || {});
+    let list = String(path).split('.').reduce((o, k) => o && o[k], data || {});
     if (!Array.isArray(list) || !list.length) return null;
+    const lv = ctx && ctx.level != null ? ctx.level : null;
+    if (lv != null) { const ok = list.filter(e => !e || typeof e === 'string' || (e.minLevel || 0) <= lv); if (ok.length) list = ok; }
     const k = 'grau.talk.tl.' + path, used = lsGet(k, []);
     const norm = (e) => typeof e === 'string' ? { text: e } : e;
     const fresh = list.filter(e => !used.includes(norm(e).text));
