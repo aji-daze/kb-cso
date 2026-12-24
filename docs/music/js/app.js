@@ -2,10 +2,11 @@
 import * as db from './db.js';
 import { readTags, readDuration, readDurationFast } from './tags.js';
 import * as P from './player.js';
+import { smartOrder } from './shuffle.js';
 import * as drive from './drive.js';
 import * as art from './art.js';
 
-const APP_VERSION = '1.9.2';
+const APP_VERSION = '1.10.0';
 
 /* ============================ 見た目（テーマ・アクセント・フォント） ============================
    色は CSS 変数を通して body[data-theme] / body[data-accent] / body[data-font] で切り替える。
@@ -1330,12 +1331,10 @@ function currentListTracks() {
 /* ============================ 再生 ============================ */
 const audio = P.audio;
 
-function shuffled(ids, firstId) {
-  const rest = ids.filter((id) => id !== firstId);
-  for (let i = rest.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [rest[i], rest[j]] = [rest[j], rest[i]];
-  }
+// firstId を先頭に固定してシャッフルする。prevId は、その前に鳴っていた曲（一周して混ぜ直すとき用）
+function shuffled(ids, firstId, prevId) {
+  const tracks = ids.filter((id) => id !== firstId).map((id) => state.byId.get(id) || { id });
+  const rest = smartOrder(tracks, state.byId.get(firstId || prevId) || null);
   return firstId ? [firstId, ...rest] : rest;
 }
 
@@ -1726,7 +1725,7 @@ function next(auto = false, why = 'UI') {
     state.qi++;
     loadCurrent(true);
   } else if (state.repeat === 'all') {
-    if (state.shuffle) state.queue = shuffled(state.base);
+    if (state.shuffle) state.queue = shuffled(state.base, null, state.queue[state.qi]);
     state.qi = 0;
     loadCurrent(true);
   } else {
@@ -3835,7 +3834,10 @@ function wire() {
       const { tracks, label } = currentListTracks();
       if (!tracks.length) return;
       if (!state.shuffle) toggleShuffle();
-      playList(shuffled(tracks.map((t) => t.id)), 0, label);
+      // 元の並びのまま渡す（混ぜたものを渡すと、シャッフルを切っても元の順に戻らない）。
+      // 1曲目だけここで選び、残りは playList が混ぜる
+      const ids = tracks.map((t) => t.id);
+      playList(ids, ids.indexOf(shuffled(ids)[0]), label);
     }
   });
 

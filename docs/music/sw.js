@@ -1,6 +1,6 @@
 // アプリ本体をキャッシュして、電波がなくても起動できるようにする。
 // 曲のデータは IndexedDB 側に入っているのでここでは扱わない。
-const VERSION = 'music-v21';
+const VERSION = 'music-v22';
 const SHELL = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const SHELL = [
   './js/app.js',
   './js/db.js',
   './js/tags.js',
+  './js/shuffle.js',
   './js/player.js',
   './js/drive.js',
   './js/art.js',
