@@ -107,6 +107,7 @@ try {
   <header class="dtop">
     <button class="dbtn" id="d-close" aria-label="戻る">‹</button>
     <b id="d-title"></b>
+    <button class="dbtn" id="d-pdf" hidden>PDF</button>
     <button class="dbtn" id="d-tts" aria-label="読み上げ">🔈</button>
     <button class="dbtn" id="d-toc">目次</button>
     <button class="dbtn" id="d-look" aria-label="見え方">Aa</button>
@@ -128,7 +129,21 @@ try {
   </div>
 </div>
 
-<input type="file" id="pick" hidden multiple accept=".epub,.md,.markdown,.txt,.text,.zip,application/epub+zip,application/zip,text/plain,text/markdown">
+<!-- ================= PDF の画面 =================
+     ページをそのまま描く。「テキスト」で、取り出した文字を文書の画面で読む。 -->
+<div id="pdfv" hidden>
+  <header class="dtop">
+    <button class="dbtn" id="p-close" aria-label="戻る">‹</button>
+    <b id="p-title"></b>
+    <span id="p-no"></span>
+    <button class="dbtn" id="p-zout" aria-label="小さく">−</button>
+    <button class="dbtn" id="p-zin" aria-label="大きく">＋</button>
+    <button class="dbtn" id="p-text">テキスト</button>
+  </header>
+  <div id="p-scroll"><div id="p-pages"></div></div>
+</div>
+
+<input type="file" id="pick" hidden multiple accept=".epub,.pdf,application/pdf,.md,.markdown,.txt,.text,.zip,application/epub+zip,application/zip,text/plain,text/markdown">
 <input type="file" id="pickdir" hidden multiple webkitdirectory directory>
 
 <script type="module" src="js/app.js"></script>

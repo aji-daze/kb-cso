@@ -23,7 +23,7 @@
       "text": "text",
       "url": "url",
       "files": [
-        { "name": "file", "accept": ["application/epub+zip", "text/plain", "text/markdown", ".epub", ".md", ".txt"] }
+        { "name": "file", "accept": ["application/pdf", ".pdf", "application/epub+zip", "text/plain", "text/markdown", ".epub", ".md", ".txt"] }
       ]
     }
   }

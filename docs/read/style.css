@@ -856,3 +856,20 @@ input, select, textarea { font-size: 16px; }
 #ttsbar #tts-play { flex: 1.3; background: var(--acc); color: var(--on-acc); border-color: var(--acc); font-weight: 700; }
 #ttsbar #tts-stop { flex: 1.6; font-size: 13px; }
 #ttsbar select { flex: 1; min-width: 0; height: 36px; font: inherit; font-size: 13px; color: var(--tx); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 0 6px; }
+
+/* PDF の画面 */
+#pdfv { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; background: #4a4d50; color: #eee; }
+#pdfv[hidden] { display: none; }
+#pdfv .dtop { background: #2f3134; color: #ddd; }
+#pdfv .dbtn { color: #eee; }
+#p-no { flex: none; font-size: 12px; color: #bbb; font-variant-numeric: tabular-nums; padding: 0 6px; }
+#p-scroll { position: relative; flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+#p-pages { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 8px calc(24px + var(--safe-b)); width: max-content; min-width: 100%; box-sizing: border-box; }
+.ppg { position: relative; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.35); flex: none; }
+.ppg canvas { display: block; width: 100%; height: 100%; }
+.ppg span { position: absolute; right: 6px; bottom: 4px; font-size: 10px; color: #999; }
+.ppg[data-drawn] span { display: none; }
+/* 取り出した文字のページ番号 */
+.mdv .pdfpg { margin: 1.6em 0 .8em; font-size: .72em; color: var(--dsub); text-align: center; letter-spacing: .1em; }
+.mdv .pdfpg::before { content: "— "; } .mdv .pdfpg::after { content: " —"; }
+.mdv .pdfpg:first-child { margin-top: 0; }

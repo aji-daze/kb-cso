@@ -13,6 +13,7 @@ import { Pager } from './pager.js';
 import * as MdView from './mdview.js';
 import * as Dict from './dict.js';
 import * as Speech from './speech.js';
+import * as PdfView from './pdfview.js';
 import { mdToChapters, txtToChapters } from './md.js';
 import { readEpub } from './epub.js';
 import { readZip } from './zip.js';
@@ -24,7 +25,7 @@ const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const plain = (html) => { const d = document.createElement('div'); d.innerHTML = html; d.querySelectorAll('rt,rp').forEach((x) => x.remove()); return d.textContent || ''; };
 
-const KINDS = { epub: 'EPUB', md: 'Markdown', txt: 'テキスト', aozora: '青空文庫', paper: '紙', kindle: 'Kindle' };
+const KINDS = { pdf: 'PDF', epub: 'EPUB', md: 'Markdown', txt: 'テキスト', aozora: '青空文庫', paper: '紙', kindle: 'Kindle' };
 // 本の状態。取り込んだ本は stack（本棚にあるだけ）。開くと reading、読み終えると done。
 const STATUS = { stack: '本棚', reading: '読んでいる', done: '読んだ' };
 // 棚の絞り込み。「本棚」は状態を問わず全部を見せる。
@@ -78,7 +79,7 @@ function toast(msg) {
 // 逆に history.back() を呼ばない（もう戻り終えたあとに届くイベントなので、
 // ここで back() すると無限ループ・二重処理になる）。
 function pushSheetHistory() {
-  const want = (R.open || D.open) ? 'reader-sheet' : 'sheet';
+  const want = (R.open || D.open || P.open) ? 'reader-sheet' : 'sheet';
   const st = history.state;
   if (st && st.layer === want) history.replaceState({ layer: want }, '');
   else history.pushState({ layer: want }, '');
@@ -233,6 +234,21 @@ async function addDoc(meta, text) {
   return Object.assign({ _upd: doc !== fresh }, doc);
 }
 
+async function addPdf(meta, blob) {
+  const old = sameSource(meta.source);
+  const asDoc = old ? isDoc(old) : !(meta.ref && meta.ref.lib);
+  const fresh = {
+    id: DB.uid(asDoc ? 'd' : 'b'), title: meta.title || '(無題)', author: '', kind: 'pdf',
+    source: meta.source || '', status: 'stack', added: Date.now(), finished: 0, chars: 0, chapChars: [],
+    snip: '', cover: null, manual: null, src: meta.ref || null, ...(asDoc ? { shelf: 'doc' } : {}),
+  };
+  const rec = old ? Object.assign({}, old, { title: fresh.title, kind: 'pdf', src: fresh.src || old.src || null, refreshed: Date.now(), stub: false }) : fresh;
+  await DB.put('books', rec);
+  await DB.put('files', { id: rec.id, pdf: blob });   // 入れ直しなら、取り出した文字も作り直す
+  await loadBooks();
+  return Object.assign({ _upd: !!old }, rec);
+}
+
 // 「本 3冊・文書 2件を入れました」
 function putLabel(n, nd, nu = 0) {
   const nb = n - nd;
@@ -240,7 +256,7 @@ function putLabel(n, nd, nu = 0) {
     (nu ? '（うち' + nu + '件は同じ名前のものを新しい版に更新）' : '');
 }
 
-export const BOOK_EXT = /\.(epub|md|markdown|txt|text|zip)$/i;
+export const BOOK_EXT = /\.(epub|pdf|md|markdown|txt|text|zip)$/i;
 const isBookName = (n) => BOOK_EXT.test(n || '');
 
 // 取り込みの本体。ファイル選択・Google ドライブ・OneDrive のどれからでもここに来る。
@@ -261,6 +277,9 @@ async function importBlob(filename, blob, source, ref = null, status = 'stack') 
       title, author: a.author, kind: 'aozora', vertical: true, source: source || filename, ref,
     }, txtToChapters(a.body, title), status);
   }
+
+  // PDF は中身をそのまま持つ（ページの絵は開くときに描く）。置き場は他と同じ決まり
+  if (/\.pdf$/i.test(filename) || blob.type === 'application/pdf') return addPdf({ title: name, source: source || filename, ref }, blob);
 
   if (/\.epub$/i.test(filename) || blob.type === 'application/epub+zip') {
     if (!zipOK()) throw new Error('この端末のブラウザは EPUB の展開に対応していません');
@@ -1431,7 +1450,7 @@ async function libSheet() {
 // 読んだ位置・状態・印・ページ設定・抜き書きは、同じフォルダの「ぽちゃ文庫-記録.json」で持ち合い、
 // 新しく読んだ方（更新時刻が後の方）を残す。Google は操作なしにつなげないので、つながっている間に揃える。
 const SYNC_NAME = 'ぽちゃ文庫-記録.json';
-const kindOfName = (n) => (/\.zip$/i.test(n) ? 'aozora' : /\.epub$/i.test(n) ? 'epub' : /\.(md|markdown)$/i.test(n) ? 'md' : 'txt');
+const kindOfName = (n) => (/\.pdf$/i.test(n) ? 'pdf' : /\.zip$/i.test(n) ? 'aozora' : /\.epub$/i.test(n) ? 'epub' : /\.(md|markdown)$/i.test(n) ? 'md' : 'txt');
 
 async function syncLibrary({ quiet = true } = {}) {
   if (!Drive.hasToken() || S.syncing) return false;
@@ -1500,7 +1519,7 @@ async function syncLibrary({ quiet = true } = {}) {
       out.books[b.src.id] = {
         title: b.title, author: b.author, kind: b.kind, chars: b.chars || old.chars || 0,
         status: b.status, finished: b.finished || 0, layout: b.layout || old.layout || null,
-        mark: m ? { ch: m.ch || 0, off: m.off || 0, pct: m.pct || 0, y: m.y, hl: m.hl, lastLine: m.lastLine || '', updated: m.updated || 0 } : (old.mark || null),
+        mark: m ? { ch: m.ch || 0, off: m.off || 0, pct: m.pct || 0, y: m.y, pg: m.pg, hl: m.hl, lastLine: m.lastLine || '', updated: m.updated || 0 } : (old.mark || null),
       };
     }
     for (const [id, r] of Object.entries(remote.books || {})) if (!out.books[id]) out.books[id] = r;
@@ -2091,6 +2110,7 @@ async function openBook(id) {
   let b = S.books.find((x) => x.id === id);
   if (!b) return;
   if (b.manual) { manualSheet(b); return; }
+  if (b.kind === 'pdf') { openPdf(id); return; }
   if (b.stub) { b = await fetchStub(b); if (!b) return; }
   else b = await freshen(b);
   const file = await DB.get('files', id);
@@ -2690,7 +2710,7 @@ function ttsIndex(root, nodes) {
   if (!nodes) {
     nodes = [];
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-      acceptNode: (t) => (!t.nodeValue || t.parentElement.closest('rt,rp,pre,.props,script,style')
+      acceptNode: (t) => (!t.nodeValue || t.parentElement.closest('rt,rp,pre,.props,.pdfpg,script,style')
         ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
     });
     let at = 0;
@@ -2890,6 +2910,168 @@ function ttsBar() {
   if ($('#tts-voice')) $('#tts-voice').onchange = (ev) => { const q = ttsPrefs(); q.voice = ev.target.value; ttsSave(q); ttsReader.configure(ttsOpts(q)); };
 }
 
+// ================================================================ PDF
+// ページをそのまま描く画面。「テキスト」で、取り出した文字を文書の画面で読む（印・読み上げ・辞書が使える）。
+const P = { open: false, doc: null, pdf: null, zoom: 1, obs: null, saveT: null, page: 0, base: null };
+function pdfEls() {
+  return { root: $('#pdfv'), scroll: $('#p-scroll'), pages: $('#p-pages'), title: $('#p-title'), no: $('#p-no') };
+}
+
+async function openPdf(id, opt = {}) {
+  let b = S.all.find((x) => x.id === id);
+  if (!b) return;
+  if (b.stub) { b = await fetchStub(b); if (!b) return; }
+  else if (!opt.swap) b = await freshen(b);
+  const f = await DB.get('files', id);
+  if (!f || !f.pdf) { toast('本文が見つかりません'); return; }
+  toast('PDF を開いています…');
+  let pdf;
+  try { pdf = await PdfView.open(f.pdf); }
+  catch (e) { console.warn(e); toast('PDF を開けませんでした: ' + (e.message || e)); return; }
+  const e = pdfEls();
+  const m = await markOf(id);
+  P.doc = b; P.pdf = pdf; P.page = Math.min(pdf.numPages - 1, m.pg || 0);
+  e.title.textContent = b.title;
+  const first = !P.open && !opt.swap;
+  P.open = true;
+  e.root.hidden = false;
+  if (first) pushReaderHistory();
+  Paper.tint(getComputedStyle(e.root).backgroundColor);
+  await pdfLayout();
+  pdfGo(P.page);
+  const t = $('#toast'); if (t) t.hidden = true;
+  if (b.pages !== pdf.numPages || !isDoc(b) && b.status !== 'reading') {
+    b.pages = pdf.numPages;
+    if (!isDoc(b) && b.status !== 'reading') { b.status = 'reading'; b.finished = 0; }
+  }
+  b.opened = Date.now();
+  await putBookSafe(b);
+}
+
+// ページの枠を先に全部並べ、見えそうなページだけ描く（遠くなったら絵を捨てて、メモリを食わない）
+async function pdfLayout() {
+  const e = pdfEls();
+  if (P.obs) P.obs.disconnect();
+  const first = await P.pdf.getPage(1);
+  P.base = first.getViewport({ scale: 1 });
+  const W = Math.min(e.scroll.clientWidth - 16, 1100) * P.zoom;
+  const H = W * P.base.height / P.base.width;
+  e.pages.innerHTML = Array.from({ length: P.pdf.numPages }, (_, i) =>
+    '<div class="ppg" data-i="' + i + '" style="width:' + W + 'px;height:' + H + 'px"><canvas></canvas><span>' + (i + 1) + '</span></div>').join('');
+  P.obs = new IntersectionObserver((ents) => {
+    for (const en of ents) {
+      const box = en.target;
+      if (en.isIntersecting) pdfDraw(box);
+      else if (box.dataset.drawn) { const c = box.querySelector('canvas'); c.width = c.height = 0; delete box.dataset.drawn; }
+    }
+  }, { root: e.scroll, rootMargin: '800px 0px' });
+  $$('.ppg', e.pages).forEach((x) => P.obs.observe(x));
+}
+
+async function pdfDraw(box) {
+  if (box.dataset.drawn || !P.pdf) return;
+  box.dataset.drawn = '1';
+  const page = await P.pdf.getPage(+box.dataset.i + 1);
+  const vp1 = page.getViewport({ scale: 1 });
+  const cssW = box.clientWidth;
+  box.style.height = (cssW * vp1.height / vp1.width) + 'px';   // ページごとの大きさに合わせ直す
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const vp = page.getViewport({ scale: cssW / vp1.width * dpr });
+  const c = box.querySelector('canvas');
+  c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+  try { await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; }
+  catch (err) { console.warn('ページを描けません', err); delete box.dataset.drawn; }
+}
+
+function pdfGo(i) {
+  const e = pdfEls();
+  const box = $('.ppg[data-i="' + i + '"]', e.pages);
+  if (box) e.scroll.scrollTop = box.offsetTop - 8;
+  pdfNo();
+}
+
+// いま見ているページ（画面の上から3分の1にかかっているもの）
+function pdfNo() {
+  const e = pdfEls();
+  if (!P.pdf) return;
+  const y = e.scroll.scrollTop + e.scroll.clientHeight / 3;
+  let i = 0;
+  for (const box of $$('.ppg', e.pages)) { if (box.offsetTop <= y) i = +box.dataset.i; else break; }
+  P.page = i;
+  e.no.textContent = (i + 1) + ' / ' + P.pdf.numPages;
+}
+
+function pdfSave() {
+  if (!P.doc || !P.pdf) return;
+  const id = P.doc.id, pg = P.page, n = P.pdf.numPages;
+  const y = n > 1 ? pg / (n - 1) : 1;
+  return DB.get('marks', id).then((old) => DB.put('marks', Object.assign({ id, ch: 0, off: 0 }, old || {}, { pg, pct: y, updated: Date.now() })));
+}
+
+function closePdfUI(keep) {
+  if (!P.open) return;
+  pdfSave();
+  const e = pdfEls();
+  if (P.obs) P.obs.disconnect();
+  e.root.hidden = true;
+  e.pages.innerHTML = '';
+  if (P.pdf) P.pdf.destroy();
+  P.open = false; P.pdf = null; P.doc = null;
+  if (!keep) { applyChrome(); loadBooks().then(render); if (Drive.hasToken()) syncSoon(); }
+}
+function closePdf() {
+  if (!P.open) return;
+  const st0 = history.state;
+  closePdfUI();
+  if (st0 && (st0.layer === 'reader' || st0.layer === 'reader-sheet')) goBack();
+}
+
+// 「テキスト」：文字を取り出して文書の画面で読む。取り出した結果は覚えておく（次からはすぐ）
+async function pdfToText() {
+  const b = P.doc;
+  if (!b) return;
+  const f = await DB.get('files', b.id);
+  if (!f.chapters) {
+    toast('文字を取り出しています…');
+    let html = '';
+    try { html = await PdfView.toHTML(P.pdf, (i, n) => { const t = $('#toast'); if (t && !t.hidden) t.textContent = '文字を取り出しています… ' + i + ' / ' + n; }); }
+    catch (e) { toast('取り出せませんでした: ' + (e.message || e)); return; }
+    if (!html) { toast('この PDF には文字が入っていません（画像だけ）。テキストにはできません'); return; }
+    f.chapters = [{ title: b.title, html }];
+    await DB.put('files', f);
+    b.chars = plain(html).length;
+    await putBookSafe(b);
+  }
+  closePdfUI(true);
+  await loadBooks();
+  openDoc(b.id, { swap: true });
+}
+
+function bindPdfView() {
+  const e = pdfEls();
+  $('#p-close').onclick = closePdf;
+  $('#p-text').onclick = pdfToText;
+  const zoom = (d) => {
+    const at = P.page;
+    P.zoom = Math.max(1, Math.min(3, Math.round((P.zoom + d) * 2) / 2));
+    pdfLayout().then(() => pdfGo(at));
+  };
+  $('#p-zin').onclick = () => zoom(0.5);
+  $('#p-zout').onclick = () => zoom(-0.5);
+  e.scroll.addEventListener('scroll', () => {
+    pdfNo();
+    clearTimeout(P.saveT);
+    P.saveT = setTimeout(pdfSave, 700);
+  }, { passive: true });
+  let rsT = null;
+  addEventListener('resize', () => {
+    if (!P.open) return;
+    clearTimeout(rsT);
+    const at = P.page;
+    rsT = setTimeout(() => pdfLayout().then(() => pdfGo(at)), 200);
+  });
+}
+
 // ================================================================ 文書
 // 本ではない Markdown の置き場。表紙は出さず、題名と書き出しの一覧にする。
 // 開くと横書きの1枚の紙（#doc）。ページはめくらず、スクロールで読む。
@@ -2947,7 +3129,9 @@ async function drawDocList() {
   const row = (d) => {
     const m = mk.get(d.id);
     const p = m && m.y ? Math.round(m.y * 100) : 0;
-    const meta = [S.docSort === 'folder' ? '' : docFolder(d), (d.chars || 0).toLocaleString() + '字', '約' + docMin(d) + '分',
+    const meta = [S.docSort === 'folder' ? '' : docFolder(d),
+      d.kind === 'pdf' ? 'PDF' + (d.pages ? ' · ' + d.pages + 'ページ' : '') : (d.chars || 0).toLocaleString() + '字',
+      d.kind === 'pdf' ? '' : '約' + docMin(d) + '分',
       p >= 98 ? '読了' : (p ? p + '%まで' : ''), m && m.hl && m.hl.length ? '印' + m.hl.length : '', docWhen(Math.max((m && m.updated) || 0, d.opened || 0) || d.added)].filter(Boolean);
     return '<div class="drow" data-id="' + d.id + '">' +
       '<button class="dmain"><b>' + esc(d.title) + '</b>' +
@@ -3110,9 +3294,11 @@ function docJump(el) {
 }
 
 async function openDoc(id, opt = {}) {
-  let d = S.docs.find((x) => x.id === id);
+  let d = S.all.find((x) => x.id === id);
   if (!d) return;
-  d = await freshen(d);
+  // PDF はまずページの画面で開く。文字で読むのは、そこから「テキスト」を押したとき（swap）
+  if (d.kind === 'pdf' && !opt.swap) { openPdf(id); return; }
+  if (!opt.swap) d = await freshen(d);
   const file = await DB.get('files', id);
   if (!file) { toast('本文が見つかりません'); return; }
   if (D.open) await saveDocPos();          // 文書の中のリンクから別の文書へ
@@ -3127,9 +3313,10 @@ async function openDoc(id, opt = {}) {
   e.mdate.textContent = (D.md && MdView.docDate(D.md)) ||
     day.getFullYear() + '-' + String(day.getMonth() + 1).padStart(2, '0') + '-' + String(day.getDate()).padStart(2, '0');
   e.sel.hidden = true; D.sel = ''; D.selHl = null;
-  const first = !D.open;
+  const first = !D.open && !opt.swap;
   D.open = true;
   e.root.hidden = false;
+  $('#d-pdf').hidden = d.kind !== 'pdf';
   applyDocLook(docLook());
   e.root.dataset.chrome = D.mode === 'page' ? 'off' : 'on';
   paintDoc();
@@ -3157,8 +3344,9 @@ function paintDocBar() {
 function saveDocPos() {
   if (!D.doc) return;
   clearTimeout(D.saveT);
-  const y = docRatio();
-  return DB.put('marks', { id: D.doc.id, ch: 0, off: 0, pct: y, y, hl: D.hl, lastLine: '', updated: Date.now() });
+  const y = docRatio(), id = D.doc.id, hl = D.hl;
+  // PDF のページの位置（pg）などは残したまま、文書の位置と印だけ書く
+  return DB.get('marks', id).then((old) => DB.put('marks', Object.assign({}, old || {}, { id, ch: 0, off: 0, pct: y, y, hl, lastLine: '', updated: Date.now() })));
 }
 
 // DOM・状態を片づけるだけ。history には触らない（popstate から呼ぶ用）。
@@ -3286,6 +3474,16 @@ function bindDocView() {
   $('#d-close').onclick = closeDoc;
   $('#d-toc').onclick = docTocSheet;
   $('#d-look').onclick = docLookSheet;
+  $('#d-pdf').onclick = async () => {   // 文字で読んでいる PDF を、ページの画面に戻す
+    const id = D.doc && D.doc.id;
+    if (!id) return;
+    if (TTS.where === 'doc') ttsStop();
+    await saveDocPos();
+    const e2 = docEls();
+    e2.root.hidden = true; e2.body.innerHTML = ''; e2.body.style.transform = '';
+    D.open = false; D.doc = null; D.hl = [];
+    openPdf(id, { swap: true });
+  };
   $('#d-tts').onclick = () => (TTS.on && TTS.where === 'doc' ? ttsStop() : ttsStart('doc'));
   e.scroll.addEventListener('scroll', () => {
     if (D.mode === 'page') { if (e.scroll.scrollTop) e.scroll.scrollTop = 0; return; }
@@ -3482,6 +3680,7 @@ async function boot() {
   render();
 
   bindDocView();
+  bindPdfView();
   $$('#tabs button').forEach((b) => {
     b.onclick = () => { S.view = b.dataset.view; remember(); render(); };
   });
@@ -3544,6 +3743,7 @@ async function boot() {
 
   document.addEventListener('keydown', (e) => {
     if (D.open && e.key === 'Escape' && !sheetEl) { closeDoc(); return; }
+    if (P.open && e.key === 'Escape' && !sheetEl) { closePdf(); return; }
     if (!R.open) return;
     if (e.key === 'Escape') { if (!$('#toc').hidden) { $('#toc').hidden = true; return; } if (!$('#rtop').hidden) { hideUI(); return; } closeReader(); }
     if (e.key === 'ArrowLeft') turn(S.paper.dir === 'v' ? 1 : -1);
@@ -3585,8 +3785,8 @@ async function boot() {
       // 今の戻しで消えている。開いている物に合わせて積み直す。
       selfBack--;
       if (sheetEl && layer !== 'sheet' && layer !== 'reader-sheet') {
-        history.pushState({ layer: (R.open || D.open) ? 'reader-sheet' : 'sheet' }, '');
-      } else if (!sheetEl && (R.open || D.open) && layer !== 'reader') {
+        history.pushState({ layer: (R.open || D.open || P.open) ? 'reader-sheet' : 'sheet' }, '');
+      } else if (!sheetEl && (R.open || D.open || P.open) && layer !== 'reader') {
         history.pushState({ layer: 'reader' }, '');
       }
       return;
@@ -3594,6 +3794,7 @@ async function boot() {
     if (sheetEl && layer !== 'sheet' && layer !== 'reader-sheet') dismissSheetDOM();
     if (R.open && layer !== 'reader' && layer !== 'reader-sheet') closeReaderUI();
     if (D.open && layer !== 'reader' && layer !== 'reader-sheet') closeDocUI();
+    if (P.open && layer !== 'reader' && layer !== 'reader-sheet') closePdfUI();
   });
 
   // OneDrive の認証から戻ってきていたら受け取って、開いていたシートを開き直す
