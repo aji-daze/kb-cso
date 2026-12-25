@@ -463,13 +463,20 @@ const Timeline = (() => {
 
   // ---------- 小さなお知らせ ----------
   let toastTimer = null;
-  function toast(msg) {
+  function toast(msg, undo) {
     const el = U.el('toast');
     if (!el) return;
     el.textContent = msg;
+    if (undo) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = '元に戻す';
+      b.onclick = () => { el.hidden = true; undo(); };
+      el.append(b);
+    }
     el.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; }, 2400);
+    toastTimer = setTimeout(() => { el.hidden = true; }, undo ? 6000 : 2400);
   }
 
   function bind() {

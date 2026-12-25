@@ -1,4 +1,4 @@
-// 今日のタスク。未完了を上、完了を下に出す。消すまで残るので持ち越しになる。
+// 今日のタスク。終わるまで残り、完了すると一覧から消える（直後なら「元に戻す」で戻せる）。
 
 const Tasks = (() => {
   // DESK 自身のタスクと ConTodo のタスクを1つの一覧にする
@@ -10,13 +10,13 @@ const Tasks = (() => {
   function render() {
     const list = U.el('taskList');
     U.el('taskInput').placeholder = Bridge.available() ? 'やること（ConTodo に入る・「〜 30分」で目安）' : 'やること（「〜 30分」で目安）';
-    const items = all().sort((a, b) => (a.done === b.done ? a.at - b.at : a.done ? 1 : -1));
+    const items = all().filter((t) => !t.done).sort((a, b) => a.at - b.at);
     if (!items.length) {
       list.innerHTML = '<li class="t-empty">タスクなし。</li>';
       return;
     }
     list.innerHTML = items.map((t) => `
-      <li class="${t.done ? 'done' : ''}" data-id="${t.id}" data-src="${t.src}">
+      <li data-id="${t.id}" data-src="${t.src}">
         <button class="tick" aria-label="完了">✓</button>
         <span class="t-body">
           <span class="t-text">${esc(t.text)}${t.est ? `<small class="t-est">${U.estLabel(t.est)}</small>` : ''}</span>
@@ -49,16 +49,22 @@ const Tasks = (() => {
   function toggle(id, src) {
     if (src === 'contodo') {
       // ConTodo 側は「次の一歩」を1つ進める。全部済んでいればタスクを完了にする。
+      Bridge.advance(id);
       const t = Bridge.tasks().find((x) => x.id === id);
-      if (t && t.done) Bridge.undone(id); else Bridge.advance(id);
-      render();
-      Clock.refresh();
+      const show = () => { render(); Clock.refresh(); };
+      show();
+      if (t && t.done) Timeline.toast('完了した', () => { Bridge.undone(id); show(); });
       return;
     }
     const t = Store.get().tasks.find((x) => x.id === id);
     if (!t) return;
-    t.done = !t.done;
+    const s = Store.get();
+    const day = U.dateKey(new Date());
+    t.done = true;
+    t.doneAt = Date.now();
+    s.tasks = s.tasks.filter((x) => !x.done || (x.doneAt && U.dateKey(new Date(x.doneAt)) === day)); // 前の日までに終えた分は消す
     Store.save();
+    Timeline.toast('完了した', () => { t.done = false; delete t.doneAt; Store.save(); });
   }
 
   function remove(id) {
@@ -106,12 +112,6 @@ const Tasks = (() => {
       if (src === 'contodo') return;  // ConTodo のタスクは DESK からは消さない・書き換えない
       if (e.target.closest('.t-del')) return remove(id);
       if (e.target.closest('.t-text')) return edit(li, id);
-    });
-
-    U.el('btnClearDone').addEventListener('click', () => {
-      const s = Store.get();
-      s.tasks = s.tasks.filter((t) => !t.done);
-      Store.save();
     });
 
     Store.subscribe(render);

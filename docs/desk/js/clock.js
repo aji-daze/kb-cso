@@ -32,7 +32,10 @@ const Clock = (() => {
     ring('ringDay', dayRatio);
     U.el('dayPct').textContent = Math.round(Math.max(0, Math.min(1, dayRatio)) * 100) + '%';
 
-    const list = typeof Tasks !== 'undefined' ? Tasks.all() : s.tasks;
+    // 残っているものと、今日終えたものだけで割合を出す（終えたタスクは記録として残り続けるため）
+    const day = U.dateKey(now);
+    const list = (typeof Tasks !== 'undefined' ? Tasks.all() : s.tasks)
+      .filter((t) => !t.done || (t.doneAt && U.dateKey(new Date(t.doneAt)) === day));
     const total = list.length;
     const done = list.filter((t) => t.done).length;
     ring('ringTask', total ? done / total : 0);

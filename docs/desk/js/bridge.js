@@ -114,6 +114,7 @@ const Bridge = (() => {
         stepId: step ? step.id : null,
         est: Number(t.est) || 0,
         done: !!t.done,
+        doneAt: t.doneAt || 0,
         src: 'contodo',
         at: 0,
       };
@@ -126,15 +127,16 @@ const Bridge = (() => {
       const t = s.tasks.find((x) => x.id === taskId);
       if (!t) return;
       const step = (t.steps || []).find((x) => !x.done);
-      if (step) step.done = true;
-      else t.done = !t.done;
+      // doneAt は ConTodo のカレンダー「進捗」に出すための時刻
+      if (step) { step.done = true; step.doneAt = Date.now(); }
+      else { t.done = true; t.doneAt = Date.now(); }
     });
   }
 
   function undone(taskId) {
     return write((s) => {
       const t = s.tasks.find((x) => x.id === taskId);
-      if (t) t.done = false;
+      if (t) { t.done = false; delete t.doneAt; }
     });
   }
 

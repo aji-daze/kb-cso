@@ -502,3 +502,4 @@ kbd {
   .tl-date { font-size: 14px; }
   .bar-mid { display: none; }
 }
+.toast button { margin-left: 14px; padding: 6px 2px; background: none; border: 0; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
