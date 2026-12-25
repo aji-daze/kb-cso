@@ -896,7 +896,7 @@
       const btns = el('div', { class: 'ab' }, el('button', { type: 'button', class: 'acp', onclick: () => { copyText(e.text); toast('コピーしました'); } }, 'コピー'));
       if (!mine) btns.append(el('button', { type: 'button', class: 'tstar' + (ttArc.has(ttKey(e)) ? ' on' : ''), 'aria-pressed': String(ttArc.has(ttKey(e))), onclick: () => ttStar(e, all) }, ttArc.has(ttKey(e)) ? '★' : '☆'));
       const del = el('button', { type: 'button', class: 'tdel2' }, '削除'); twoTap(del, async () => { await dbDel('touchtalk', e.id); renderTT(); }); btns.append(del);
-      box.append(el('div', { class: 'tt ' + (mine ? 'u' : 'g') }, el('small', {}, (mine ? 'あなた' : 'グラウ') + '　' + hhmm(e.ts)), el('div', { class: 'at' }, e.text), btns));
+      box.append(el('div', { class: 'tt ' + (mine ? 'u' : 'g') }, el('small', {}, (mine ? 'あなた' : 'Grau') + '　' + hhmm(e.ts)), el('div', { class: 'at' }, e.text), btns));
     });
   }
   async function ttStar(e, all) {

@@ -2,10 +2,11 @@
 // Rendered inside the Android app's WebView. Control API: window.grau.*
 // or postMessage JSON {type:"emotion"|"action", value:"..."}.
 import * as THREE from 'three';
+import BODY_BIN from './grau_body.bin';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const COL = {
-  bg: 0x1c2230, body: 0xb9bdca, lid: '#26324a', irisTop: '#cfe6f2', irisBot: '#5e93b4',
+  bg: 0x1c2230, body: 0xb0b5c4, lid: '#26324a', irisTop: '#cfe6f2', irisBot: '#5e93b4',
   irisLine: '#2f4b66', star: '#e8f2fb', blush: 'rgba(240,120,140,0.55)',
 };
 
@@ -16,10 +17,14 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(COL.bg);
+// image-based light: soft studio reflections like a Blender HDRI
+const roomEnv = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = roomEnv; scene.environmentIntensity = 0.14;
 const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 50);
 // keep body + arms + floating symbol in frame for any aspect ratio
 let viewHalfW = 2, camBase = { shift: 0, d: 6, t: 0.3 }, composeK = 0, composeOn = false;
@@ -47,11 +52,14 @@ function fitCamera() {
 }
 fitCamera();
 
-scene.add(new THREE.HemisphereLight(0xeef2ff, 0x3a4055, 1.6));
-const key = new THREE.DirectionalLight(0xffffff, 1.8);
+scene.add(new THREE.HemisphereLight(0xeef2ff, 0x2a3045, 0.75));
+const key = new THREE.DirectionalLight(0xffffff, 2.1);
 key.position.set(2, 3, 4); scene.add(key);
-const rim = new THREE.DirectionalLight(0xbcd4ff, 1.0);
+key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 5; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.025;
+Object.assign(key.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2.6, near: 0.5, far: 12 }); key.shadow.camera.updateProjectionMatrix();
+const rim = new THREE.DirectionalLight(0xbcd4ff, 1.5);
 rim.position.set(-3, 2, -3); scene.add(rim);
+const fill = new THREE.DirectionalLight(0xc6d6ff, 0.45); fill.position.set(-4, 0.5, 3); scene.add(fill);
 
 // fake soft contact shadow
 function radialTex(inner, outer) {
@@ -63,15 +71,19 @@ function radialTex(inner, outer) {
 const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.6),
   new THREE.MeshBasicMaterial({ map: radialTex('rgba(0,0,0,0.45)', 'rgba(0,0,0,0)'), transparent: true, depthWrite: false }));
 shadow.rotation.x = -Math.PI / 2; shadow.position.y = -1.0; scene.add(shadow);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.ShadowMaterial({ opacity: 0.16 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.995; ground.receiveShadow = true; scene.add(ground);
 
 // ---------- character ----------
-const mat = new THREE.MeshStandardMaterial({ color: COL.body, roughness: 0.75, metalness: 0 });
+// soft felt/vinyl skin: physical material with sheen (velvet edge glow)
+const mat = new THREE.MeshPhysicalMaterial({ color: COL.body, roughness: 0.62, metalness: 0, sheen: 0.35, sheenRoughness: 0.55, sheenColor: new THREE.Color(0xc8d2e6), envMapIntensity: 0.6 });
+const bodyMat = mat.clone(); bodyMat.vertexColors = true;
 const root = new THREE.Group(); scene.add(root);      // position / hops
 const squash = new THREE.Group(); root.add(squash);   // breathing / squash
 const turn = new THREE.Group(); squash.add(turn);     // yaw / tilt
 
 const R = 1;
-const body = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 48), mat);
+const body = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 72), bodyMat);
 body.scale.set(1.0, 0.96, 0.98);
 turn.add(body);
 
@@ -88,6 +100,25 @@ const arms = [-1, 1].map(s => {
 // feet + tail
 const feet = [-1, 1].map(s => { const f = blob(0.24, 0.16, 0.26); f.position.set(s * 0.36, -0.86, 0.34); turn.add(f); return f; });
 const tail = blob(0.2, 0.18, 0.18); tail.position.set(0, -0.72, -0.9); turn.add(tail);
+// baked ambient occlusion on the body: darker underneath and where arms / feet / tail tuck in
+{ const g = body.geometry, P = g.attributes.position, col = new Float32Array(P.count * 3), v = new THREE.Vector3();
+  const occ = [[-0.92, -0.39, 0.38, 0.18], [0.92, -0.39, 0.38, 0.18], [-0.36, -0.86, 0.34, 0.24], [0.36, -0.86, 0.34, 0.24], [0, -0.72, -0.9, 0.19]];
+  // fillet: pull the body surface toward each attachment so the joints read as one soft shape
+  const att = [[-0.9, -0.4, 0.36, 0.42, 0.16], [0.9, -0.4, 0.36, 0.42, 0.16], [-0.36, -0.88, 0.34, 0.5, 0.3], [0.36, -0.88, 0.34, 0.5, 0.3], [0, -0.74, -0.88, 0.45, 0.22]];
+  const c = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) {
+    v.fromBufferAttribute(P, i).multiply(body.scale);
+    for (const [x, y, z, rad, k] of att) { c.set(x, y, z); const d = v.distanceTo(c); if (d < rad) { const w = 1 - d / rad; v.lerp(c, k * w * w); } }
+    v.divide(body.scale); P.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  for (let i = 0; i < P.count; i++) {
+    v.fromBufferAttribute(P, i).multiply(body.scale);
+    let ao = 1 - 0.5 * Math.pow(Math.max(0, -v.y - 0.35) / 0.65, 1.6);
+    for (const [x, y, z, r] of occ) { const d = Math.max(0, Math.hypot(v.x - x, v.y - y, v.z - z) - r); ao *= 1 - 0.62 * Math.exp(-d / 0.1); }
+    ao = Math.max(0.35, ao); col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = ao;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
 
 // face: a sphere patch hugging the body, carrying a canvas texture
 const FW = 1024, FH = 848; // aspect = PHI_W : TH_L so circles stay round
@@ -96,11 +127,11 @@ const fctx = faceCanvas.getContext('2d');
 const faceTex = new THREE.CanvasTexture(faceCanvas); faceTex.colorSpace = THREE.SRGBColorSpace; faceTex.anisotropy = 8;
 const PHI_W = 1.9, TH0 = 0.18 * Math.PI, TH_L = 0.5 * Math.PI;
 const face = new THREE.Mesh(
-  new THREE.SphereGeometry(R * 1.004, 64, 32, Math.PI / 2 - PHI_W / 2, PHI_W, TH0, TH_L),
+  new THREE.SphereGeometry(R * 1.007, 64, 32, Math.PI / 2 - PHI_W / 2, PHI_W, TH0, TH_L),
   new THREE.MeshStandardMaterial({ map: faceTex, transparent: true, roughness: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
 body.add(face);
 // glossy 3D eye lenses: additive, black base -> only specular glints and env reflections show, so the drawn eye stays readable
-const eyeEnv = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const eyeEnv = roomEnv;
 const lensMat = new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03,
   envMap: eyeEnv, envMapIntensity: 0.6, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
 renderer.localClippingEnabled = true;
@@ -117,6 +148,24 @@ function placeLens(L, ix, iy, ir) {
   const n = faceDir(FW / 2 + ix * 1.75, FH * 0.58 + iy * 1.75), a = ir * 1.75 / FW * PHI_W;
   L.position.copy(n).multiplyScalar(R * 0.99); L.quaternion.setFromUnitVectors(Z1, n); L.scale.set(a, a, a * 0.32);
 }
+
+// Blender-built body (body + feet + tail fused, filleted, AO baked by Cycles): see blender/grau_body.py
+let fusedBody = false;
+try {
+  const b = BODY_BIN, dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  if (String.fromCharCode(b[0], b[1], b[2], b[3]) !== 'GRB1') throw new Error('bad body');
+  const nV = dv.getUint32(4, true), nI = dv.getUint32(8, true); let o = 12;
+  const pos = new Float32Array(nV * 3), nor = new Float32Array(nV * 3), col = new Float32Array(nV * 3), S = body.scale, n = new THREE.Vector3();
+  for (let i = 0; i < nV; i++, o += 6) { pos[i * 3] = dv.getInt16(o, true) / 16000 / S.x; pos[i * 3 + 1] = dv.getInt16(o + 2, true) / 16000 / S.y; pos[i * 3 + 2] = dv.getInt16(o + 4, true) / 16000 / S.z; }
+  for (let i = 0; i < nV; i++, o += 3) { n.set(dv.getInt8(o) * S.x, dv.getInt8(o + 1) * S.y, dv.getInt8(o + 2) * S.z).normalize(); nor.set([n.x, n.y, n.z], i * 3); }
+  for (let i = 0; i < nV; i++, o++) { const a = b[o] / 255; col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = a; }
+  o += o % 2; const idx = new Uint16Array(nI); for (let i = 0; i < nI; i++, o += 2) idx[i] = dv.getUint16(o, true);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere();
+  body.geometry.dispose(); body.geometry = g; fusedBody = true;
+  feet.forEach(f => { f.visible = false; }); tail.visible = false;
+} catch (e) { /* keep the procedural body */ }
 
 // ---------- props ----------
 function makeBook() {
@@ -595,10 +644,10 @@ function setEmotion(name) {
   for (const [k, o] of Object.entries(PROPS)) { if (k === 'cookie' || k === 'ball' || k === 'steam') continue; o.visible = !!(s.prop && s.prop.includes(k)); }
   PROPS.laptop.userData.glow.intensity = s.prop && s.prop.includes('laptop') ? 2.2 : 0;
   const wrapped = !!(s.prop && s.prop.includes('blanket'));
-  arms.forEach(a => { a.visible = !wrapped; }); feet.forEach(f => { f.visible = !wrapped; }); tail.visible = !wrapped;
+  arms.forEach(a => { a.visible = !wrapped; }); feet.forEach(f => { f.visible = !wrapped && !fusedBody; }); tail.visible = !wrapped && !fusedBody;
   if (s.sym) { symCache[s.sym] ||= symbolTex(s.sym); symbol.material.map = symCache[s.sym]; symbol.material.needsUpdate = true; symbol.visible = true; }
   else symbol.visible = false;
-  mat.color.set(s.face === 'sad' ? 0x8e94a6 : COL.body);
+  mat.color.set(s.face === 'sad' ? 0x8e94a6 : COL.body); bodyMat.color.copy(mat.color);
   drawFace(EXPR[s.face]);
   seasonVis();
   post({ type: 'state', value: name });
@@ -899,5 +948,8 @@ addEventListener('message', onMessage); document.addEventListener('message', onM
 
 window.grau = { setEmotion, states: Object.keys(STATES) };
 
+{ const skip = new Set([...petals, ...wx.rain, ...wx.snow, ground, shadow, face, ...lenses]);
+  scene.traverse(o => { if (o.isMesh && !skip.has(o) && !(o.material && o.material.transparent)) { o.castShadow = true; o.receiveShadow = true; } });
+  face.receiveShadow = true; }
 setEmotion(params.get('emotion') || 'idle');
 tick();

@@ -48,7 +48,7 @@ object Notifier {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = c.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null)
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "グラウ", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "グラウからの声かけ" })
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Grau", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Grauからの声かけ" })
     }
 
     private fun alarmIntent(c: Context, i: Int): PendingIntent =
@@ -206,7 +206,7 @@ object Notifier {
         val n = Notification.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.ic_notify)
             .setLargeIcon(BitmapFactory.decodeResource(c.resources, R.mipmap.ic_launcher))
-            .setContentTitle("グラウ").setContentText(text)
+            .setContentTitle("Grau").setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(pi).setAutoCancel(true).build()
         c.getSystemService(NotificationManager::class.java).notify(1001, n)
