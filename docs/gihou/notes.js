@@ -52,14 +52,14 @@ export function html(lines) {
 export const lead = (e) => plain((e.b.find((l) => l.trim() && !/^(\||-|#|\[\d{4}-|出典|\*\*)/.test(l.trim())) || e.b.find((l) => l.trim()) || '')).slice(0, 90);
 
 /* ---------- 保存 ---------- */
-let notes = [], remote = null, onChange = () => {};
+let notes = [], remote = null, index = null, onChange = () => {};
 export let state = '';
 export const list = () => notes;
 const db = () => new Promise((ok, ng) => { const r = indexedDB.open('gihou', 1); r.onupgradeneeded = () => r.result.createObjectStore('notes', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); });
 const tx = async (mode, fn) => { const d = await db(); try { return await new Promise((ok, ng) => { const t = d.transaction('notes', mode), r = fn(t.objectStore('notes')); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => ng(t.error); }); } finally { d.close(); } };
 const save = async (n) => { try { await tx('readwrite', (s) => s.put({ id: n.id, n: n.n, at: n.at, text: n.text, sent: !!n.sent })); return true; } catch { return false; } };
 const hold = (n) => { notes = [...notes.filter((x) => x.id !== n.id), { ...n, secs: outline(n.text) }].sort((a, b) => a.n.localeCompare(b.n, 'ja')); };
-const send = async (x) => { const l = split(x.id, x.n, x.text, x.at); for (const p of l) await remote.doc(p.id).set(p.d); await clean(x.id, l.length); hold({ ...x, sent: true }); await save({ ...x, sent: true }); };
+const send = async (x) => { const l = split(x.id, x.n, x.text, x.at); for (const p of l) await remote.doc(p.id).set(p.d); await clean(x.id, l.length); await index.doc(x.id).set({ n: x.n, at: x.at, c: l.length }); hold({ ...x, sent: true }); await save({ ...x, sent: true }); };
 const say = (s) => { state = s; onChange(); };
 
 export async function start(cb) {
@@ -69,16 +69,24 @@ export async function start(cb) {
   try {
     const [d, user] = await Promise.all([claude.use('db'), claude.use('user')]), uid = d && user && await user.id(); if (!uid) return;
     remote = d.collection(`data/users/${uid}/lists/notes`);
+    index = d.collection(`data/users/${uid}/lists/noteindex`);
     if (!notes.length) say('資料を読み込んでいる');
-    const snap = await remote.get(), got = join(snap.docs.map((x) => x.data()));
-    if (!snap.metadata?.fromCache) for (const n of notes.filter((x) => x.sent && !got.some((g) => g.id === x.id))) await drop(n.id);
-    for (const g of got) { const o = notes.find((x) => x.id === g.id); if (!o || o.at < g.at) { const n = { ...g, sent: true }; hold(n); await save(n); } }
+    // 本文は合わせて数MBあり、一度には読みきれない。目録だけを読み、手元に無い資料を一冊ずつ取りに行く。
+    const snap = await index.get(), all = snap.docs.map((x) => ({ id: x.id, ...x.data() }));
+    if (!snap.metadata?.fromCache) for (const n of notes.filter((x) => x.sent && !all.some((g) => g.id === x.id))) await drop(n.id);
+    const want = all.filter((g) => !(notes.find((x) => x.id === g.id)?.at >= g.at)); let miss = 0;
+    for (const [i, g] of want.entries()) {
+      say(`資料を読み込んでいる（${i + 1}／${want.length}）`);
+      const parts = await Promise.all(Array.from({ length: g.c }, (_, k) => remote.doc(`${g.id}-${k}`).get())).catch(() => []);
+      const [got] = join(parts.map((x) => x.data()).filter(Boolean));
+      if (got) { const n = { ...got, sent: true }; hold(n); await save(n); } else miss++;
+    }
     for (const n of notes.filter((x) => !x.sent)) await send(n); // つながる前に取り込んだもの
-    say('');
+    say(miss ? `${miss}件の資料を読めなかった。開き直すと、もう一度読みに行く` : '');
   } catch { say('同期した資料を読めなかった。開き直すか、下から取り込む'); }
 }
 async function drop(id) { notes = notes.filter((x) => x.id !== id); try { await tx('readwrite', (s) => s.delete(id)); } catch { /* 端末に無い */ } }
-async function clean(id, keepN) { const s = await remote.get(); for (const x of s.docs) { const v = x.data(); if (v.note === id && v.i >= keepN) await remote.doc(x.id).delete(); } }
+async function clean(id, keepN) { const c = (await index.doc(id).get()).data()?.c || 0; for (let i = keepN; i < c; i++) await remote.doc(`${id}-${i}`).delete(); }
 export async function add(file) {
   const text = (await file.text()).replace(/^\uFEFF/, ''); if (!text.trim() || text.includes('\u0000')) throw Error('文字の資料ではない');
   const l = text.split(/^<!-- 次の資料 -->\s*$/m).filter((t) => t.trim()); let ok = true; // 一つのファイルに複数の資料をまとめられる
@@ -91,4 +99,4 @@ async function put(text, n) {
   if (remote) { try { await send(x); } catch { return kept; } }
   return kept || !!remote;
 }
-export async function remove(id) { if (remote) await clean(id, 0); await drop(id); }
+export async function remove(id) { if (remote) { await clean(id, 0); await index.doc(id).delete(); } await drop(id); }
