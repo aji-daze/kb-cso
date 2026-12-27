@@ -1,6 +1,6 @@
 const fs = require("fs");
 const d = JSON.parse(fs.readFileSync(require("path").join(__dirname,"..","talk.json"), "utf8"));
-const EMO = new Set("idle question thinking bored alert sleepy peek hide sigh shy relax doubt surprised annoyed proud faceaway sulk fond gloom sparkle nod deny smug wink teary dizzy excited cheer wave stretch shiver pout curious spin bow determined worried blank dance idea content".split(" "));
+const EMO = new Set("idle question thinking bored alert sleepy peek hide sigh shy relax doubt surprised annoyed proud faceaway sulk fond gloom sparkle nod deny smug wink teary dizzy excited cheer wave stretch shiver pout curious spin bow determined worried blank dance idea content yawn sneeze clap roll doze peekaboo listen salute leap shrug".split(" "));
 const VARS = new Set(["name", "topic", "fact", "weekday", "hour"]);
 const TIMES = new Set(["morning", "day", "evening", "night"]);
 let errs = [];
@@ -107,6 +107,7 @@ else for (const k of KINDS) {
   if (kn < 31) err(`touch ${k} total ${kn} < 31`);
   console.log(`touch ${k}: ${kn} templates`);
 }
+for (const k of ["spin", "spin_many"]) { const a = (d.touch[k] || {}).any || []; need("touch " + k, a.length, 12); a.forEach((x, i) => { checkText(`touch.${k}[${i}]`, x.text); if (!EMO.has(x.emo)) err(`touch ${k}[${i}] bad emo ${x.emo}`); }); }
 for (const k of Object.keys(S).filter(k => k.startsWith("touch_"))) need("slot " + k, S[k].length, k.startsWith("touch_p_") ? 10 : 15);
 need("touch templates", touchTemplates, 186);
 console.log("TOUCH COMBINATIONS:", touchTotal.toLocaleString());
@@ -241,7 +242,7 @@ for (const k of KINDS) for (const part of ["any", PARTS[Math.floor(Math.random()
     let actTotal = 0;
     const chk = (where, arr, min) => { need(where, arr.length, min); arr.forEach((x, i) => { checkText(`${where}[${i}]`, x.text); if (!EMO.has(x.emo)) err(`${where}[${i}] bad emo`); if (tok(x.text).some(v => ["topic", "fact", "name"].includes(v))) err(`${where}[${i}] restricted var`); actTotal += tcnt(x.text); }); };
     const catOf2 = t => d.chip.categories.some(c => c.patterns.some(p => new RegExp(p).test(t)));
-    for (const a of ["tea", "snack", "play"]) {
+    for (const a of ["tea", "snack", "play", "music", "bubble", "nap"]) {
       for (const ph of ["start", "end"]) for (let lv = 0; lv < 5; lv++) chk(`actions.${a}.${ph}.${lv}`, (A[a][ph] || {})[lv] || [], 6);
       if (!A[a].chips || A[a].chips.length !== 2) err(a + " chips must be 2");
       for (const ch of A[a].chips || []) if (!catOf2(ch)) err(`actions.${a} chip unmatched: ${ch}`);

@@ -43,7 +43,17 @@
     "blank",
     "dance",
     "idea",
-    "content"
+    "content",
+    "yawn",
+    "sneeze",
+    "clap",
+    "roll",
+    "doze",
+    "peekaboo",
+    "listen",
+    "salute",
+    "leap",
+    "shrug"
   ],
   "style": {
     "maxSentences": 8,
