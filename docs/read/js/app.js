@@ -1465,27 +1465,47 @@ async function installBuiltins() {
   let idx;
   try { idx = await (await fetch('books/index.json', { cache: 'no-cache' })).json(); } catch { return; }
   const gone = new Set((await DB.setting('gone')) || []);
-  const todo = (idx.books || []).filter((x) => !gone.has(x.file) && !sameSource(x.file));
-  if (!todo.length) return;
+  // 作品名と著者は一覧の方を使う（本文の頭から読むと、巻の名前や訳者を著者と取り違えることがある）
+  const label = async (b, x) => {
+    if (b.title === x.title && b.author === x.author && b.kana === x.kana && b.akana === x.akana) return false;
+    Object.assign(b, { title: x.title, author: x.author, kana: x.kana, akana: x.akana });
+    return putBookSafe(b);
+  };
+  // 入れるもの：まだ無い本・名前だけの本・版を差し替えた本（rev）。ドライブから落とした本（src.s がある）は触らない
+  const todo = [];
+  let fixed = 0;
+  for (const x of idx.books || []) {
+    if (gone.has(x.file)) continue;
+    const b = sameSource(x.file);
+    if (!b || b.stub) { todo.push(x); continue; }
+    if (!b.src || !b.src.lib || b.src.s) continue;
+    if ((b.src.rev || 0) < (x.rev || 0)) todo.push(x);
+    else if (await label(b, x)) fixed++;
+  }
+  if (!todo.length) { if (fixed) { await loadBooks(); if (!R.open && !D.open && !P.open) render(); } return; }
   S.installing = true;
   let n = 0;
-  const first = !S.books.length;
+  const first = todo.length > 10;
   try {
     for (const x of todo) {
-      if (first && (n === 0 || n % 5 === 0)) toast('アプリに入っている本を棚に並べています… ' + (n + 1) + ' / ' + todo.length);
+      if (first && n % 10 === 0) toast('アプリに入っている本を棚に並べています… ' + (n + 1) + ' / ' + todo.length);
       try {
         const r = await fetch('books/' + encodeURIComponent(x.file));
         if (!r.ok) continue;
-        const rec = await importBlob(x.file, await r.blob(), x.file, { p: 'builtin', lib: 1 });
+        const blob = await r.blob();
+        const old = sameSource(x.file);
+        if (old && R.open && R.book && R.book.id === old.id) continue;   // 読んでいる最中の本は次の起動で
+        const rec = await importBlob(x.file, blob, x.file,
+          Object.assign({ p: 'builtin', lib: 1 }, old && old.src, { rev: x.rev || 0 }));
         const b = S.all.find((y) => y.id === rec.id);
-        if (b) { b.kana = x.kana || b.kana; b.akana = x.akana || b.akana; await putBookSafe(b); }
+        if (b) await label(b, x);
         n++;
       } catch (e) { console.warn('入れられません', x.file, e); }
     }
   } finally { S.installing = false; }
   await loadBooks();
   if (!R.open && !D.open && !P.open) render();
-  if (n) toast(n + '冊を棚に並べました。ネットが無くても読めます');
+  if (n) toast('アプリに入っている本 ' + n + '冊を棚に入れました。ネットが無くても読めます');
 }
 
 // ドライブにしか無い本（PDF など）は、つながっているあいだに全部落としておく（そのあとはオフラインで読める）
