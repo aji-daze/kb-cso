@@ -64,6 +64,7 @@ section>.wrap>h2{margin-bottom:14px}
 .task{background:var(--pale);padding:20px;margin-top:34px}.task h2{margin:0 0 6px}.task textarea{margin-block:12px 10px}
 .pn{display:flex;justify-content:space-between;gap:16px;margin-top:40px;border-top:1px solid var(--line);padding-top:14px}
 .item{border-bottom:1px solid var(--line);padding-block:16px}.item p{white-space:pre-wrap}.item .row{margin-top:8px}
+.classic blockquote{margin:10px 0 6px;padding:12px 16px;background:var(--pale);font-family:var(--min);line-height:1.9}
 details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--link)}
 /* 計測 */
 .m{display:grid;grid-template-columns:11em minmax(0,1fr) 5.5em;gap:2px 12px;align-items:center;padding-block:9px;border-bottom:1px solid var(--line)}

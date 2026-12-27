@@ -34,8 +34,10 @@ for (const f of FIXES2) { if (!bk.has(f.b)) err(f.id, f.b); for (const r of f.t)
 for (const a of AUTHORS) if (DETAIL[a.id]?.length !== 4) err(a.id, '詳細なし');
 const keys = new Set([...[...ids].map((x) => 't-' + x), ...[...bk].map((x) => 'b-' + x), ...[...fx].map((x) => 'f-' + x), ...AUTHORS.map((a) => 'a-' + a.id), ...[...PLOTS, ...WORKS].map((x) => 's-' + x.id)]);
 const { BOOKS } = await load('data/books.js'); for (const x of BOOKS) { for (const k of ['t', 'j', 'y', 'c']) if (!x[k]) err(x.t, k, 'が空'); if (!x.n.startsWith('https://ndlsearch.ndl.go.jp/books/')) err(x.t, 'url'); for (const r of x.r) if (!keys.has(r)) err(x.t, r); }
+const { MANUALS, CLASSICS } = await load('data/classics.js'); const cid = new Set();
+for (const x of CLASSICS) { if (cid.has(x.id)) err(x.id, 'id重複'); cid.add(x.id); if (!MANUALS[x.b]) err(x.id, x.b); for (const k of ['m', 'h', 'q', 'k', 'u']) if (!x[k]) err(x.id, k, 'が空'); for (const r of x.r) if (!keys.has(r)) err(x.id, r); }
 for (const x of REFS) { for (const k of ['t', 'a', 'j', 'y', 'u', 'g']) if (!x[k]) err(x.t, k, 'が空'); if (!/^https:/.test(x.u)) err(x.t, 'url'); for (const r of x.r) if (!keys.has(r)) err(x.t, r); }
-console.log(`教科書${BOOK.length} 逆引き増補${FIXES2.length} 型${PLOTS.length} 解剖${WORKS.length} 文献${REFS.length}`);
+console.log(`教科書${BOOK.length} 逆引き増補${FIXES2.length} 型${PLOTS.length} 解剖${WORKS.length} 文献${REFS.length} 先人の作法${CLASSICS.length}`);
 const M = {};
 for (const [k, fs_] of Object.entries(MEASURE)) { if (!AUTHORS.some((a) => a.id === k)) err('計測', k);
   const m = measure(fs_.map(text).join('\n')); for (const x in m) m[x] = +m[x].toFixed(4); M[k] = { ...m, w: fs_.map((f) => f.replace(/（.*/, '')) }; }

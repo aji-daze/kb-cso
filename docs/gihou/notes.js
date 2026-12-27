@@ -1,4 +1,5 @@
 // 資料室。手元の Markdown を取り込んで読む。中身はこのアプリの配布物に含めず、端末の IndexedDB と、Claude の中では本人だけの保存領域に置く。
+import { fold } from './kanji.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const CHUNK = 60000; // 1書類の上限 256KiB に収まる字数
 export const hash = (s) => { let h = 5381; for (const c of s) h = (h * 33 + c.codePointAt(0)) >>> 0; return h.toString(36); };
@@ -25,8 +26,8 @@ export function outline(text) {
     if (lv === 4 && group) { open(m[2], 4); continue; }
     (e || sec).b.push(line);
   }
-  for (const s of secs) for (const x of s.items) x.f = (x.h + '\n' + plain(x.b.join('\n'))).toLowerCase();
-  for (const s of secs) s.f = plain(s.b.join('\n')).toLowerCase();
+  for (const s of secs) for (const x of s.items) x.f = fold(x.h + '\n' + plain(x.b.join('\n')));
+  for (const s of secs) s.f = fold(plain(s.b.join('\n')));
   return secs.filter((s) => s.items.length || s.b.some((l) => l.trim()));
 }
 const inline = (s) => {
@@ -80,7 +81,12 @@ async function drop(id) { notes = notes.filter((x) => x.id !== id); try { await 
 async function clean(id, keepN) { const s = await remote.get(); for (const x of s.docs) { const v = x.data(); if (v.note === id && v.i >= keepN) await remote.doc(x.id).delete(); } }
 export async function add(file) {
   const text = (await file.text()).replace(/^\uFEFF/, ''); if (!text.trim() || text.includes('\u0000')) throw Error('文字の資料ではない');
-  const n = titleOf(text, file.name), x = { id: hash(n), n, at: Date.now(), text }; hold(x);
+  const l = text.split(/^<!-- 次の資料 -->\s*$/m).filter((t) => t.trim()); let ok = true; // 一つのファイルに複数の資料をまとめられる
+  for (const t of l) ok = await put(t.trim() + '\n', titleOf(t, file.name)) && ok;
+  return ok;
+}
+async function put(text, n) {
+  const x = { id: hash(n), n, at: Date.now(), text }; hold(x);
   const kept = await save(x);
   if (remote) { try { await send(x); } catch { return kept; } }
   return kept || !!remote;
