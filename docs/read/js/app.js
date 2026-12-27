@@ -832,7 +832,7 @@ async function bulkDelete(ids) {
     for (const n of await Notes.ofBook(id)) await Notes.remove(n.id);
     // sessions（読書時間の記録）はここでは消さない。本を消しても、読んだ事実・
     // 費やした時間は「記録」タブに残す（renderLog は本の有無を見ずに集計している）。
-    await DB.del('files', id); await DB.del('marks', id); await DB.del('books', id);
+    await removeBook(id);
   }
   S.pick = new Set();
   await loadBooks();
@@ -1130,7 +1130,7 @@ async function bookSheet(id) {
       $('#b-del', el).onclick = async () => {
         if (!(await confirmSheet('「' + b.title + '」を消しますか', '本文も、この本の抜き書きも消えます。元に戻せません。', '消す', true))) return;
         for (const n of ns) await Notes.remove(n.id);
-        await DB.del('files', id); await DB.del('marks', id); await DB.del('books', id);
+        await removeBook(id);
         await loadBooks(); render(); toast('消しました');
       };
     });
@@ -1445,6 +1445,68 @@ async function libSheet() {
   return cloudSheet(Drive, { lib: true });
 }
 
+// ---- アプリに入っている本（books/） ---------------------------------------------
+// 青空文庫の本（著作権の切れたもの）はアプリと一緒に置いてあり、初めて開いたときに端末へ全部入れる。
+// そのあとはネットが無くても全部読める。名前はドライブの本棚と同じ「作品名（著者）.zip」なので、
+// ドライブと揃えても二重にならず、読んだ位置はほかの端末とも揃う。
+// 自分で消した本は、次に開いたときに入れ直さない（消した名前を覚えておく）。
+async function forgetSource(b) {
+  if (!b || !b.source) return;
+  const gone = (await DB.setting('gone')) || [];
+  if (!gone.includes(b.source)) { gone.push(b.source); await DB.setting('gone', gone.slice(-2000)); }
+}
+async function removeBook(id) {
+  await forgetSource(S.all.find((x) => x.id === id));
+  await DB.del('files', id); await DB.del('marks', id); await DB.del('books', id);
+}
+
+async function installBuiltins() {
+  if (S.installing) return;
+  let idx;
+  try { idx = await (await fetch('books/index.json', { cache: 'no-cache' })).json(); } catch { return; }
+  const gone = new Set((await DB.setting('gone')) || []);
+  const todo = (idx.books || []).filter((x) => !gone.has(x.file) && !sameSource(x.file));
+  if (!todo.length) return;
+  S.installing = true;
+  let n = 0;
+  const first = !S.books.length;
+  try {
+    for (const x of todo) {
+      if (first && (n === 0 || n % 5 === 0)) toast('アプリに入っている本を棚に並べています… ' + (n + 1) + ' / ' + todo.length);
+      try {
+        const r = await fetch('books/' + encodeURIComponent(x.file));
+        if (!r.ok) continue;
+        const rec = await importBlob(x.file, await r.blob(), x.file, { p: 'builtin', lib: 1 });
+        const b = S.all.find((y) => y.id === rec.id);
+        if (b) { b.kana = x.kana || b.kana; b.akana = x.akana || b.akana; await putBookSafe(b); }
+        n++;
+      } catch (e) { console.warn('入れられません', x.file, e); }
+    }
+  } finally { S.installing = false; }
+  await loadBooks();
+  if (!R.open && !D.open && !P.open) render();
+  if (n) toast(n + '冊を棚に並べました。ネットが無くても読めます');
+}
+
+// ドライブにしか無い本（PDF など）は、つながっているあいだに全部落としておく（そのあとはオフラインで読める）
+async function prefetchStubs() {
+  if (S.prefetching || !Drive.hasToken()) return;
+  const stubs = S.all.filter((b) => b.stub && b.src && b.src.p === 'drive');
+  if (!stubs.length) return;
+  S.prefetching = true;
+  let n = 0;
+  try {
+    for (const b of stubs) {
+      if (!Drive.hasToken()) break;
+      try {
+        await importBlob(b.source, await Drive.download({ id: b.src.id }), b.source, Object.assign({}, b.src));
+        n++;
+      } catch (e) { console.warn('落とせません', b.source, e); }
+    }
+  } finally { S.prefetching = false; }
+  if (n) { await loadBooks(); if (!R.open && !D.open && !P.open) render(); toast('ドライブの本 ' + n + '件をこの端末に入れました（オフラインで読めます）'); }
+}
+
 // ---- どの端末でも同じ本棚（ドライブの本棚フォルダを棚そのものにする） ----------------
 // フォルダにある本は、どの端末の棚にも並ぶ（中身はまだ落とさない。初めて開いたときに落とす）。
 // 読んだ位置・状態・印・ページ設定・抜き書きは、同じフォルダの「ぽちゃ文庫-記録.json」で持ち合い、
@@ -1529,6 +1591,7 @@ async function syncLibrary({ quiet = true } = {}) {
     await Drive.upload(folder, SYNC_NAME, new Blob([JSON.stringify(out)], { type: 'application/json' }));
     await DB.setting('syncAt', Date.now());
     if (added || changed) { await loadBooks(); if (!R.open && !D.open) render(); }
+    setTimeout(() => prefetchStubs(), 500);
     if (!quiet || added || changed) toast('ほかの端末と揃えました' + (added ? '（本 ' + added + '冊が増えました）' : ''));
     return true;
   } catch (e) {
@@ -3194,7 +3257,7 @@ async function docSheet(id) {
       $('#ds-del', el).onclick = async () => {
         if (!(await confirmSheet('「' + d.title + '」を消しますか', '本文も、この文書の抜き書きも消えます。元に戻せません。', '消す', true))) return;
         for (const n of ns) await Notes.remove(n.id);
-        await DB.del('files', id); await DB.del('marks', id); await DB.del('books', id);
+        await removeBook(id);
         await loadBooks(); render(); toast('消しました');
       };
     });
@@ -3772,6 +3835,7 @@ async function boot() {
   // 前の版で取り込んだ本の段落を切り直す（1回だけ。済んだ本は paraFix で飛ばす）
   setTimeout(() => repairParagraphs(), 1500);
   setTimeout(() => fillKana().catch(() => {}), 2500);
+  setTimeout(() => installBuiltins().catch((e) => console.warn('同梱の本', e)), 800);
   dropFetchedCovers().catch((e) => console.warn('表紙の後片づけ', e));
 
   // Android の「戻る」など、こちらから history.back() を呼ばずに届く popstate。

@@ -1,6 +1,6 @@
 // アプリ本体のキャッシュ。本の中身は扱わない（IndexedDB にある）。
 // 画面を直したら VERSION を上げる。上げ忘れると古い画面が残る。
-const VERSION = 'pocha-v1.23.0';
+const VERSION = 'pocha-v1.24.0';
 const SHARE_CACHE = 'pocha-share';   // Android の共有シートから受け取ったファイルの一時置き場
 const ASSETS = [
   './', './index.html', './style.css', './manifest.json',
@@ -65,6 +65,8 @@ self.addEventListener('fetch', (e) => {
   // CORS の無い画像を Cache に入れると、Chrome は1件あたり数MBとして容量を数えるため、
   // 本を入れている IndexedDB の容量を食う。書影は取り込めるものは Blob で IndexedDB に持つ。
   if (url.origin !== location.origin) return;
+  // アプリに入っている本の zip は IndexedDB に入れるので、ここで二重に覚えない
+  if (/\/books\/[^/]+\.zip$/.test(url.pathname)) return;
 
   e.respondWith(
     caches.match(req).then((hit) => {
