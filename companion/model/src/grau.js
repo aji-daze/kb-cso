@@ -3,6 +3,7 @@
 // or postMessage JSON {type:"emotion"|"action", value:"..."}.
 import * as THREE from 'three';
 import BODY_BIN from './grau_body.bin';
+import PROPS_BIN from './grau_props.bin';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const COL = {
@@ -184,6 +185,22 @@ function makeBook() {
 const book = makeBook(); book.visible = false; turn.add(book);
 
 function std(c, o = {}) { return new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...o }); }
+// Blender-built props (scarf draped on the real body surface, cookie + bitten stages): see blender/grau_props.py
+const BP = { at: new THREE.Vector3() };
+{ const b = PROPS_BIN, dv = new DataView(b.buffer, b.byteOffset, b.byteLength); let o = 4;
+  const count = dv.getUint32(o, true); BP.at.set(dv.getFloat32(o + 4, true), dv.getFloat32(o + 8, true), dv.getFloat32(o + 12, true)); o += 16;
+  for (let c = 0; c < count; c++) {
+    const name = String.fromCharCode(...b.subarray(o, o + 8)).replace(/\0+$/, ''), nV = dv.getUint32(o + 8, true), nI = dv.getUint32(o + 12, true), hasUv = dv.getUint32(o + 16, true); o += 20;
+    const pos = new Float32Array(nV * 3), nor = new Float32Array(nV * 3), col = new Float32Array(nV * 3), idx = new Uint16Array(nI);
+    for (let i = 0; i < nV * 3; i++, o += 2) pos[i] = dv.getInt16(o, true) / 16000;
+    for (let i = 0; i < nV * 3; i++, o++) nor[i] = dv.getInt8(o) / 127;
+    for (let i = 0; i < nV * 3; i++, o++) col[i] = b[o] / 255;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    if (hasUv) { const uv = new Float32Array(nV * 2); for (let i = 0; i < nV * 2; i++, o += 4) uv[i] = dv.getFloat32(o, true); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
+    for (let i = 0; i < nI; i++, o += 2) idx[i] = dv.getUint16(o, true);
+    g.setIndex(new THREE.BufferAttribute(idx, 1)); BP[name] = g;
+  } }
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -282,15 +299,15 @@ const PROPS = { book };
   const glow = new THREE.PointLight(0x9fd0ff, 0, 2.5); glow.position.set(0, -0.4, 1.2); scene.add(glow); PROPS.laptop.userData.glow = glow; }
 
 // ---- interaction props: cookie (snack), steam (tea), ball (play) ----
-{ const g = new THREE.Group();
-  const top = canvasTex(256, 256, (c) => {
-    c.fillStyle = '#c98a4b'; c.beginPath(); c.arc(128, 128, 124, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#5a3420'; [[80, 90], [160, 70], [120, 150], [180, 160], [70, 170], [140, 110]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 14, 0, Math.PI * 2); c.fill(); });
-  });
-  const side = std(0xb87a40, { roughness: 0.9 });
-  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 32), [side, std(0xffffff, { map: top, roughness: 0.9 }), side]);
-  disc.rotation.x = Math.PI / 2; g.add(disc);
-  scene.add(g); PROPS.cookie = g; }
+const crumbs = [];
+{ const g = new THREE.Group(), dough = std(0xffffff, { vertexColors: true, roughness: 0.92 }), choc = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.34, clearcoat: 0.35, clearcoatRoughness: 0.3, envMapIntensity: 2 });
+  g.userData.stages = [0, 1, 2].map(i => { const s = new THREE.Group(); s.add(new THREE.Mesh(BP['dough' + i], dough), new THREE.Mesh(BP['chips' + i], choc)); s.visible = !i; g.add(s); return s; });
+  g.userData.stage = (n) => g.userData.stages.forEach((s, i) => { s.visible = i === n; });
+  scene.add(g); g.visible = false; PROPS.cookie = g;
+  const cm = std(0xb9793a, { roughness: 0.95 });
+  for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.012 + Math.random() * 0.014), cm); m.visible = false; m.userData.v = new THREE.Vector3(); scene.add(m); crumbs.push(m); } }
+function dropCrumbs(p) { crumbs.forEach(m => { m.visible = true; m.position.set(p.x + (Math.random() - 0.3) * 0.2, p.y + 0.12 + Math.random() * 0.08, p.z + 0.03); m.userData.v.set((Math.random() - 0.5) * 0.9, 0.3 + Math.random() * 0.7, 0.1 + Math.random() * 0.4); }); }
+function tickCrumbs(dt) { crumbs.forEach(m => { if (!m.visible) return; const v = m.userData.v; v.y -= dt * 4.5; m.position.addScaledVector(v, dt); m.rotation.x += dt * 7; m.rotation.z += dt * 5; if (m.position.y < -1) m.visible = false; }); }
 const steam = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, opacity: 0.7,
   map: canvasTex(128, 256, (g) => { g.strokeStyle = '#e6eef8'; g.lineWidth = 10; g.lineCap = 'round';
     [40, 88].forEach((x, i) => { g.beginPath(); g.moveTo(x, 240); g.bezierCurveTo(x - 30, 180, x + 30, 120, x, 20 + i * 30); g.stroke(); }); }) }));
@@ -317,7 +334,7 @@ const HOLD = {
   teddy: { x: 0.44, y: -0.48, z: 0.84, rx: -1.0,  rz: 0.45 },
   type:  { x: 0.42, y: -0.62, z: 0.8,  rx: -1.25, rz: 0.3 },
 };
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(); let scarfOut = 0;
 
 // floating symbols (billboard sprites)
 // ---------- seasonal accessories (by date; ?season=xmas|winter|newyear|valentine|sakura|halloween|tsukimi to preview) ----------
@@ -328,12 +345,17 @@ const SEASON = {};
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.075, 12, 36), fur); rim.rotation.x = Math.PI / 2; g.add(rim);
   const pom = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), fur); pom.position.set(0.2, 0.6, 0); g.add(pom);
   g.position.set(0.12, 0.86, 0.04); g.rotation.z = -0.28; g.rotation.x = -0.08; g.visible = false; turn.add(g); SEASON.hat = g; }
-{ // scarf
-  const g = new THREE.Group(), wool = std(0x5f86ad, { roughness: 1 }), stripe = std(0xe9edf2, { roughness: 1 });
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.1, 14, 48), wool); ring.rotation.x = Math.PI / 2; ring.scale.set(1, 1.04, 1); g.add(ring);
-  const tail1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.42, 0.07), wool); tail1.position.set(-0.38, -0.2, 0.76); tail1.rotation.z = 0.12; tail1.rotation.x = -0.25; g.add(tail1);
-  const band = new THREE.Mesh(new THREE.BoxGeometry(0.205, 0.05, 0.075), stripe); band.position.set(-0.405, -0.34, 0.79); band.rotation.copy(tail1.rotation); g.add(band);
-  g.position.y = -0.56; g.visible = false; turn.add(g); SEASON.scarf = g; }
+{ // scarf: Blender mesh following the body surface; knit pattern as a tiling bump map; loose ends hang from the knot
+  const knit = canvasTex(256, 256, (c, w, h) => {
+    c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.lineCap = 'round';
+    const n = 4, s = w / n;                                  // 4x4 "V" stitches per tile
+    for (let y = -1; y <= n; y++) for (let x = 0; x < n; x++) [-1, 1].forEach(d => [[0.40, '#555'], [0.28, '#999'], [0.13, '#eee']].forEach(([lw, col]) => {
+      c.strokeStyle = col; c.lineWidth = s * lw; c.beginPath(); c.moveTo((y + 0.05) * s, (x + 0.5 + d * 0.33) * s); c.lineTo((y + 0.85) * s, (x + 0.5 + d * 0.12) * s); c.stroke(); })); });
+  knit.wrapS = knit.wrapT = THREE.RepeatWrapping; knit.colorSpace = THREE.NoColorSpace; knit.anisotropy = 8;
+  const wool = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.95, bumpMap: knit, bumpScale: 2.2, sheen: 0.5, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x9db8d6) });
+  const g = new THREE.Group(), ends = new THREE.Mesh(BP.ends, wool); ends.position.copy(BP.at);
+  g.add(new THREE.Mesh(BP.loop, wool), new THREE.Mesh(BP.knot, wool), ends); g.userData.ends = ends;
+  g.visible = false; turn.add(g); SEASON.scarf = g; }
 { // kagami mochi (new year)
   const g = new THREE.Group(), w = std(0xf7f5ee, { roughness: 0.6 });
   const stand = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, 0.62), std(0xd9b98a)); stand.position.y = 0.07; g.add(stand);
@@ -676,7 +698,7 @@ function startAction(name) {
   if (!ACTION_LEN[name]) return;
   action = { name, t: 0, bites: 0, hops: 0 };
   setEmotion(name === 'tea' ? 'relax' : name === 'snack' ? 'question' : 'alert');
-  if (name === 'snack') { PROPS.cookie.visible = true; PROPS.cookie.scale.setScalar(1); PROPS.cookie.position.set(2.2, 0.2, 1.2); }
+  if (name === 'snack') { PROPS.cookie.visible = true; PROPS.cookie.userData.stage(0); PROPS.cookie.position.set(2.2, 0.2, 1.2); }
   if (name === 'play') { PROPS.ball.visible = true; }
   lastInput = performance.now();
 }
@@ -693,19 +715,19 @@ function tickAction(dt, t) {
   if (action.name === 'snack') {
     const c = PROPS.cookie;
     // fly in, held at the mouth, three bites, gone
-    const target = _hand.set(root.position.x, -0.32 + root.position.y, 1.12);
+    const target = _hand.set(root.position.x, -0.32 + root.position.y, 1.12 + scarfOut);
     if (k < 1.0) c.position.lerp(target, Math.min(1, dt * 5));
     else {
       c.position.copy(target);
       if (k > 1.0 && state !== STATES.snackhold) { state = STATES.snackhold; stateName = 'snackhold'; drawFace(EXPR.happy); symbol.visible = false; }
       const bite = Math.floor((k - 1.2) / 0.9);
-      if (bite > action.bites && bite <= 3) { action.bites = bite; squish = 1; c.scale.setScalar(1 - bite * 0.3); }
+      if (bite > action.bites && bite <= 3) { action.bites = bite; squish = 1; if (bite < 3) c.userData.stage(bite); dropCrumbs(c.position); }
       if (action.bites >= 3) c.visible = false;
     }
-    c.rotation.y = Math.sin(t * 2) * 0.2;
+    c.rotation.set(-0.12, Math.sin(t * 2) * 0.28, k < 1 ? (1 - k) * 3 : Math.sin(t * 1.3) * 0.05);
   } else if (action.name === 'tea') {
     PROPS.steam.visible = PROPS.mug.visible;
-    PROPS.steam.position.set(root.position.x + 0.05, PROPS.mug.position.y + 0.15 + root.position.y + ((t * 0.4) % 0.3), 1.15);
+    PROPS.steam.position.set(root.position.x + 0.05, PROPS.mug.position.y + 0.15 + root.position.y + ((t * 0.4) % 0.3), 1.15 + scarfOut);
     PROPS.steam.material.opacity = 0.45 + Math.sin(t * 3) * 0.2;
   } else if (action.name === 'play') {
     // ball arcs in from the right, Grau headbutts it back three times
@@ -796,12 +818,18 @@ function tick() {
   turn.rotation.y += (yaw + lookX * 0.15 - turn.rotation.y) * Math.min(1, dt * 6);
   turn.rotation.z += (roll - turn.rotation.z) * Math.min(1, dt * 6);
   turn.rotation.x += (pitch - lookY * 0.06 - turn.rotation.x) * Math.min(1, dt * 6);
+  // the scarf adds thickness in front: hands and held things move out by the same amount; its loose ends hang straight down and swing
+  scarfOut = SEASON.scarf.visible ? 0.155 : 0;
+  PROPS.book.position.z = 1.0 + scarfOut; PROPS.mug.position.z = 1.08 + scarfOut; PROPS.teddy.position.z = 1.12 + scarfOut;
+  if (scarfOut) { const e = SEASON.scarf.userData.ends, f = Math.min(1, dt * 7);
+    e.rotation.x += (Math.max(-0.02, -turn.rotation.x + Math.abs(Math.sin(t * 1.7)) * 0.03) - e.rotation.x) * f;
+    e.rotation.z += (Math.max(-0.35, Math.min(0.35, -turn.rotation.z * 0.9 + Math.sin(t * 1.3) * 0.03)) - e.rotation.z) * f; }
   const H = state.hold && HOLD[state.hold];
   arms.forEach((a, i) => {
     const u = a.userData, f = Math.min(1, dt * 8);
     if (H) {
       const lift = state.hold === 'mug' ? sip * 0.38 : state.hold === 'type' ? Math.max(0, Math.sin(t * 14 + i * Math.PI)) * 0.06 : 0;
-      a.position.lerp(_v.set(u.s * H.x, H.y + lift, H.z), f);
+      a.position.lerp(_v.set(u.s * H.x, H.y + lift, H.z + scarfOut), f);
     } else if (raise && raise[i]) {
       const r = Math.max(-0.4, Math.min(2.2, raise[i])) / 2;   // 1 = arm straight up
       a.position.lerp(_v.set(u.base.x + u.s * 0.1 * r, u.base.y + 0.62 * r, u.base.z - 0.08 * r), f);
@@ -824,7 +852,7 @@ function tick() {
   shadow.scale.setScalar(1 - root.position.y * 0.6);
   const ck = composeK + ((composeOn ? 1 : 0) - composeK) * Math.min(1, dt * 5);
   if (Math.abs(ck - composeK) > 1e-4) { composeK = ck; applyCamera(); }
-  tickAction(dt, t); tickSeason(dt, t); tickWeather(dt, t);
+  tickAction(dt, t); tickCrumbs(dt); tickSeason(dt, t); tickWeather(dt, t);
   if (!action) autonomy(performance.now());
   body.updateWorldMatrix(true, false);
   lenses.forEach(l => { l.material.clippingPlanes[0].copy(l.userData.local).applyMatrix4(body.matrixWorld); });
@@ -946,9 +974,9 @@ function onMessage(e) {
 }
 addEventListener('message', onMessage); document.addEventListener('message', onMessage);
 
-window.grau = { setEmotion, states: Object.keys(STATES) };
+window.grau = { setEmotion, states: Object.keys(STATES), act: startAction, _dbg: { THREE, SEASON, PROPS, arms, turn, body } };
 
-{ const skip = new Set([...petals, ...wx.rain, ...wx.snow, ground, shadow, face, ...lenses]);
+{ const skip = new Set([...petals, ...wx.rain, ...wx.snow, ...crumbs, ground, shadow, face, ...lenses]);
   scene.traverse(o => { if (o.isMesh && !skip.has(o) && !(o.material && o.material.transparent)) { o.castShadow = true; o.receiveShadow = true; } });
   face.receiveShadow = true; }
 setEmotion(params.get('emotion') || 'idle');
