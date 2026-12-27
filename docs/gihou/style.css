@@ -95,3 +95,4 @@ details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 
 .note :is(ul,ol){padding-left:1.4em}.note li{margin-block:.5em}.note p{overflow-wrap:anywhere}.note h3{margin-top:1.8em}.tw{overflow-x:auto}.tw table{border-collapse:collapse}.tw :is(th,td){padding:6px 14px 6px 0;text-align:left;border-bottom:1px solid currentColor}
 .note :is(p,li){max-width:46em}
+.dots{list-style:disc;padding-left:1.4em;max-width:42em}.dots li{padding-block:4px}.dots li::marker{color:var(--link)}.item .dots{margin-top:8px}

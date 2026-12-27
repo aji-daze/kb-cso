@@ -13,6 +13,7 @@ import { REFS } from './data/refs.js';
 import { BOOKS } from './data/books.js';
 import { fold } from './kanji.js';
 import { CLASSICS, MANUALS } from './data/classics.js';
+import { PRIZES, PRIZE_TIPS, PRIZE_READ, PRIZE_NOT, PRIZE_DATE, PRIZE_AVG } from './data/prizes.js';
 import { METRICS } from './data/metrics.js';
 import { measure, points, proof, LABELS } from './measure.js';
 import * as S from './store.js';
@@ -24,7 +25,7 @@ const TERMS = CATS.flatMap(([c]) => [...TERMS1, ...TERMS2, ...TERMS3].filter((t)
 const FIXES = [...FIXES2, ...FIXES1];
 const byId = (a) => Object.fromEntries(a.map((x) => [x.id, x]));
 const T = byId(TERMS), AU = byId(AUTHORS), F = byId(FIXES), B = byId(BOOK), P = byId(PLOTS), W = byId(WORKS), CAT = Object.fromEntries(CATS);
-const NAV = [['book', '教科書'], ['terms', '技法'], ['plots', 'プロット'], ['authors', '作家'], ['eras', '流れ'], ['fix', '逆引き'], ['measure', '計測'], ['drill', '練習'], ['my', '帳面'], ['refs', '文献'], ['notes', '資料室']];
+const NAV = [['book', '教科書'], ['terms', '技法'], ['plots', 'プロット'], ['authors', '作家'], ['eras', '流れ'], ['fix', '逆引き'], ['prize', '新人賞'], ['measure', '計測'], ['drill', '練習'], ['my', '帳面'], ['refs', '文献'], ['notes', '資料室']];
 const pref = (k, v) => { try { if (v === undefined) return localStorage.getItem('gihou:' + k) ?? ''; localStorage.setItem('gihou:' + k, v); } catch { return ''; } };
 const date = (t) => new Date(t).toLocaleDateString('ja-JP', { year: 'numeric', month: 'numeric', day: 'numeric' });
 const len = (s) => s.replace(/\s/g, '').length;
@@ -80,7 +81,7 @@ V.book = (id) => {
   return two(!!id, PARTS.map((p, k) => `<h3>${esc(p)}</h3>${BOOK.filter((x) => x.p === k).map((x) => `<a href="#b-${x.id}"${x === b ? ' aria-current="true"' : ''}>${BOOK.indexOf(x) + 1}　${esc(x.n)}<span>${chap(x.id).done ? '済' : ''}</span></a>`).join('')}`).join(''),
   `<a class="back" href="#book">目次へ戻る</a><p class="sub">${esc(PARTS[b.p])}　第${i + 1}章</p><h1>${esc(b.n)}</h1><p class="lead">${esc(b.d)}</p>${b.s.map(([h, t]) => `<h2>${esc(h)}</h2><p>${esc(t)}</p>`).join('')}
   <h2>手順</h2>${steps(b.k)}<div class="task"><h2>演習</h2><p>${esc(b.x)}</p></div><h2>使う技法</h2>${termLinks(b.r)}
-  <h2>この章が効く困りごと</h2><div class="tags">${b.f.map((f) => `<a href="#f-${f}">${esc(F[f].n)}</a>`).join('')}</div>${refs('b-' + b.id)}
+  <h2>この章が効く困りごと</h2><div class="tags">${b.f.map((f) => `<a href="#f-${f}">${esc(F[f].n)}</a>`).join('')}</div>${b.id === 'finish' ? prizeLink() : ''}${refs('b-' + b.id)}
   <div class="row" style="margin-top:24px"><button data-act="chap" data-id="${b.id}" aria-pressed="${!!chap(b.id).done}">読んで演習を終えた</button></div>${pn(BOOK, i, 'b')}`);
 };
 V.plots = (id) => {
@@ -89,6 +90,29 @@ V.plots = (id) => {
     : `<p class="sub">筋の型</p><h1>${esc(x.n)}</h1><p class="lead">${esc(x.d)}</p><h2>読ませる力</h2><p>${esc(x.m)}</p><h2>段取り</h2>${beats(x.b)}<h2>例</h2><p>${esc(x.w)}</p><h2>崩し方</h2><p>${esc(x.v)}</p><h2>失敗の形</h2><p>${esc(x.x)}</p><div class="task"><h2>課題</h2><p>${esc(x.p)}</p></div><h2>使う技法</h2>${termLinks(x.r)}`) + refs('s-' + x.id) + pn(l, i, 's'));
 };
 V.refs = () => `<div class="wrap" style="padding-block:28px 60px"><h1>文献</h1><form data-form="ndl" style="margin-top:18px"><input id="ndl-q" required aria-label="国立国会図書館で探す言葉" placeholder="国立国会図書館で探す言葉"><button class="main" style="margin-top:10px">国立国会図書館で探す</button></form><h2 style="margin-top:34px">先人の小説作法</h2><p class="sub" style="margin-top:8px">${CLASSICS.length}件。国立国会図書館デジタルコレクションの原本を文字に起こし、本文を読んで抜き出した。すべて著作権の切れた本。「使い方」は原著の主張ではなく、この辞典が付けた。</p>${Object.keys(MANUALS).map((b) => [b, CLASSICS.filter((x) => x.b === b)]).filter(([, l]) => l.length).map(([b, l]) => `<h2 style="margin-top:34px">${esc(MANUALS[b].a)}『${esc(MANUALS[b].t)}』${esc(MANUALS[b].y)}</h2>${l.map(classicItem).join('')}`).join('')}<h2 style="margin-top:44px">研究論文</h2><p class="sub" style="margin-top:8px">${REFS.length}件。題名を押すと CiNii Research の書誌が開く（通信が必要）。要点は抄録から書いた。「→」の後は論文の主張ではなく、この辞典が付けた使い方。要点のないものは、書誌だけを確かめた。</p>${[...new Set(REFS.map((x) => x.g))].map((g) => `<h2 style="margin-top:34px">${esc(g)}</h2>${REFS.filter((x) => x.g === g).map(refItem).join('')}`).join('')}<h2 style="margin-top:44px">国立国会図書館にある本</h2><p class="sub">${BOOKS.length}冊。書誌だけを写した。中身は読んでいない。題名を押すと所蔵の頁が開く。</p>${[...new Set(BOOKS.map((x) => x.g))].map((g) => `<h2 style="margin-top:34px">${esc(g)}</h2>${BOOKS.filter((x) => x.g === g).map(bookItem).join('')}`).join('')}</div>`;
+const out = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+const left = (x) => Math.round((Date.parse(x.end + 'T00:00:00Z') - Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())) / 864e5);
+const due = (x) => { const d = left(x); return x.st !== '募集中' ? '締切済み' : d > 0 ? `あと${d}日` : d ? '締切済み' : '今日が締切'; };
+const prizeLink = () => `<h2>新人賞の規定と傾向</h2><div class="tags"><a href="#prize">六つの賞をまたぐ対策</a>${PRIZES.map((x) => `<a href="#g-${x.id}">${esc(x.n)}</a>`).join('')}</div>`;
+V.prize = (id) => {
+  const x = PRIZES.find((y) => y.id === id), side = `<a href="#prize"${x ? '' : ' aria-current="true"'}>賞をまたぐ対策</a>${PRIZES.map((y) => `<a href="#g-${y.id}"${y === x ? ' aria-current="true"' : ''}>${esc(y.n)}<span>${due(y)}</span></a>`).join('')}`;
+  if (!x) return two(false, side, `<h1>純文学の新人賞</h1><p class="lead">賞に合わせて書くためではなく、出せない原稿を出さないために使う。</p><p class="sub">${PRIZE_DATE}に調べた。応募の前に、必ず公式の要項を読む。</p>
+  <h2>枚数と締切</h2><dl class="beats">${PRIZES.map((y) => `<div><dt><a href="#g-${y.id}">${esc(y.n)}</a></dt><dd>${y.min}〜${y.max}枚　${esc(y.no)}　${date(y.end + 'T00:00:00')}　${due(y)}</dd></div>`).join('')}</dl>
+  <h2>規定と結果から言えること</h2>${PRIZE_TIPS.filter((t) => t.k === 'fact').map(tip).join('')}
+  <h2>推測</h2><p class="sub">この辞典が、紹介された選評から組み立てた。件数が少なく、外れることがある。</p>${PRIZE_TIPS.filter((t) => t.k === 'guess').map(tip).join('')}
+  <h2>選評の読み方</h2>${steps(PRIZE_READ)}<h2>選評が載っている号</h2>${beats(PRIZES.map((y) => [y.n, y.read]))}
+  <h2>分からなかったこと</h2><ul class="dots">${PRIZE_NOT.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+  <h2>つながる頁</h2><div class="tags"><a href="#b-finish">完成させて応募する</a><a href="#f-prize">賞を意識して書けなくなる</a><a href="#measure">仕上げ点検</a></div>`);
+  const sum = x.past.reduce((a, p) => a + p[1], 0), won = x.past.reduce((a, p) => a + p[2], 0);
+  return two(true, side, `<a class="back" href="#prize">一覧へ戻る</a><p class="sub">${esc(x.by)}　${esc(x.no)}　${esc(x.st)}</p><h1>${esc(x.n)}</h1><p class="lead">${x.min}〜${x.max}枚。${x.st === '募集中' ? due(x) : '次の募集を待つ'}。</p>
+  <h2>規定</h2><p class="sub">${PRIZE_DATE}に、${x.lv === 'official' ? '検索に出た公式ページの抜粋などで確かめた' : '公募の情報サイトの抜粋で確かめた。公式ページは確かめていない'}。</p>${beats(x.rule)}
+  <h2>選考委員</h2><p>${esc(x.judge)}</p>
+  <h2>直近3回の結果</h2>${beats(x.past.map(([n, c, , w]) => [n, `応募${c}篇　${w}`]))}<p>3回の合計で、${sum}篇から${won}作。${x.avg ? `受賞作の長さは平均でおよそ${x.avg}枚という${out(PRIZE_AVG, '個人の集計')}がある。` : ''}</p>
+  <h2>評価された点と注文</h2><p class="sub">選評の原文ではなく、紹介記事を短くまとめたもの。原文は${esc(x.read)}などに載る。</p>${x.say.map(([w, t, u]) => `<div class="item"><h3>${esc(w)}</h3><p>${esc(t)}</p><p class="sub">${u ? out(u, '紹介元') : '検索の要約だけで見た。載っている頁は特定できていない。'}</p></div>`).join('')}
+  <h2>推測と対策</h2><ul class="dots">${x.think.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+  <h2>確かめる先</h2><div class="tags">${x.u.map(([n, u]) => out(u, n)).join('')}</div>${pn(PRIZES, PRIZES.indexOf(x), 'g')}`);
+};
+const tip = (t) => `<div class="item"><h3>${esc(t.h)}</h3><p>${esc(t.t)}</p><ul class="dots">${t.f.map((y) => `<li>${esc(y)}</li>`).join('')}</ul></div>`;
 V.notes = (id) => {
   const [nid, si, ei] = (id || '').split('-'), l = N.list(), n = l.find((x) => x.id === nid), s = n?.secs[si];
   const st = N.state ? `<p class="sub" role="status">${esc(N.state)}</p>` : '';
@@ -145,7 +169,7 @@ V.fix = (id) => {
   const f = F[id] || FIXES[0], i = FIXES.indexOf(f);
   return two(!!id, fixSide(f), `<a class="back" href="#fix">一覧へ戻る</a><h1>${esc(f.n)}</h1><h2>原因の見立て</h2><p>${esc(f.c)}</p><div class="task"><h2>最初にやること</h2><p>${esc(f.a)}</p></div>
   ${f.s ? `<h2>直す手順</h2>${steps(f.s)}` : ''}${f.ba ? `<h2>直す前と後</h2><div class="ba"><div><b>前</b><p>${esc(f.ba[0])}</p></div><div><b>後</b><p>${esc(f.ba[1])}</p></div></div><p class="sub">作例はこの辞典のために書いたもの。</p>` : ''}${f.k ? `<h2>直ったと判断する基準</h2><p>${esc(f.k)}</p>` : ''}
-  ${f.b ? `<h2>教科書</h2><p><a href="#b-${f.b}">${esc(B[f.b].n)}</a></p>` : ''}<h2>効く技法</h2>${f.t.map((t) => `<div class="item"><h3><a href="#t-${t}">${esc(T[t].n)}</a></h3><p>${esc(T[t].d)}</p></div>`).join('')}${refs('f-' + f.id)}${pn(FIXES, i, 'f')}`);
+  ${f.b ? `<h2>教科書</h2><p><a href="#b-${f.b}">${esc(B[f.b].n)}</a></p>` : ''}<h2>効く技法</h2>${f.t.map((t) => `<div class="item"><h3><a href="#t-${t}">${esc(T[t].n)}</a></h3><p>${esc(T[t].d)}</p></div>`).join('')}${f.id === 'prize' ? prizeLink() : ''}${refs('f-' + f.id)}${pn(FIXES, i, 'f')}`);
 };
 const fixSide = (cur) => (weak().length ? `<h3>自作の弱点</h3>${weak().map((x) => `<a href="#p-${x.id.slice(2)}"${x.id === cur?.id ? ' aria-current="true"' : ''}>${esc(x.n)}<span>${x.done ? '済' : esc(x.work)}</span></a>`).join('')}` : '')
   + `<h3>症状</h3>${FIXES.map((x) => `<a href="#f-${x.id}"${x === cur ? ' aria-current="true"' : ''}>${esc(x.n)}</a>`).join('')}`;
@@ -212,17 +236,17 @@ V.my = () => {
 V.search = (_, q) => {
   const w = fold(q.trim()).split(/[\s　]+/), hit = (...s) => { const x = fold(s.join(' ')); return w.every((k) => x.includes(k)); };
   const order = (l) => l.sort((a, b) => hit(b.n, b.y, b.o) - hit(a.n, a.y, a.o));
-  const t = order(TERMS.filter((x) => hit(x.n, x.y, x.o, x.d, x.e, x.w, st(x.id).note || '', x.q.map((k) => k[1] + SOURCES[k[0]].slice(0, 2)).join(' ')))), a = order(AUTHORS.filter((x) => hit(x.n, x.g, x.s, x.l, x.w, ...DETAIL[x.id]))), f = FIXES.filter((x) => hit(x.n, x.c, x.a, ...(x.s || []))), b = BOOK.filter((x) => hit(x.n, x.d, ...x.s.flat())), pl = [...PLOTS, ...WORKS].filter((x) => hit(x.n, x.a || '', x.d, x.w || '', ...x.b.flat())), cl = CLASSICS.filter((x) => hit(x.h, x.q, x.k, x.u, MANUALS[x.b].a, MANUALS[x.b].t)), rf = REFS.filter((x) => hit(x.t, x.a, x.k || '')), bk = BOOKS.filter((x) => hit(x.t, x.a)), nt = nAll((x) => w.every((k) => x.f.includes(k))).sort((x, y) => hit(y[3].h) - hit(x[3].h)), ns = N.list().flatMap((n) => n.secs.map((s, i) => [n, i, s]).filter(([, , s]) => w.every((k) => (fold(s.h) + s.f).includes(k)))), wk = weak().filter((x) => hit(x.n, x.c, x.a, x.work)), e = ERAS.filter((x) => hit(x.n, x.d, x.k, x.w)), o = own().filter((x) => hit(x.n, x.d));
+  const t = order(TERMS.filter((x) => hit(x.n, x.y, x.o, x.d, x.e, x.w, st(x.id).note || '', x.q.map((k) => k[1] + SOURCES[k[0]].slice(0, 2)).join(' ')))), a = order(AUTHORS.filter((x) => hit(x.n, x.g, x.s, x.l, x.w, ...DETAIL[x.id]))), f = FIXES.filter((x) => hit(x.n, x.c, x.a, ...(x.s || []))), b = BOOK.filter((x) => hit(x.n, x.d, ...x.s.flat())), pl = [...PLOTS, ...WORKS].filter((x) => hit(x.n, x.a || '', x.d, x.w || '', ...x.b.flat())), cl = CLASSICS.filter((x) => hit(x.h, x.q, x.k, x.u, MANUALS[x.b].a, MANUALS[x.b].t)), rf = REFS.filter((x) => hit(x.t, x.a, x.k || '')), bk = BOOKS.filter((x) => hit(x.t, x.a)), nt = nAll((x) => w.every((k) => x.f.includes(k))).sort((x, y) => hit(y[3].h) - hit(x[3].h)), ns = N.list().flatMap((n) => n.secs.map((s, i) => [n, i, s]).filter(([, , s]) => w.every((k) => (fold(s.h) + s.f).includes(k)))), pz = PRIZES.filter((x) => hit(x.n, x.by, x.judge, ...x.rule.flat(), ...x.past.map((y) => y[3]), ...x.say.map((y) => y[0] + y[1]), ...x.think)), wk = weak().filter((x) => hit(x.n, x.c, x.a, x.work)), e = ERAS.filter((x) => hit(x.n, x.d, x.k, x.w)), o = own().filter((x) => hit(x.n, x.d));
   const sec = (n, l, p, d) => l.length ? `<h2 style="margin-top:30px">${n}　${l.length}</h2>${l.slice(0, 40).map((x) => `<div class="item"><h3><a href="#${p(x)}">${esc(x.n)}</a></h3><p>${esc(d(x))}</p></div>`).join('')}` : '';
-  const body = sec('自作の弱点', wk, (x) => 'p-' + x.id.slice(2), (x) => x.c) + sec('困りごと', f, (x) => 'f-' + x.id, (x) => x.c) + sec('教科書', b, (x) => 'b-' + x.id, (x) => x.d) + sec('技法', t, (x) => 't-' + x.id, (x) => x.d) + sec('プロット', pl, (x) => 's-' + x.id, (x) => x.d) + sec('作家', a, (x) => 'a-' + x.id, (x) => x.s) + sec('流れ', e, (x) => 'eras', (x) => x.d) + sec('自分の項目', o, () => 'my', (x) => x.d) + (cl.length ? `<h2 style="margin-top:30px">先人の小説作法　${cl.length}</h2>${cl.slice(0, 40).map(classicItem).join('')}` : '') + (rf.length ? `<h2 style="margin-top:30px">研究文献　${rf.length}</h2>${rf.slice(0, 40).map(refItem).join('')}` : '') + (bk.length ? `<h2 style="margin-top:30px">国立国会図書館にある本　${bk.length}</h2>${bk.slice(0, 40).map(bookItem).join('')}` : '') + (nt.length + ns.length ? `<h2 style="margin-top:30px">資料室　${nt.length + ns.length}</h2>${ns.map(([n, i, s]) => `<div class="item"><h3><a href="#${nKey(n, i)}">${esc(s.h)}</a></h3></div>`).join('')}${nt.slice(0, 60).map(([n, i, j]) => nItem(n, i, j)).join('')}${nt.length > 60 ? '<p class="sub">60件まで出した。言葉を足すと絞れる。</p>' : ''}` : '');
+  const body = sec('自作の弱点', wk, (x) => 'p-' + x.id.slice(2), (x) => x.c) + sec('困りごと', f, (x) => 'f-' + x.id, (x) => x.c) + sec('新人賞', pz, (x) => 'g-' + x.id, (x) => `${x.min}〜${x.max}枚　${x.no}　${due(x)}`) + sec('教科書', b, (x) => 'b-' + x.id, (x) => x.d) + sec('技法', t, (x) => 't-' + x.id, (x) => x.d) + sec('プロット', pl, (x) => 's-' + x.id, (x) => x.d) + sec('作家', a, (x) => 'a-' + x.id, (x) => x.s) + sec('流れ', e, (x) => 'eras', (x) => x.d) + sec('自分の項目', o, () => 'my', (x) => x.d) + (cl.length ? `<h2 style="margin-top:30px">先人の小説作法　${cl.length}</h2>${cl.slice(0, 40).map(classicItem).join('')}` : '') + (rf.length ? `<h2 style="margin-top:30px">研究文献　${rf.length}</h2>${rf.slice(0, 40).map(refItem).join('')}` : '') + (bk.length ? `<h2 style="margin-top:30px">国立国会図書館にある本　${bk.length}</h2>${bk.slice(0, 40).map(bookItem).join('')}` : '') + (nt.length + ns.length ? `<h2 style="margin-top:30px">資料室　${nt.length + ns.length}</h2>${ns.map(([n, i, s]) => `<div class="item"><h3><a href="#${nKey(n, i)}">${esc(s.h)}</a></h3></div>`).join('')}${nt.slice(0, 60).map(([n, i, j]) => nItem(n, i, j)).join('')}${nt.length > 60 ? '<p class="sub">60件まで出した。言葉を足すと絞れる。</p>' : ''}` : '');
   return `<div class="wrap" style="padding-block:28px 60px"><h1>「${esc(q)}」</h1>${body || '<p style="margin-top:16px">見つからない。別の言い方か、作家名で探す。</p>'}${ndlLink(q)}</div>`;
 };
 
 /* ---------- 移動 ---------- */
-const PRE = { t: 'terms', a: 'authors', f: 'fix', c: 'terms', b: 'book', s: 'plots', p: 'weak', n: 'notes' };
+const PRE = { t: 'terms', a: 'authors', f: 'fix', c: 'terms', b: 'book', s: 'plots', p: 'weak', n: 'notes', g: 'prize' };
 let query = '', stale = false;
 function render(keepScroll) {
-  const h = decodeURIComponent(location.hash.slice(1)) || 'home', m = /^([tafcbspn])-(.+)$/.exec(h);
+  const h = decodeURIComponent(location.hash.slice(1)) || 'home', m = /^([tafcbspng])-(.+)$/.exec(h);
   const view = query ? 'search' : m ? PRE[m[1]] : V[h] && h !== 'search' && h !== 'weak' ? h : 'home', id = m && m[1] !== 'c' ? m[2] : '';
   const side = keepScroll ? main.querySelector('.side')?.scrollTop : 0;
   main.innerHTML = V[view](id, query); stale = false;
