@@ -24,6 +24,17 @@ for (const t of T) {
 for (const a of AUTHORS) { if (!REGIONS.includes(a.g)) err(a.id, a.g); for (const r of a.t) if (!ids.has(r)) err(a.id, r); }
 for (const e of ERAS) for (const r of e.r) if (!ids.has(r)) err(e.id, r);
 for (const f of FIXES) for (const r of f.t) if (!ids.has(r)) err(f.id, r);
+// 教科書・プロット・逆引き（増補）・作家の詳細・文献の参照切れ
+const [{ BOOK, PARTS }, { FIXES2 }, { PLOTS, WORKS }, { DETAIL }, { REFS }] = await Promise.all(['data/book.js', 'data/fixes2.js', 'data/plots.js', 'data/authors2.js', 'data/refs.js'].map(load));
+const fx = new Set([...FIXES, ...FIXES2].map((f) => f.id)), bk = new Set(BOOK.map((b) => b.id));
+if (fx.size !== FIXES.length + FIXES2.length) err('逆引きのid重複');
+for (const o of [...BOOK, ...PLOTS]) for (const r of o.r) if (!ids.has(r)) err(o.id, r);
+for (const b of BOOK) { if (!PARTS[b.p]) err(b.id, '部'); for (const f of b.f) if (!fx.has(f)) err(b.id, f); }
+for (const f of FIXES2) { if (!bk.has(f.b)) err(f.id, f.b); for (const r of f.t) if (!ids.has(r)) err(f.id, r); }
+for (const a of AUTHORS) if (DETAIL[a.id]?.length !== 4) err(a.id, '詳細なし');
+const keys = new Set([...[...ids].map((x) => 't-' + x), ...[...bk].map((x) => 'b-' + x), ...[...fx].map((x) => 'f-' + x), ...AUTHORS.map((a) => 'a-' + a.id), ...[...PLOTS, ...WORKS].map((x) => 's-' + x.id)]);
+for (const x of REFS) { for (const k of ['t', 'a', 'j', 'y', 'u', 'g']) if (!x[k]) err(x.t, k, 'が空'); if (!/^https:/.test(x.u)) err(x.t, 'url'); for (const r of x.r) if (!keys.has(r)) err(x.t, r); }
+console.log(`教科書${BOOK.length} 逆引き増補${FIXES2.length} 型${PLOTS.length} 解剖${WORKS.length} 文献${REFS.length}`);
 const M = {};
 for (const [k, fs_] of Object.entries(MEASURE)) { if (!AUTHORS.some((a) => a.id === k)) err('計測', k);
   const m = measure(fs_.map(text).join('\n')); for (const x in m) m[x] = +m[x].toFixed(4); M[k] = { ...m, w: fs_.map((f) => f.replace(/（.*/, '')) }; }

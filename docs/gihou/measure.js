@@ -29,3 +29,25 @@ export function points(text) {
   for (const x of [...s, '']) { const e = end(x); if (e && e === prev) cur.push(x); else { if (cur.length >= 4) runs.push([prev, cur]); cur = [x]; } prev = e; }
   return { runs, long: s.filter((x) => x.length >= 80), sim: s.filter((x) => { SIMILE.lastIndex = 0; return SIMILE.test(x); }) };
 }
+// 仕上げ点検。機械で拾えるものだけを数える。誤りかどうかは書いた人が決める。
+const SHIFT = ['突如', '突然', '不意に', '思わず', 'ふと', '気づけば', '気がつけば', 'いきなり', '次の瞬間', 'その瞬間', 'ついに', 'なぜか'];
+const PAIRS = [['出来る', 'できる'], ['出来な', 'できな'], ['子供', '子ども'], ['分から', 'わから'], ['下さい', 'ください'], ['〜の様に', 'のように'], ['一人', 'ひとり'], ['二人', 'ふたり'], ['気付', '気づ'], ['取り敢えず', 'とりあえず'], ['何処', 'どこ'], ['此処', 'ここ'], ['貴方', 'あなた'], ['俺', 'オレ'], ['大人し', 'おとなし'], ['煙草', 'タバコ'], ['沢山', 'たくさん'], ['既に', 'すでに'], ['全て', 'すべて'], ['殆ど', 'ほとんど']].map((p) => p.map((x) => x.replace('〜', '')));
+export function proof(text, words = []) {
+  const t = text.replace(/\r/g, ''), s = sentences(t), count = (w) => t.split(w).length - 1;
+  const near = (re) => [...t.matchAll(re)].map((m) => t.slice(Math.max(0, m.index - 14), m.index + m[0].length + 14).replace(/\n/g, ' ').trim());
+  const rows = [];
+  const add = (n, why, list, link) => { if (list.length) rows.push({ n, why, list, link }); };
+  const adv = SHIFT.map((w) => [w, count(w)]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]);
+  add(`転換の副詞　${adv.reduce((a, x) => a + x[1], 0)}回`, adv.map(([w, n]) => `${w}${n}`).join('、'), s.filter((x) => SHIFT.some((w) => x.includes(w))), 'suddenly');
+  add('読点で刻んだ文', '読点が3個以上あり、間が平均8字未満。列挙なら問題ない。', s.filter((x) => { const c = x.split('、').length; return c >= 4 && x.length / c < 8; }), 'commas');
+  add('主題を言い切っていそうな文', '「とは」「つまり」「結局」などの形。消しても伝わるか試す。', s.filter((x) => /^(?:つまり|結局|要するに|所詮)|(?:と|って)は、.*(?:こと|もの|の)(?:だ|である|なのだ|なんだ)。|というものは/.test(x) && !/^「/.test(x)), 'stated');
+  add('長い台詞', '3文以上、または100字以上。演説になっていないか。', (t.match(/「[^」]+」/g) || []).filter((x) => x.length >= 100 || (x.match(/[。！？]/g) || []).length >= 3), 'speech');
+  add('同じ助詞か語の重なり', '打ち間違いの可能性。', near(/[をがにへ]{2}|のの|でで|ですです|ますます(?=。)|したした|(?:という){2}|(?:こと){2}|。。|、、|、。|。、/g), 'typos');
+  add('三点リーダーとダッシュ', '「……」「――」と偶数で使うのが通例。', near(/(?<!…)…(?:……)*(?!…)|(?<![―—])[―—](?:[―—]{2})*(?![―—])|・・・|\.\.\./g), 'typos');
+  add('閉じ括弧の前の句点', '「。」」は出版の慣例では省くことが多い。', near(/。[」』]/g), 'typos');
+  add('感嘆符・疑問符の後', '文が続くときは全角を1字空けるのが通例。', near(/[！？!?](?=[^！？!?」』）\s　…―\n])/g), 'typos');
+  add('括弧の対応', '開きと閉じの数が合わない。', [['「', '」'], ['『', '』'], ['（', '）']].filter(([a, b]) => count(a) !== count(b)).map(([a, b]) => `${a} ${count(a)}個、${b} ${count(b)}個`), 'typos');
+  add('表記の揺れ', '両方が使われている。意図がなければそろえる。', PAIRS.filter(([a, b]) => count(a) && count(b)).map(([a, b]) => `${a} ${count(a)}回、${b} ${count(b)}回`), 'typos');
+  add('照合した語', '人名・呼称・方言の出る回数。0回か、想定と違う数を疑う。', words.filter(Boolean).map((w) => `${w}　${count(w)}回`), 'versions');
+  return rows;
+}

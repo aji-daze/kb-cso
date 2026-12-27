@@ -24,3 +24,11 @@ GitHub Pages などで単体で開くと端末内（localStorage）だけに置�
 
 照合しているのは引用文だけで、解説・作家評・年代は対象外。
 直した後は `sw.js` の `VERSION` を上げる。
+
+## 第2版で足したもの
+
+- `data/book.js` 教科書21章、`data/plots.js` 筋の型24と作品の解剖12、`data/authors2.js` 60作家の詳細、`data/fixes2.js` 逆引きの増補17
+- `data/refs.js` 研究文献114件。書誌は CiNii Research の検索結果から写した。要点は抄録から書き、空のものは書誌だけを確かめた
+- `measure.js` の `proof` 仕上げ点検（転換の副詞、読点の刻み、長い台詞、記号、表記の揺れ、語の照合）
+- `mincho.woff2` 見出しの書体。文章を直したら `python3 tools/gihou/font.py <ttf>` で作り直す
+- 自作の弱点（`p-…`）は書き込みとして保存する。このリポジトリには作品の内容を入れない
