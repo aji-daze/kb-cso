@@ -33,6 +33,7 @@ for (const b of BOOK) { if (!PARTS[b.p]) err(b.id, '部'); for (const f of b.f) 
 for (const f of FIXES2) { if (!bk.has(f.b)) err(f.id, f.b); for (const r of f.t) if (!ids.has(r)) err(f.id, r); }
 for (const a of AUTHORS) if (DETAIL[a.id]?.length !== 4) err(a.id, '詳細なし');
 const keys = new Set([...[...ids].map((x) => 't-' + x), ...[...bk].map((x) => 'b-' + x), ...[...fx].map((x) => 'f-' + x), ...AUTHORS.map((a) => 'a-' + a.id), ...[...PLOTS, ...WORKS].map((x) => 's-' + x.id)]);
+const { BOOKS } = await load('data/books.js'); for (const x of BOOKS) { for (const k of ['t', 'j', 'y', 'c']) if (!x[k]) err(x.t, k, 'が空'); if (!x.n.startsWith('https://ndlsearch.ndl.go.jp/books/')) err(x.t, 'url'); for (const r of x.r) if (!keys.has(r)) err(x.t, r); }
 for (const x of REFS) { for (const k of ['t', 'a', 'j', 'y', 'u', 'g']) if (!x[k]) err(x.t, k, 'が空'); if (!/^https:/.test(x.u)) err(x.t, 'url'); for (const r of x.r) if (!keys.has(r)) err(x.t, r); }
 console.log(`教科書${BOOK.length} 逆引き増補${FIXES2.length} 型${PLOTS.length} 解剖${WORKS.length} 文献${REFS.length}`);
 const M = {};

@@ -91,3 +91,6 @@ details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;font-family:var(--min)}.ba>div{border-top:3px solid var(--line);padding-top:10px}.ba>div+div{border-color:var(--acc)}.ba b{font-size:14px;color:var(--sub)}
 .pf{border-bottom:1px solid var(--line)}
 @media(max-width:520px){.beats div,.ba{grid-template-columns:minmax(0,1fr)}}
+
+.note :is(ul,ol){padding-left:1.4em}.note li{margin-block:.5em}.note p{overflow-wrap:anywhere}.note h3{margin-top:1.8em}.tw{overflow-x:auto}.tw table{border-collapse:collapse}.tw :is(th,td){padding:6px 14px 6px 0;text-align:left;border-bottom:1px solid currentColor}
+.note :is(p,li){max-width:46em}

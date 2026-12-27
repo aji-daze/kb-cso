@@ -10,9 +10,11 @@ import { BOOK, PARTS } from './data/book.js';
 import { PLOTS, WORKS } from './data/plots.js';
 import { DETAIL } from './data/authors2.js';
 import { REFS } from './data/refs.js';
+import { BOOKS } from './data/books.js';
 import { METRICS } from './data/metrics.js';
 import { measure, points, proof, LABELS } from './measure.js';
 import * as S from './store.js';
+import * as N from './notes.js';
 
 const $ = (s) => document.querySelector(s), main = $('#main');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -20,7 +22,7 @@ const TERMS = CATS.flatMap(([c]) => [...TERMS1, ...TERMS2, ...TERMS3].filter((t)
 const FIXES = [...FIXES2, ...FIXES1];
 const byId = (a) => Object.fromEntries(a.map((x) => [x.id, x]));
 const T = byId(TERMS), AU = byId(AUTHORS), F = byId(FIXES), B = byId(BOOK), P = byId(PLOTS), W = byId(WORKS), CAT = Object.fromEntries(CATS);
-const NAV = [['book', '教科書'], ['terms', '技法'], ['plots', 'プロット'], ['authors', '作家'], ['eras', '流れ'], ['fix', '逆引き'], ['measure', '計測'], ['drill', '練習'], ['my', '帳面'], ['refs', '文献']];
+const NAV = [['book', '教科書'], ['terms', '技法'], ['plots', 'プロット'], ['authors', '作家'], ['eras', '流れ'], ['fix', '逆引き'], ['measure', '計測'], ['drill', '練習'], ['my', '帳面'], ['refs', '文献'], ['notes', '資料室']];
 const pref = (k, v) => { try { if (v === undefined) return localStorage.getItem('gihou:' + k) ?? ''; localStorage.setItem('gihou:' + k, v); } catch { return ''; } };
 const date = (t) => new Date(t).toLocaleDateString('ja-JP', { year: 'numeric', month: 'numeric', day: 'numeric' });
 const len = (s) => s.replace(/\s/g, '').length;
@@ -39,7 +41,16 @@ const pn = (list, i, p) => `<div class="pn">${list[i - 1] ? `<a href="#${p}-${li
 const steps = (l) => `<ol class="steps">${l.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`;
 const beats = (l) => `<dl class="beats">${l.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
 const refItem = (x) => `<div class="item"><h3><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a></h3><p class="sub">${esc(x.a)}　${esc(x.j)}　${esc(x.y)}${x.n ? `　<a href="${esc(x.n)}" target="_blank" rel="noopener">国立国会図書館で見る</a>` : ''}</p>${x.k ? `<p>${esc(x.k)}</p>` : ''}${x.b ? '<p class="sub">本文の主要部分も読んだ。</p>' : ''}</div>`;
-const refs = (key) => { const l = REFS.filter((x) => x.r.includes(key)); return l.length ? `<h2>研究文献</h2>${l.map(refItem).join('')}` : ''; };
+const ndl = (w) => 'https://ndlsearch.ndl.go.jp/search?cs=bib&f-ht=ndl&keyword=' + encodeURIComponent(w);
+const ndlLink = (w) => `<p style="margin-top:14px"><a href="${esc(ndl(w))}" target="_blank" rel="noopener">国立国会図書館で「${esc(w)}」を探す</a></p>`;
+const bookItem = (x) => `<div class="item"><h3><a href="${esc(x.n)}" target="_blank" rel="noopener">${esc(x.t)}</a></h3><p class="sub">${esc(x.a)}　${esc(x.j)}　${esc(x.y)}　請求記号 ${esc(x.c)}</p></div>`;
+const refs = (key, w) => { const l = REFS.filter((x) => x.r.includes(key)), k = BOOKS.filter((x) => x.r.includes(key)); return (l.length ? `<h2>研究文献</h2>${l.map(refItem).join('')}` : '') + (k.length ? `<h2>国立国会図書館にある本</h2>${k.map(bookItem).join('')}` : '') + (w ? ndlLink(w) : ''); };
+/* 資料室 */
+const nKey = (n, i, j) => `n-${n.id}-${i}${j === undefined ? '' : '-' + j}`;
+const nItem = (n, i, j) => { const e = n.secs[i].items[j]; return `<div class="item"><h3><a href="#${nKey(n, i, j)}">${esc(e.h)}</a></h3><p class="sub">${esc([e.s, e.g].filter(Boolean).join('　'))}</p><p>${esc(N.lead(e))}</p></div>`; };
+const nAll = (fn) => N.list().flatMap((n) => n.secs.flatMap((s, i) => s.items.map((e, j) => [n, i, j, e]).filter((x) => fn(x[3]))));
+const noteHits = (a) => { const f = a.n.replace(/[・=＝\s]/g, ''), last = a.n.split(/[・=＝\s]/).pop(); return nAll((e) => { if (!e.s) return false; const h = e.h.split('『')[0].replace(/[・=＝\s]/g, ''); return h && (h.includes(f) || (last !== a.n && h.endsWith(last))); }); };
+const noteForm = () => `<form data-form="note"><input id="note-file" type="file" multiple required aria-label="資料のファイル"><button class="main" style="margin-top:10px">資料を取り込む</button></form>`;
 const weak = () => S.all('p-').sort((a, b) => (a.o ?? 99) - (b.o ?? 99));
 const chap = (id) => S.get('b-' + id) || {};
 
@@ -56,6 +67,7 @@ V.home = () => {
   <section class="tone"><div class="wrap"><h2>書いていて困ったら</h2><div class="links">${FIXES.map((f) => `<a href="#f-${f.id}">${esc(f.n)}</a>`).join('')}</div></div></section>
   <section><div class="wrap"><h2>技法を分類から引く</h2><div class="links">${CATS.map(([c, n]) => `<a href="#c-${c}">${n}<span>${TERMS.filter((x) => x.c === c).length}項目</span></a>`).join('')}</div>
   <p class="sub" style="margin-top:16px">全${TERMS.length}項目のうち習得${done}</p></div></section>
+  ${N.list().length ? `<section class="tone"><div class="wrap"><h2>資料室</h2><div class="links">${N.list().map((n) => `<a href="#notes">${esc(n.n)}</a>`).join('')}</div></div></section>` : ''}
   ${favs.length ? `<section><div class="wrap"><h2>栞をはさんだ技法</h2>${termLinks(favs.map((x) => x.id))}</div></section>` : ''}`;
 };
 V.book = (id) => {
@@ -71,7 +83,20 @@ V.plots = (id) => {
   return two(!!id, `<h3>筋の型</h3>${li(PLOTS)}<h3>作品の解剖</h3>${li(WORKS)}`, `<a class="back" href="#plots">一覧へ戻る</a>` + (w ? `<p class="sub">作品の解剖　${esc(w.a)}　結末に触れる</p><h1>${esc(w.n)}</h1><p class="lead">${esc(w.d)}</p><h2>骨組み</h2>${beats(w.b)}<h2>仕掛け</h2>${steps(w.k)}<div class="task"><h2>自作で使うなら</h2><p>${esc(w.u)}</p></div>`
     : `<p class="sub">筋の型</p><h1>${esc(x.n)}</h1><p class="lead">${esc(x.d)}</p><h2>読ませる力</h2><p>${esc(x.m)}</p><h2>段取り</h2>${beats(x.b)}<h2>例</h2><p>${esc(x.w)}</p><h2>崩し方</h2><p>${esc(x.v)}</p><h2>失敗の形</h2><p>${esc(x.x)}</p><div class="task"><h2>課題</h2><p>${esc(x.p)}</p></div><h2>使う技法</h2>${termLinks(x.r)}`) + refs('s-' + x.id) + pn(l, i, 's'));
 };
-V.refs = () => `<div class="wrap" style="padding-block:28px 60px"><h1>研究文献</h1><p class="sub" style="margin-top:8px">${REFS.length}件。題名を押すと CiNii Research の書誌が開く（通信が必要）。要点は抄録から書いた。「→」の後は論文の主張ではなく、この辞典が付けた使い方。要点のないものは、書誌だけを確かめた。</p>${[...new Set(REFS.map((x) => x.g))].map((g) => `<h2 style="margin-top:34px">${esc(g)}</h2>${REFS.filter((x) => x.g === g).map(refItem).join('')}`).join('')}</div>`;
+V.refs = () => `<div class="wrap" style="padding-block:28px 60px"><h1>文献</h1><form data-form="ndl" style="margin-top:18px"><input id="ndl-q" required aria-label="国立国会図書館で探す言葉" placeholder="国立国会図書館で探す言葉"><button class="main" style="margin-top:10px">国立国会図書館で探す</button></form><h2 style="margin-top:34px">研究論文</h2><p class="sub" style="margin-top:8px">${REFS.length}件。題名を押すと CiNii Research の書誌が開く（通信が必要）。要点は抄録から書いた。「→」の後は論文の主張ではなく、この辞典が付けた使い方。要点のないものは、書誌だけを確かめた。</p>${[...new Set(REFS.map((x) => x.g))].map((g) => `<h2 style="margin-top:34px">${esc(g)}</h2>${REFS.filter((x) => x.g === g).map(refItem).join('')}`).join('')}<h2 style="margin-top:44px">国立国会図書館にある本</h2><p class="sub">${BOOKS.length}冊。書誌だけを写した。中身は読んでいない。題名を押すと所蔵の頁が開く。</p>${[...new Set(BOOKS.map((x) => x.g))].map((g) => `<h2 style="margin-top:34px">${esc(g)}</h2>${BOOKS.filter((x) => x.g === g).map(bookItem).join('')}`).join('')}</div>`;
+V.notes = (id) => {
+  const [nid, si, ei] = (id || '').split('-'), l = N.list(), n = l.find((x) => x.id === nid), s = n?.secs[si];
+  const st = N.state ? `<p class="sub" role="status">${esc(N.state)}</p>` : '';
+  if (!s) return `<div class="wrap" style="padding-block:28px 60px"><h1>資料室</h1>${st}${l.length ? `<p class="sub" style="margin-top:8px">取り込んだ資料を読む。上の検索欄からも全文を探せる。書いてある評価や主張は、資料の書き手のもの。</p>` : `<p style="margin-top:12px">資料がまだない。Markdown（.md）か文字だけのファイルを選ぶと、目次つきで読める。</p>`}
+  ${l.map((x) => `<h2 style="margin-top:34px">${esc(x.n)}</h2><div class="links">${x.secs.map((c, i) => `<a href="#${nKey(x, i)}">${esc(c.h)}<span>${c.items.length ? c.items.length + '項目' : ''}</span></a>`).join('')}</div><div class="row" style="margin-top:10px"><span class="sub">${date(x.at)}　${len(x.text)}字</span><button data-act="delnote" data-id="${x.id}">消す</button></div>`).join('')}
+  <h2 style="margin-top:40px">取り込む</h2><p class="sub">${globalThis.claude?.use ? '自分だけの保存領域に入り、Claude で開く他の端末でも読める。' : 'この端末の中だけに入る。取り込んだ後は通信なしで読める。'}同じ題の資料は置き換わる。</p>${noteForm()}</div>`;
+  const e = s.items[ei];
+  if (e) return `<div class="wrap note" style="padding-block:28px 60px"><p class="sub"><a href="#notes">資料室</a>　<a href="#${nKey(n, si)}">${esc(s.h)}</a></p><h1>${esc(e.h)}</h1><p class="sub">${esc([e.s, e.g].filter(Boolean).join('　'))}</p>${N.html(e.b)}<div class="pn">${s.items[+ei - 1] ? `<a href="#${nKey(n, si, +ei - 1)}">前：${esc(s.items[+ei - 1].h)}</a>` : '<span></span>'}${s.items[+ei + 1] ? `<a href="#${nKey(n, si, +ei + 1)}">次：${esc(s.items[+ei + 1].h)}</a>` : ''}</div></div>`;
+  const stars = [...new Set(s.items.map((x) => x.k).filter(Boolean))].sort((a, b) => b - a), k = stars.length > 1 && stars.includes(+pref('nstar')) ? +pref('nstar') : 0, hit = s.items.map((x, j) => [x, j]).filter(([x]) => !k || x.k === k), more = +pref('nmore') || 60;
+  return `<div class="wrap note" style="padding-block:28px 60px"><p class="sub"><a href="#notes">資料室</a>　${esc(n.n)}</p><h1>${esc(s.h)}</h1>${N.html(s.b)}
+  ${stars.length > 1 ? `<label class="sub" for="nstar">評価で絞る</label> <select id="nstar"><option value="">全部（${s.items.length}）</option>${stars.map((x) => `<option value="${x}"${x === k ? ' selected' : ''}>${'★'.repeat(x)}（${s.items.filter((y) => y.k === x).length}）</option>`).join('')}</select>` : ''}
+  ${hit.slice(0, more).map(([, j]) => nItem(n, si, j)).join('')}${hit.length > more ? `<button data-act="nmore" style="margin-top:18px">続きを出す（残り${hit.length - more}）</button>` : ''}</div>`;
+};
 const own = () => S.all('o-');
 V.terms = (id) => {
   const t = T[id] || TERMS[0], i = TERMS.indexOf(t), s = st(t.id), o = own();
@@ -86,7 +111,7 @@ V.terms = (id) => {
   ${t.q.length ? `<h2>原文で見る</h2>${t.q.map(quote).join('')}` : ''}
   <h2>失敗の形</h2><p>${esc(t.x)}</p><h2>読む作品</h2><p>${esc(t.w)}</p>
   ${used.length ? `<h2>この技法を使う作家</h2><div class="tags">${used.map((a) => `<a href="#a-${a.id}">${esc(a.n)}</a>`).join('')}</div>` : ''}
-  <h2>つながる技法</h2>${termLinks(t.r)}${refs('t-' + t.id)}
+  <h2>つながる技法</h2>${termLinks(t.r)}${refs('t-' + t.id, '小説 ' + t.n)}
   <div class="task"><h2>課題</h2><p>${esc(t.p)}</p>${editor(t.id)}</div>
   ${dr.length ? `<h2>この課題で書いたもの</h2>${dr.map(drillItem).join('')}` : ''}
   <h2>自分のメモ</h2><textarea id="note" data-note="${t.id}" rows="3" aria-label="自分のメモ" placeholder="自作のどこで使うか、読んで気づいたこと">${esc(s.note)}</textarea><p class="sub">入力をやめると保存する。</p>
@@ -103,7 +128,7 @@ V.authors = (id) => {
   return two(!!id, REGIONS.map((g) => `<h3>${g}</h3>${AUTHORS.filter((x) => x.g === g).map((x) => `<a href="#a-${x.id}"${x === a ? ' aria-current="true"' : ''}>${esc(x.n)}<span>${METRICS[x.id] ? '計測あり' : ''}</span></a>`).join('')}`).join(''),
   `<a class="back" href="#authors">一覧へ戻る</a><p class="sub">${a.g}　${esc(a.y)}</p><h1>${esc(a.n)}</h1><p class="lead">${esc(a.s)}</p><h2>物語の組み方</h2><p>${esc(DETAIL[a.id][0])}</p><h2>人物と主題</h2><p>${esc(DETAIL[a.id][1])}</p><h2>盗む点</h2><p>${esc(a.l)}</p><h2>真似して失敗する所</h2><p>${esc(DETAIL[a.id][2])}</p><div class="task"><h2>文体の稽古</h2><p>${esc(DETAIL[a.id][3])}</p></div><h2>読む順</h2><p>${esc(a.w)}</p><h2>主な技法</h2>${termLinks(a.t)}
   ${m ? `<h2>文体の数字</h2><p class="sub">${m.w.map((x) => `『${esc(x)}』`).join('')}の青空文庫本文${Math.round(m.chars / 1000)}千字から算出。${a.g === '日本' ? '' : '翻訳の日本語を測ったもので、原語の文体ではない。'}</p>${LABELS.map(([k, n, u, f, d]) => `<div class="m"><b>${n}</b><i style="width:${Math.min(100, m[k] / MAX[k] * 100)}%"></i><span>${(m[k] * f).toFixed(d)}${u}</span></div>`).join('')}<p style="margin-top:14px"><a href="#measure" data-act="cmp" data-id="${a.id}">自分の文章と比べる</a></p>` : ''}
-  ${qs.length ? `<h2>原文で見る</h2>${qs.map(([t, q]) => quote(q) + `<p class="sub"><a href="#t-${t.id}">${esc(t.n)}</a></p>`).join('')}` : ''}${refs('a-' + a.id)}${pn(AUTHORS, i, 'a')}`);
+  ${qs.length ? `<h2>原文で見る</h2>${qs.map(([t, q]) => quote(q) + `<p class="sub"><a href="#t-${t.id}">${esc(t.n)}</a></p>`).join('')}` : ''}${((l) => l.length ? `<h2>資料室の評</h2>${l.map(([n, i, j]) => nItem(n, i, j)).join('')}` : '')(noteHits(a))}${refs('a-' + a.id, a.n.replace(/・/g, ' ') + ' 研究')}${pn(AUTHORS, i, 'a')}`);
 };
 const enName = { austen: 'Jane Austen', dickens: 'Charles Dickens', melville: 'Herman Melville', joyce: 'James Joyce', flaubert: 'Gustave Flaubert', cervantes: 'Miguel de Cervantes' };
 const MAX = Object.fromEntries(LABELS.map(([k]) => [k, Math.max(...Object.entries(METRICS).filter(([a]) => !(a === 'ichiyo' && (k === 'avg' || k === 'comma'))).map(([, m]) => m[k])) * 1.05]));
@@ -182,21 +207,22 @@ V.my = () => {
 V.search = (_, q) => {
   const w = q.trim().toLowerCase().split(/[\s　]+/), hit = (...s) => { const x = s.join(' ').toLowerCase(); return w.every((k) => x.includes(k)); };
   const order = (l) => l.sort((a, b) => hit(b.n, b.y, b.o) - hit(a.n, a.y, a.o));
-  const t = order(TERMS.filter((x) => hit(x.n, x.y, x.o, x.d, x.e, x.w, st(x.id).note || '', x.q.map((k) => k[1] + SOURCES[k[0]].slice(0, 2)).join(' ')))), a = order(AUTHORS.filter((x) => hit(x.n, x.g, x.s, x.l, x.w, ...DETAIL[x.id]))), f = FIXES.filter((x) => hit(x.n, x.c, x.a, ...(x.s || []))), b = BOOK.filter((x) => hit(x.n, x.d, ...x.s.flat())), pl = [...PLOTS, ...WORKS].filter((x) => hit(x.n, x.a || '', x.d, x.w || '', ...x.b.flat())), rf = REFS.filter((x) => hit(x.t, x.a, x.k || '')), wk = weak().filter((x) => hit(x.n, x.c, x.a, x.work)), e = ERAS.filter((x) => hit(x.n, x.d, x.k, x.w)), o = own().filter((x) => hit(x.n, x.d));
+  const t = order(TERMS.filter((x) => hit(x.n, x.y, x.o, x.d, x.e, x.w, st(x.id).note || '', x.q.map((k) => k[1] + SOURCES[k[0]].slice(0, 2)).join(' ')))), a = order(AUTHORS.filter((x) => hit(x.n, x.g, x.s, x.l, x.w, ...DETAIL[x.id]))), f = FIXES.filter((x) => hit(x.n, x.c, x.a, ...(x.s || []))), b = BOOK.filter((x) => hit(x.n, x.d, ...x.s.flat())), pl = [...PLOTS, ...WORKS].filter((x) => hit(x.n, x.a || '', x.d, x.w || '', ...x.b.flat())), rf = REFS.filter((x) => hit(x.t, x.a, x.k || '')), bk = BOOKS.filter((x) => hit(x.t, x.a)), nt = nAll((x) => w.every((k) => x.f.includes(k))).sort((x, y) => hit(y[3].h) - hit(x[3].h)), ns = N.list().flatMap((n) => n.secs.map((s, i) => [n, i, s]).filter(([, , s]) => w.every((k) => (s.h.toLowerCase() + s.f).includes(k)))), wk = weak().filter((x) => hit(x.n, x.c, x.a, x.work)), e = ERAS.filter((x) => hit(x.n, x.d, x.k, x.w)), o = own().filter((x) => hit(x.n, x.d));
   const sec = (n, l, p, d) => l.length ? `<h2 style="margin-top:30px">${n}　${l.length}</h2>${l.slice(0, 40).map((x) => `<div class="item"><h3><a href="#${p(x)}">${esc(x.n)}</a></h3><p>${esc(d(x))}</p></div>`).join('')}` : '';
-  const body = sec('自作の弱点', wk, (x) => 'p-' + x.id.slice(2), (x) => x.c) + sec('困りごと', f, (x) => 'f-' + x.id, (x) => x.c) + sec('教科書', b, (x) => 'b-' + x.id, (x) => x.d) + sec('技法', t, (x) => 't-' + x.id, (x) => x.d) + sec('プロット', pl, (x) => 's-' + x.id, (x) => x.d) + sec('作家', a, (x) => 'a-' + x.id, (x) => x.s) + sec('流れ', e, (x) => 'eras', (x) => x.d) + sec('自分の項目', o, () => 'my', (x) => x.d) + (rf.length ? `<h2 style="margin-top:30px">研究文献　${rf.length}</h2>${rf.slice(0, 40).map(refItem).join('')}` : '');
-  return `<div class="wrap" style="padding-block:28px 60px"><h1>「${esc(q)}」</h1>${body || '<p style="margin-top:16px">見つからない。別の言い方か、作家名で探す。</p>'}</div>`;
+  const body = sec('自作の弱点', wk, (x) => 'p-' + x.id.slice(2), (x) => x.c) + sec('困りごと', f, (x) => 'f-' + x.id, (x) => x.c) + sec('教科書', b, (x) => 'b-' + x.id, (x) => x.d) + sec('技法', t, (x) => 't-' + x.id, (x) => x.d) + sec('プロット', pl, (x) => 's-' + x.id, (x) => x.d) + sec('作家', a, (x) => 'a-' + x.id, (x) => x.s) + sec('流れ', e, (x) => 'eras', (x) => x.d) + sec('自分の項目', o, () => 'my', (x) => x.d) + (rf.length ? `<h2 style="margin-top:30px">研究文献　${rf.length}</h2>${rf.slice(0, 40).map(refItem).join('')}` : '') + (bk.length ? `<h2 style="margin-top:30px">国立国会図書館にある本　${bk.length}</h2>${bk.slice(0, 40).map(bookItem).join('')}` : '') + (nt.length + ns.length ? `<h2 style="margin-top:30px">資料室　${nt.length + ns.length}</h2>${ns.map(([n, i, s]) => `<div class="item"><h3><a href="#${nKey(n, i)}">${esc(s.h)}</a></h3></div>`).join('')}${nt.slice(0, 60).map(([n, i, j]) => nItem(n, i, j)).join('')}${nt.length > 60 ? '<p class="sub">60件まで出した。言葉を足すと絞れる。</p>' : ''}` : '');
+  return `<div class="wrap" style="padding-block:28px 60px"><h1>「${esc(q)}」</h1>${body || '<p style="margin-top:16px">見つからない。別の言い方か、作家名で探す。</p>'}${ndlLink(q)}</div>`;
 };
 
 /* ---------- 移動 ---------- */
-const PRE = { t: 'terms', a: 'authors', f: 'fix', c: 'terms', b: 'book', s: 'plots', p: 'weak' };
+const PRE = { t: 'terms', a: 'authors', f: 'fix', c: 'terms', b: 'book', s: 'plots', p: 'weak', n: 'notes' };
 let query = '', stale = false;
 function render(keepScroll) {
-  const h = decodeURIComponent(location.hash.slice(1)) || 'home', m = /^([tafcbsp])-(.+)$/.exec(h);
+  const h = decodeURIComponent(location.hash.slice(1)) || 'home', m = /^([tafcbspn])-(.+)$/.exec(h);
   const view = query ? 'search' : m ? PRE[m[1]] : V[h] && h !== 'search' && h !== 'weak' ? h : 'home', id = m && m[1] !== 'c' ? m[2] : '';
   const side = keepScroll ? main.querySelector('.side')?.scrollTop : 0;
   main.innerHTML = V[view](id, query); stale = false;
   $('nav').innerHTML = NAV.map(([k, n]) => `<a href="#${k}"${k === (view === 'weak' ? 'fix' : view) ? ' aria-current="page"' : ''}>${n}</a>`).join('');
+  { const v = $('nav'), c = v.querySelector('[aria-current]'); if (c) v.scrollLeft = c.offsetLeft - v.offsetLeft - 80; }
   document.title = '小説技法辞典';
   if (keepScroll) { const s = main.querySelector('.side'); if (s) s.scrollTop = side; return; }
   scrollTo(0, 0);
@@ -204,7 +230,7 @@ function render(keepScroll) {
   if (m?.[1] === 'c') { const e = $('#cat-' + m[2]); if (e) { if (box.scrollHeight > box.clientHeight + 4) box.scrollTop = e.offsetTop - box.offsetTop; else scrollTo(0, e.getBoundingClientRect().top + scrollY - 116); } }
   else if (cur && box.scrollHeight > box.clientHeight) box.scrollTop = cur.offsetTop - box.offsetTop - 120;
 }
-addEventListener('hashchange', () => { saveNote(); query = ''; $('#q').value = ''; render(); });
+addEventListener('hashchange', () => { pref('nmore', ''); saveNote(); query = ''; $('#q').value = ''; render(); });
 $('#searchform').addEventListener('submit', (e) => { e.preventDefault(); $('#q').blur(); });
 let qT; $('#q').addEventListener('input', (e) => { clearTimeout(qT); qT = setTimeout(() => { query = e.target.value.trim(); render(); }, 160); });
 main.addEventListener('click', (e) => { const a = e.target.closest('a[href^="#"]'); if (a && query && a.getAttribute('href') === location.hash) { query = ''; $('#q').value = ''; render(); } });
@@ -220,10 +246,12 @@ main.addEventListener('input', (e) => {
   if (x.id === 'mtext' || x.id === 'words') pref(x.id, x.value);
 });
 addEventListener('pagehide', saveNote);
-main.addEventListener('change', (e) => { const x = e.target; if (['cmp', 'rank', 'dcat'].includes(x.id)) { pref(x.id, x.value); if (x.id === 'dcat') pick(); render(true); } });
+main.addEventListener('change', (e) => { const x = e.target; if (['cmp', 'rank', 'dcat', 'nstar'].includes(x.id)) { pref(x.id, x.value); if (x.id === 'dcat') pick(); render(true); } });
 main.addEventListener('focusout', () => setTimeout(() => { if (stale && !typing()) { saveNote(); render(true); } }, 200));
 main.addEventListener('submit', (e) => {
   e.preventDefault(); const f = e.target;
+  if (f.dataset.form === 'ndl') { open(ndl($('#ndl-q').value.trim()), '_blank', 'noopener'); return; }
+  if (f.dataset.form === 'note') { const l = [...$('#note-file').files]; toast('取り込んでいる'); (async () => { let ok = 0, tmp = 0; for (const x of l) try { if (await N.add(x)) ok++; else tmp++; } catch (e) { toast(`${x.name} を取り込めない`); render(true); return; } toast(tmp ? '読めるが、この端末に保存できなかった' : `${ok}件を取り込んだ`); render(true); })(); return; }
   if (f.dataset.form === 'ex') { const text = $('#ex-text').value.trim(); if (!text) return; saveNote(); S.put(S.newId('e'), { term: f.dataset.id, text, src: $('#ex-src').value.trim() }); toast('用例を保存した'); }
   if (f.dataset.form === 'own') { const n = $('#own-n').value.trim(), d = $('#own-d').value.trim(); if (!n || !d) return; S.put(S.newId('o'), { n, d }); toast('項目を保存した'); }
   if (f.dataset.form === 'weak') { const n = $('#wk-n').value.trim(), c = $('#wk-c').value.trim(); if (!n || !c) return; S.put(S.newId('p'), { n, c, a: $('#wk-a').value.trim(), work: $('#wk-w').value.trim(), s: [] }); toast('逆引きに足した'); }
@@ -248,6 +276,8 @@ const ACT = {
     }
     b.textContent = timer.id ? '止める' : '続きを計る'; return false;
   },
+  nmore: () => { pref('nmore', (+pref('nmore') || 60) + 120); },
+  delnote: async (id, b) => { if (undo !== id) return ACT.del(id, b); undo = ''; try { await N.remove(id); toast('消した'); } catch { toast('消せなかった。通信を確かめる'); return false; } },
   dump: async () => { try { await navigator.clipboard.writeText(S.dump()); toast('控えを写した'); } catch { toast('写せなかった。ブラウザの許可を確かめる'); } return false; },
   load: () => { try { toast(S.load($('#loadtext').value) + '件を戻した'); } catch { toast('控えとして読めない'); return false; } },
 };
@@ -256,6 +286,7 @@ main.addEventListener('click', (e) => { const b = e.target.closest('[data-act]')
 const typing = () => /^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement?.tagName) && main.contains(document.activeElement);
 render();
 S.start((why) => { if (why === 'status') { const s = $('#status'); if (s) s.textContent = S.status; return; } if (typing() || noteP) stale = true; else render(true); });
+N.start(() => { if (typing() || noteP) stale = true; else render(true); });
 if (!globalThis.claude && window.top === window && 'serviceWorker' in navigator && isSecureContext) {
   const had = navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => toast(had ? '新しい版を入れた。開き直すと切り替わる' : '通信なしで使えるようになった'));
