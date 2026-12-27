@@ -1,0 +1,215 @@
+import { CATS, TERMS1 } from './data/terms1.js';
+import { TERMS2 } from './data/terms2.js';
+import { TERMS3 } from './data/terms3.js';
+import { SOURCES } from './data/sources.js';
+import { AUTHORS, REGIONS } from './data/authors.js';
+import { ERAS } from './data/eras.js';
+import { FIXES } from './data/fixes.js';
+import { METRICS } from './data/metrics.js';
+import { measure, points, LABELS } from './measure.js';
+import * as S from './store.js';
+
+const $ = (s) => document.querySelector(s), main = $('#main');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const TERMS = CATS.flatMap(([c]) => [...TERMS1, ...TERMS2, ...TERMS3].filter((t) => t.c === c));
+const byId = (a) => Object.fromEntries(a.map((x) => [x.id, x]));
+const T = byId(TERMS), AU = byId(AUTHORS), F = byId(FIXES), CAT = Object.fromEntries(CATS);
+const NAV = [['terms', '技法'], ['authors', '作家'], ['eras', '流れ'], ['fix', '逆引き'], ['measure', '計測'], ['drill', '練習'], ['my', '帳面']];
+const pref = (k, v) => { try { if (v === undefined) return localStorage.getItem('gihou:' + k) ?? ''; localStorage.setItem('gihou:' + k, v); } catch { return ''; } };
+const date = (t) => new Date(t).toLocaleDateString('ja-JP', { year: 'numeric', month: 'numeric', day: 'numeric' });
+const len = (s) => s.replace(/\s/g, '').length;
+let toastT; const toast = (s) => { const e = $('#toast'); e.textContent = s; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2400); };
+
+/* ---------- 部品 ---------- */
+const src = (k) => { const [w, a, tr] = SOURCES[k]; return `${esc(a)}『${esc(w)}』${tr ? `（${esc(tr)}）` : ''}`; };
+const isEn = (k) => SOURCES[k][3].startsWith('en:');
+const quote = ([k, body, why, tr]) => `<figure class="q">${isEn(k) ? `<blockquote class="en" lang="en">${esc(body.replace(/_/g, ''))}</blockquote><p class="ja">${esc(tr)}</p>` : `<blockquote class="tate" tabindex="0">${esc(body)}</blockquote>`}<figcaption>${src(k)}<b>${esc(why)}</b></figcaption></figure>`;
+const termLinks = (ids) => `<div class="tags">${ids.map((i) => `<a href="#t-${i}">${esc(T[i].n)}</a>`).join('')}</div>`;
+const st = (id) => S.get('t-' + id) || {};
+const mark = (id) => [st(id).fav && '栞', st(id).done && '習得'].filter(Boolean).join('・');
+const two = (open, side, body) => `<div class="wrap two${open ? ' open' : ''}"><div class="side">${side}</div><article class="body">${body}</article></div>`;
+const pn = (list, i, p) => `<div class="pn">${list[i - 1] ? `<a href="#${p}-${list[i - 1].id}">前：${esc(list[i - 1].n)}</a>` : '<span></span>'}${list[i + 1] ? `<a href="#${p}-${list[i + 1].id}">次：${esc(list[i + 1].n)}</a>` : ''}</div>`;
+
+/* ---------- 画面 ---------- */
+const V = {};
+V.home = () => {
+  const pool = TERMS.flatMap((t) => t.q.filter((q) => !isEn(q[0]) && q[1].length > 24 && q[1].length < 92).map((q) => [t, q]));
+  const now = new Date(), day = Math.floor((now - now.getTimezoneOffset() * 6e4) / 864e5), [t, q] = pool[(day * 37) % pool.length];
+  const favs = TERMS.filter((x) => st(x.id).fav), done = TERMS.filter((x) => st(x.id).done).length;
+  return `<div class="hero"><div class="wrap"><div><h1>${esc(t.n)}</h1><p>${esc(t.d)}</p><p>${esc(q[2])}</p><a class="btn" href="#t-${t.id}">この技法を読む</a></div>
+  <div><blockquote class="tate" tabindex="0">${esc(q[1])}</blockquote><small>今日の一節　${src(q[0])}</small></div></div></div>
+  <section><div class="wrap"><h2>書いていて困ったら</h2><div class="links">${FIXES.map((f) => `<a href="#f-${f.id}">${esc(f.n)}</a>`).join('')}</div></div></section>
+  <section class="tone"><div class="wrap"><h2>技法を分類から引く</h2><div class="links">${CATS.map(([c, n]) => `<a href="#c-${c}">${n}<span>${TERMS.filter((x) => x.c === c).length}項目</span></a>`).join('')}</div>
+  <p class="sub" style="margin-top:16px">全${TERMS.length}項目のうち習得${done}</p></div></section>
+  ${favs.length ? `<section><div class="wrap"><h2>栞をはさんだ技法</h2>${termLinks(favs.map((x) => x.id))}</div></section>` : ''}`;
+};
+const own = () => S.all('o-');
+V.terms = (id) => {
+  const t = T[id] || TERMS[0], i = TERMS.indexOf(t), s = st(t.id), o = own();
+  const side = CATS.map(([c, n]) => `<h3 id="cat-${c}">${n}</h3>${TERMS.filter((x) => x.c === c).map((x) => `<a href="#t-${x.id}"${x === t ? ' aria-current="true"' : ''}>${esc(x.n)}<span>${mark(x.id)}</span></a>`).join('')}`).join('')
+    + (o.length ? `<h3>自分の項目</h3>${o.map((x) => `<a href="#my">${esc(x.n)}</a>`).join('')}` : '');
+  const ex = S.all('e-').filter((x) => x.term === t.id), dr = S.all('d-').filter((x) => x.term === t.id);
+  const used = AUTHORS.filter((a) => a.t.includes(t.id));
+  return two(!!id, side, `<a class="back" href="#c-${t.c}">一覧へ戻る</a>
+  <p class="sub">${CAT[t.c]}</p><h1>${esc(t.n)}</h1><p class="sub">${esc(t.y)}　${esc(t.o)}</p>
+  <div class="row" style="margin-top:14px"><button data-act="fav" data-id="${t.id}" aria-pressed="${!!s.fav}">栞</button><button data-act="done" data-id="${t.id}" aria-pressed="${!!s.done}">習得した</button></div>
+  <p class="lead">${esc(t.d)}</p><h2>効かせ方</h2><p>${esc(t.e)}</p>
+  ${t.q.length ? `<h2>原文で見る</h2>${t.q.map(quote).join('')}` : ''}
+  <h2>失敗の形</h2><p>${esc(t.x)}</p><h2>読む作品</h2><p>${esc(t.w)}</p>
+  ${used.length ? `<h2>この技法を使う作家</h2><div class="tags">${used.map((a) => `<a href="#a-${a.id}">${esc(a.n)}</a>`).join('')}</div>` : ''}
+  <h2>つながる技法</h2>${termLinks(t.r)}
+  <div class="task"><h2>課題</h2><p>${esc(t.p)}</p>${editor(t.id)}</div>
+  ${dr.length ? `<h2>この課題で書いたもの</h2>${dr.map(drillItem).join('')}` : ''}
+  <h2>自分のメモ</h2><textarea id="note" data-note="${t.id}" rows="3" aria-label="自分のメモ" placeholder="自作のどこで使うか、読んで気づいたこと">${esc(s.note)}</textarea><p class="sub">入力をやめると保存する。</p>
+  <h2>見つけた用例</h2>${ex.map((x) => `<div class="item"><p>${esc(x.text)}</p><div class="row"><span class="sub">${esc(x.src)}</span><button data-act="del" data-id="${x.id}">消す</button></div></div>`).join('')}
+  <details><summary>用例を足す</summary><form data-form="ex" data-id="${t.id}"><textarea id="ex-text" rows="3" required aria-label="用例の本文" placeholder="本文"></textarea><input id="ex-src" style="margin-block:10px" aria-label="出典" placeholder="著者『作品』、頁"><button class="main">用例を保存</button></form></details>
+  ${pn(TERMS, i, 't')}`);
+};
+const editor = (id) => { const d = pref('draft-' + id); return `<textarea id="drill" data-draft="${id}" rows="9" aria-label="課題の本文" placeholder="ここに書く">${esc(d)}</textarea><div class="row"><button class="main" data-act="savedrill" data-id="${id}">帳面に保存</button><span class="sub"><span id="count">${len(d)}</span>字</span></div>`; };
+const drillItem = (x) => `<div class="item"><p>${esc(x.text)}</p><div class="row"><span class="sub">${date(x.at)}　${len(x.text)}字　<a href="#t-${x.term}">${esc(T[x.term]?.n)}</a></span><button data-act="tomeasure" data-id="${x.id}">計測する</button><button data-act="del" data-id="${x.id}">消す</button></div></div>`;
+
+V.authors = (id) => {
+  const a = AU[id] || AUTHORS[0], i = AUTHORS.indexOf(a), m = METRICS[a.id];
+  const qs = TERMS.flatMap((t) => t.q.filter((q) => SOURCES[q[0]][1].replace(/・|\s/g, '') === a.n.replace(/・|\s/g, '') || enName[a.id] === SOURCES[q[0]][1]).map((q) => [t, q])).slice(0, 4);
+  return two(!!id, REGIONS.map((g) => `<h3>${g}</h3>${AUTHORS.filter((x) => x.g === g).map((x) => `<a href="#a-${x.id}"${x === a ? ' aria-current="true"' : ''}>${esc(x.n)}<span>${METRICS[x.id] ? '計測あり' : ''}</span></a>`).join('')}`).join(''),
+  `<a class="back" href="#authors">一覧へ戻る</a><p class="sub">${a.g}　${esc(a.y)}</p><h1>${esc(a.n)}</h1><p class="lead">${esc(a.s)}</p><h2>盗む点</h2><p>${esc(a.l)}</p><h2>読む順</h2><p>${esc(a.w)}</p><h2>主な技法</h2>${termLinks(a.t)}
+  ${m ? `<h2>文体の数字</h2><p class="sub">${m.w.map((x) => `『${esc(x)}』`).join('')}の青空文庫本文${Math.round(m.chars / 1000)}千字から算出。${a.g === '日本' ? '' : '翻訳の日本語を測ったもので、原語の文体ではない。'}</p>${LABELS.map(([k, n, u, f, d]) => `<div class="m"><b>${n}</b><i style="width:${m[k] / MAX[k] * 100}%"></i><span>${(m[k] * f).toFixed(d)}${u}</span></div>`).join('')}<p style="margin-top:14px"><a href="#measure" data-act="cmp" data-id="${a.id}">自分の文章と比べる</a></p>` : ''}
+  ${qs.length ? `<h2>原文で見る</h2>${qs.map(([t, q]) => quote(q) + `<p class="sub"><a href="#t-${t.id}">${esc(t.n)}</a></p>`).join('')}` : ''}${pn(AUTHORS, i, 'a')}`);
+};
+const enName = { austen: 'Jane Austen', dickens: 'Charles Dickens', melville: 'Herman Melville', joyce: 'James Joyce', flaubert: 'Gustave Flaubert', cervantes: 'Miguel de Cervantes' };
+const MAX = Object.fromEntries(LABELS.map(([k]) => [k, Math.max(...Object.entries(METRICS).filter(([a]) => !(a === 'ichiyo' && (k === 'avg' || k === 'comma'))).map(([, m]) => m[k])) * 1.05]));
+for (const m of Object.values(METRICS)) for (const [k] of LABELS) m[k] = +m[k];
+
+V.eras = () => `<div class="wrap" style="padding-block:28px 60px"><h1>文学の流れ</h1><p class="sub" style="margin-top:8px">それぞれの時代が、小説の技術に何を残したか。年代は目安。</p>${ERAS.map((e) => `<div class="era" id="era-${e.id}"><div><b>${esc(e.t)}</b><p class="sub">${esc(e.g)}</p></div><div><h2>${esc(e.n)}</h2><p>${esc(e.d)}残したものは、${esc(e.k)}</p><p class="sub">${esc(e.w)}</p>${termLinks(e.r)}</div></div>`).join('')}</div>`;
+
+V.fix = (id) => {
+  const f = F[id] || FIXES[0], i = FIXES.indexOf(f);
+  return two(!!id, `<h3>症状</h3>${FIXES.map((x) => `<a href="#f-${x.id}"${x === f ? ' aria-current="true"' : ''}>${esc(x.n)}</a>`).join('')}`,
+  `<a class="back" href="#fix">一覧へ戻る</a><h1>${esc(f.n)}</h1><h2>原因の見立て</h2><p>${esc(f.c)}</p><div class="task"><h2>最初にやること</h2><p>${esc(f.a)}</p></div><h2>効く技法</h2>${f.t.map((t) => `<div class="item"><h3><a href="#t-${t}">${esc(T[t].n)}</a></h3><p>${esc(T[t].d)}</p></div>`).join('')}${pn(FIXES, i, 'f')}`);
+};
+
+let result = null;
+V.measure = () => {
+  const c = METRICS[pref('cmp')] ? pref('cmp') : 'kafka', k = LABELS.some((l) => l[0] === pref('rank')) ? pref('rank') : 'avg';
+  return `<div class="wrap" style="padding-block:28px 60px"><h1>文体を計測する</h1><p class="sub" style="margin-top:8px">文章は外に送らず、この端末の中で数える。500字以上で安定する。</p>
+  <textarea id="mtext" rows="10" style="margin-top:14px" aria-label="計測する文章" placeholder="原稿を貼る">${esc(pref('mtext'))}</textarea>
+  <div class="row" style="margin-top:12px"><button class="main" data-act="measure">計測する</button><label class="row"><span>比べる作家</span><select id="cmp" style="width:auto">${AUTHORS.filter((a) => METRICS[a.id]).map((a) => `<option value="${a.id}"${a.id === c ? ' selected' : ''}>${esc(a.n)}</option>`).join('')}</select></label></div>
+  <div id="res">${result ? resultHtml(c) : ''}</div>
+  <h2 style="margin-top:44px">作家を並べる</h2><label class="row" style="margin-block:10px"><span>項目</span><select id="rank" style="width:auto">${LABELS.map((l) => `<option value="${l[0]}"${l[0] === k ? ' selected' : ''}>${l[1]}</option>`).join('')}</select></label>
+  ${rank(k)}<p class="sub" style="margin-top:14px">海外作家は翻訳の日本語を測った値。直喩は「ように」「まるで」などの語形を数えるだけなので、比喩でない「ように」も含む。棒の比較には使えるが、比喩密度そのものではない。</p></div>`;
+};
+const rank = (k) => {
+  const [, , u, f, d] = LABELS.find((l) => l[0] === k), rows = Object.entries(METRICS).map(([a, m]) => [AU[a].n, m[k], 0]); if (result) rows.push(['自分の文章', result.m[k], 1]);
+  const top = Math.max(MAX[k], result?.m[k] || 0);
+  return rows.sort((a, b) => b[1] - a[1]).map(([n, v, me]) => `<div class="rank${me ? ' me' : ''}"><b style="font-weight:${me ? 700 : 400}">${esc(n.split('・').pop())}</b><i style="width:${Math.min(100, v / top * 100)}%"></i><span>${(v * f).toFixed(d)}${u}</span></div>`).join('');
+};
+const cut = (s) => esc(s.length > 90 ? s.slice(0, 60) + '……' + s.slice(-20) : s);
+function resultHtml(c) {
+  const { m, p } = result, o = METRICS[c];
+  return `<div class="pair" style="margin-top:30px"><div><h2>数字</h2><p class="sub">上が自分（${m.chars}字、${m.count}文）、下が${esc(AU[c].n)}</p>${LABELS.map(([k, n, u, f, d]) => { const x = Math.max(m[k], o[k]) || 1; return `<div class="m"><b>${n}</b><i style="width:${m[k] / x * 100}%"></i><span>${(m[k] * f).toFixed(d)}${u}</span><i class="o" style="width:${o[k] / x * 100}%"></i><span>${(o[k] * f).toFixed(d)}${u}</span></div>`; }).join('')}</div>
+  <div><h2>見直す場所</h2><h3 style="margin-top:12px">同じ文末が4回以上続く所　${p.runs.length}か所</h3>${p.runs.slice(0, 5).map(([e, s]) => `<div class="item"><span class="warn">「${e}」が${s.length}回</span><p>${cut(s[0])}</p></div>`).join('')}
+  <h3 style="margin-top:22px">80字以上の文　${p.long.length}文</h3>${p.long.slice(0, 5).map((s) => `<div class="item"><span class="warn">${s.length}字</span><p>${cut(s)}</p></div>`).join('')}
+  <h3 style="margin-top:22px">直喩の形がある文　${p.sim.length}文</h3>${p.sim.slice(0, 12).map((s) => `<div class="item"><p>${cut(s)}</p></div>`).join('')}<p style="margin-top:14px"><a href="#f-flat">単調さを直す</a>　<a href="#f-metaphor">比喩を減らす</a></p></div></div>`;
+}
+
+let timer = { left: 900, id: 0 };
+const mmss = () => `${Math.floor(timer.left / 60)}:${String(timer.left % 60).padStart(2, '0')}`;
+V.drill = () => {
+  let t = T[pref('drill')]; if (!t) { t = pick(); }
+  const c = pref('dcat'), log = S.all('d-');
+  return `<div class="wrap" style="padding-block:28px 60px"><h1>練習</h1><div class="row" style="margin-top:14px"><label class="row"><span>出題範囲</span><select id="dcat" style="width:auto"><option value="">全部</option><option value="new"${c === 'new' ? ' selected' : ''}>未習得だけ</option><option value="fav"${c === 'fav' ? ' selected' : ''}>栞だけ</option>${CATS.map(([k, n]) => `<option value="${k}"${c === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label><button data-act="next">別の課題</button></div>
+  <div class="task" style="margin-top:20px"><h2><a href="#t-${t.id}">${esc(t.n)}</a></h2><p>${esc(t.d)}</p><p class="lead">${esc(t.p)}</p><div class="row" style="margin-top:12px"><span id="timer">${mmss()}</span><button data-act="timer">${timer.id ? '止める' : '15分を計る'}</button></div>${editor(t.id)}</div>
+  <h2 style="margin-top:36px">書いた記録　${log.length}本、${log.reduce((a, x) => a + len(x.text), 0)}字</h2>${log.length ? log.slice(0, 20).map(drillItem).join('') : '<p class="sub">保存すると、ここに日付つきで並ぶ。</p>'}</div>`;
+};
+function pick() {
+  const c = pref('dcat'), cur = pref('drill'); let l = TERMS.filter((t) => c === 'new' ? !st(t.id).done : c === 'fav' ? st(t.id).fav : c ? t.c === c : true);
+  if (!l.length) { toast('その範囲に項目がないので、全部から出した'); l = TERMS; }
+  if (l.length > 1) l = l.filter((t) => t.id !== cur);
+  const t = l[Math.floor(Math.random() * l.length)]; pref('drill', t.id); return t;
+}
+
+V.my = () => {
+  const o = own(), notes = TERMS.filter((t) => st(t.id).note), d = S.all('d-'), e = S.all('e-');
+  return `<div class="wrap" style="padding-block:28px 60px"><h1>帳面</h1><p class="sub" id="status" style="margin-top:8px">${esc(S.status)}</p><div class="pair" style="margin-top:20px"><div>
+  <h2>自分の項目</h2><p class="sub">辞典にない技法や、自分で名付けた手口を足す。検索にも出る。</p>${o.map((x) => `<div class="item"><h3>${esc(x.n)}</h3><p>${esc(x.d)}</p><div class="row"><button data-act="del" data-id="${x.id}">消す</button></div></div>`).join('')}
+  <form data-form="own" style="margin-top:14px"><input id="own-n" required aria-label="項目名" placeholder="項目名"><textarea id="own-d" rows="4" style="margin-block:10px" required aria-label="説明" placeholder="何をする技法か。どの作品で見たか。どう使うか"></textarea><button class="main">項目を保存</button></form>
+  <h2 style="margin-top:36px">メモのある技法</h2>${notes.length ? notes.map((t) => `<div class="item"><h3><a href="#t-${t.id}">${esc(t.n)}</a></h3><p>${esc(st(t.id).note)}</p></div>`).join('') : '<p class="sub">技法の頁にメモを書くと、ここに集まる。</p>'}</div><div>
+  <h2>見つけた用例　${e.length}件</h2>${e.map((x) => `<div class="item"><p>${esc(x.text)}</p><p class="sub">${esc(x.src)}　<a href="#t-${x.term}">${esc(T[x.term]?.n)}</a></p></div>`).join('')}
+  <h2 style="margin-top:36px">課題で書いたもの　${d.length}本</h2>${d.map(drillItem).join('')}
+  <h2 style="margin-top:36px">控え</h2><p class="sub">書いたものを全部まとめて文字で写す。貼り戻すと復元できる。</p><div class="row" style="margin-top:10px"><button data-act="dump">控えを写す</button></div><details><summary>控えから戻す</summary><textarea id="loadtext" rows="4" aria-label="控えの文字"></textarea><button data-act="load" style="margin-top:10px">戻す</button></details></div></div></div>`;
+};
+V.search = (_, q) => {
+  const w = q.trim().toLowerCase().split(/[\s　]+/), hit = (...s) => { const x = s.join(' ').toLowerCase(); return w.every((k) => x.includes(k)); };
+  const order = (l) => l.sort((a, b) => hit(b.n, b.y, b.o) - hit(a.n, a.y, a.o));
+  const t = order(TERMS.filter((x) => hit(x.n, x.y, x.o, x.d, x.e, x.w, st(x.id).note || '', x.q.map((k) => k[1] + SOURCES[k[0]].slice(0, 2)).join(' ')))), a = order(AUTHORS.filter((x) => hit(x.n, x.g, x.s, x.l, x.w))), f = FIXES.filter((x) => hit(x.n, x.c, x.a)), e = ERAS.filter((x) => hit(x.n, x.d, x.k, x.w)), o = own().filter((x) => hit(x.n, x.d));
+  const sec = (n, l, p, d) => l.length ? `<h2 style="margin-top:30px">${n}　${l.length}</h2>${l.slice(0, 40).map((x) => `<div class="item"><h3><a href="#${p(x)}">${esc(x.n)}</a></h3><p>${esc(d(x))}</p></div>`).join('')}` : '';
+  const body = sec('困りごと', f, (x) => 'f-' + x.id, (x) => x.c) + sec('技法', t, (x) => 't-' + x.id, (x) => x.d) + sec('作家', a, (x) => 'a-' + x.id, (x) => x.s) + sec('流れ', e, (x) => 'eras', (x) => x.d) + sec('自分の項目', o, () => 'my', (x) => x.d);
+  return `<div class="wrap" style="padding-block:28px 60px"><h1>「${esc(q)}」</h1>${body || '<p style="margin-top:16px">見つからない。別の言い方か、作家名で探す。</p>'}</div>`;
+};
+
+/* ---------- 移動 ---------- */
+const PRE = { t: 'terms', a: 'authors', f: 'fix', c: 'terms' };
+let query = '', stale = false;
+function render(keepScroll) {
+  const h = decodeURIComponent(location.hash.slice(1)) || 'home', m = /^([tafc])-(.+)$/.exec(h);
+  const view = query ? 'search' : m ? PRE[m[1]] : V[h] && h !== 'search' ? h : 'home', id = m && m[1] !== 'c' ? m[2] : '';
+  const side = keepScroll ? main.querySelector('.side')?.scrollTop : 0;
+  main.innerHTML = V[view](id, query); stale = false;
+  $('nav').innerHTML = NAV.map(([k, n]) => `<a href="#${k}"${k === view ? ' aria-current="page"' : ''}>${n}</a>`).join('');
+  document.title = '小説技法辞典';
+  if (keepScroll) { const s = main.querySelector('.side'); if (s) s.scrollTop = side; return; }
+  scrollTo(0, 0);
+  const cur = main.querySelector('.side [aria-current]'), box = main.querySelector('.side');
+  if (m?.[1] === 'c') { const e = $('#cat-' + m[2]); if (e) { if (box.scrollHeight > box.clientHeight + 4) box.scrollTop = e.offsetTop - box.offsetTop; else scrollTo(0, e.getBoundingClientRect().top + scrollY - 116); } }
+  else if (cur && box.scrollHeight > box.clientHeight) box.scrollTop = cur.offsetTop - box.offsetTop - 120;
+}
+addEventListener('hashchange', () => { saveNote(); query = ''; $('#q').value = ''; render(); });
+$('#searchform').addEventListener('submit', (e) => { e.preventDefault(); $('#q').blur(); });
+let qT; $('#q').addEventListener('input', (e) => { clearTimeout(qT); qT = setTimeout(() => { query = e.target.value.trim(); render(); }, 160); });
+main.addEventListener('click', (e) => { const a = e.target.closest('a[href^="#"]'); if (a && query && a.getAttribute('href') === location.hash) { query = ''; $('#q').value = ''; render(); } });
+$('header').addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && query && a.getAttribute('href') === location.hash) { query = ''; $('#q').value = ''; render(); } });
+
+/* ---------- 操作 ---------- */
+let noteT, noteP = null;
+function saveNote() { clearTimeout(noteT); if (!noteP) return; const [id, v] = noteP; noteP = null; S.put('t-' + id, { ...st(id), note: v, at: Date.now() }); }
+main.addEventListener('input', (e) => {
+  const x = e.target;
+  if (x.dataset.note) { noteP = [x.dataset.note, x.value]; clearTimeout(noteT); noteT = setTimeout(saveNote, 800); }
+  if (x.dataset.draft) { pref('draft-' + x.dataset.draft, x.value); $('#count').textContent = len(x.value); }
+  if (x.id === 'mtext') pref('mtext', x.value);
+});
+addEventListener('pagehide', saveNote);
+main.addEventListener('change', (e) => { const x = e.target; if (['cmp', 'rank', 'dcat'].includes(x.id)) { pref(x.id, x.value); if (x.id === 'dcat') pick(); render(true); } });
+main.addEventListener('focusout', () => setTimeout(() => { if (stale && !typing()) { saveNote(); render(true); } }, 200));
+main.addEventListener('submit', (e) => {
+  e.preventDefault(); const f = e.target;
+  if (f.dataset.form === 'ex') { const text = $('#ex-text').value.trim(); if (!text) return; saveNote(); S.put(S.newId('e'), { term: f.dataset.id, text, src: $('#ex-src').value.trim() }); toast('用例を保存した'); }
+  if (f.dataset.form === 'own') { const n = $('#own-n').value.trim(), d = $('#own-d').value.trim(); if (!n || !d) return; S.put(S.newId('o'), { n, d }); toast('項目を保存した'); }
+  render(true);
+});
+let undo;
+const ACT = {
+  fav: (id) => S.put('t-' + id, { ...st(id), fav: !st(id).fav, at: Date.now() }),
+  done: (id) => S.put('t-' + id, { ...st(id), done: !st(id).done, at: Date.now() }),
+  savedrill: (id) => { const text = $('#drill').value.trim(); if (!text) { toast('本文が空'); return false; } S.put(S.newId('d'), { term: id, text }); pref('draft-' + id, ''); toast('帳面に保存した'); },
+  del: (id, b) => { if (undo !== id) { undo = id; b.textContent = 'もう一度押すと消える'; setTimeout(() => { if (undo === id) { undo = ''; if (b.isConnected) b.textContent = '消す'; } }, 3000); return false; } undo = ''; S.del(id); toast('消した'); },
+  tomeasure: (id) => { const t = S.get(id).text; pref('mtext', t); result = { m: measure(t), p: points(t) }; if (!result.m) result = null; location.hash = '#measure'; return false; },
+  measure: () => { const t = $('#mtext').value; pref('mtext', t); const m = measure(t); if (!m || !m.count) { toast('文章を貼ってから押す'); return false; } result = { m, p: points(t) }; },
+  cmp: (id) => { pref('cmp', id); return false; },
+  next: () => { pick(); },
+  timer: (_, b) => {
+    if (timer.id) { clearInterval(timer.id); timer.id = 0; } else {
+      if (timer.left <= 0) timer.left = 900; const end = Date.now() + timer.left * 1000;
+      timer.id = setInterval(() => { timer.left = Math.max(0, Math.round((end - Date.now()) / 1000)); const e = $('#timer'); if (e) e.textContent = mmss(); if (!timer.left) { clearInterval(timer.id); timer.id = 0; toast('15分たった'); const x = main.querySelector('[data-act=timer]'); if (x) x.textContent = '15分を計る'; } }, 500);
+    }
+    b.textContent = timer.id ? '止める' : '続きを計る'; return false;
+  },
+  dump: async () => { try { await navigator.clipboard.writeText(S.dump()); toast('控えを写した'); } catch { toast('写せなかった。ブラウザの許可を確かめる'); } return false; },
+  load: () => { try { toast(S.load($('#loadtext').value) + '件を戻した'); } catch { toast('控えとして読めない'); return false; } },
+};
+main.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (!b) return; saveNote(); Promise.resolve(ACT[b.dataset.act](b.dataset.id, b)).then((r) => { if (r !== false) render(true); }); });
+
+const typing = () => /^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement?.tagName) && main.contains(document.activeElement);
+render();
+S.start((why) => { if (why === 'status') { const s = $('#status'); if (s) s.textContent = S.status; return; } if (typing() || noteP) stale = true; else render(true); });
+if (!globalThis.claude && window.top === window && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

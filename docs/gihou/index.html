@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小説技法辞典</title>
+<meta name="claude:search" content="小説を書く人のための個人用の辞典。世界文学の技法、作家の文体、文学の流れ、困りごとからの逆引きを、原典の引用つきで読む。文章を貼って文体を計測し、課題を書いて保存する。葡萄色の帯と縦書きの引用が目印。文体辞典、creative writing reference、narratology glossary とも呼べる。">
+<meta name="theme-color" content="#4b1238">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="#home">小説技法辞典</a>
+    <form id="searchform" role="search"><input id="q" type="search" placeholder="技法・作家・困りごとを探す" aria-label="辞典を検索" autocomplete="off"></form>
+  </div>
+  <nav aria-label="主な画面"></nav>
+</header>
+<main id="main" tabindex="-1"><p class="wrap">読み込んでいます。</p></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
