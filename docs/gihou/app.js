@@ -212,4 +212,8 @@ main.addEventListener('click', (e) => { const b = e.target.closest('[data-act]')
 const typing = () => /^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement?.tagName) && main.contains(document.activeElement);
 render();
 S.start((why) => { if (why === 'status') { const s = $('#status'); if (s) s.textContent = S.status; return; } if (typing() || noteP) stale = true; else render(true); });
-if (!globalThis.claude && window.top === window && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!globalThis.claude && window.top === window && 'serviceWorker' in navigator && isSecureContext) {
+  const had = navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => toast(had ? '新しい版を入れた。開き直すと切り替わる' : '通信なしで使えるようになった'));
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}

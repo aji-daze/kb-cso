@@ -1,9 +1,10 @@
+@font-face{font-family:"Gihou Mincho";src:url(mincho.woff2) format("woff2");font-weight:400 700;font-display:swap}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#170910);--ink:light-dark(#241019,#f5e9ef);--sub:light-dark(#6d5562,#bfa5b2);--band:light-dark(#4b1238,#3a0d2b);--on:#fff;--onsub:#e6c9d8;
---pale:light-dark(#f7edf2,#28101f);--line:light-dark(#e3d0da,#4a2a3c);--acc:light-dark(#c92a14,#ff8468);--link:light-dark(#7a1c5a,#f0a3cf);--min:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+--pale:light-dark(#f7edf2,#28101f);--line:light-dark(#e3d0da,#4a2a3c);--acc:light-dark(#c92a14,#ff8468);--link:light-dark(#7a1c5a,#f0a3cf);--min:"Gihou Mincho","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;overflow-x:clip;overflow-wrap:anywhere}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 "Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;overflow-x:clip;overflow-wrap:anywhere}
 a{color:var(--link);text-underline-offset:3px}
 h1,h2,h3{font-family:var(--min);line-height:1.35;margin:0}
 h1{font-size:clamp(30px,5vw,44px);line-height:1.2}h2{font-size:24px}h3{font-size:18px}
