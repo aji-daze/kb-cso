@@ -12,7 +12,7 @@ const { chromium } = require('playwright'), path = require('path');
     const G = window.grau, { THREE, SEASON, PROPS, arms, turn } = G._dbg, v = new THREE.Vector3(), inv = new THREE.Matrix4(), out = {};
     const parts = []; SEASON.scarf.traverse(o => { if (o.isMesh) parts.push(o); });
     const shapes = m => { m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox, t = m.geometry.type; return { m, c: bb.getCenter(new THREE.Vector3()), h: bb.getSize(new THREE.Vector3()).multiplyScalar(0.5), t }; };
-    const held = ['book', 'mug', 'teddy'].map(k => { const a = []; PROPS[k].traverse(o => { if (o.isMesh && !/Circle|Torus/.test(o.geometry.type)) a.push(shapes(o)); }); return [k, PROPS[k], a]; });
+    const held = ['book', 'mug', 'teddy', 'wand'].map(k => { const a = []; PROPS[k].traverse(o => { if (o.isMesh && true) a.push(shapes(o)); }); return [k, PROPS[k], a]; });
     const nubs = arms.map((a, i) => ['arm' + i, a, [shapes(a.userData.nub)]]);
     const check = name => {
       if (!SEASON.scarf.visible) return; turn.updateWorldMatrix(true, true);
@@ -27,7 +27,7 @@ const { chromium } = require('playwright'), path = require('path');
     };
     let n = 0; const run = (name, sec) => { for (let i = 0; i < sec * 25; i++) { window.__step(40); if (i > 10 && i % 4 === 0) { check(name); n++; } } };
     for (const s of G.states) { G.setEmotion(s); run(s, 5); G.setEmotion('idle'); for (let i = 0; i < 25; i++) window.__step(40); }
-    for (const a of ['snack', 'tea', 'play']) { G.act(a); run('act:' + a, 7); }
+    for (const a of ['snack', 'tea', 'play', 'music', 'bubble', 'nap']) { G.act(a); run('act:' + a, 7); }
     return { n, out };
   });
   console.log('samples', res.n, 'errors', errs); Object.entries(res.out).sort((a, b) => b[1] - a[1]).forEach(e => console.log(...e));

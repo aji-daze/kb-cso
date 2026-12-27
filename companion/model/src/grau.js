@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import BODY_BIN from './grau_body.bin';
 import PROPS_BIN from './grau_props.bin';
+import PROPS2_BIN from './grau_props2.bin';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const COL = {
@@ -81,7 +82,8 @@ const mat = new THREE.MeshPhysicalMaterial({ color: COL.body, roughness: 0.62, m
 const bodyMat = mat.clone(); bodyMat.vertexColors = true;
 const root = new THREE.Group(); scene.add(root);      // position / hops
 const squash = new THREE.Group(); root.add(squash);   // breathing / squash
-const turn = new THREE.Group(); squash.add(turn);     // yaw / tilt
+const spinG = new THREE.Group(); squash.add(spinG);  // free turntable rotation from horizontal swipes, and rolls
+const turn = new THREE.Group(); spinG.add(turn);     // yaw / tilt
 
 const R = 1;
 const body = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 72), bodyMat);
@@ -169,26 +171,12 @@ try {
 } catch (e) { /* keep the procedural body */ }
 
 // ---------- props ----------
-function makeBook() {
-  const g = new THREE.Group();
-  const cover = new THREE.MeshStandardMaterial({ color: 0x33475f, roughness: 0.8 });
-  const paper = new THREE.MeshStandardMaterial({ color: 0xeef0f4, roughness: 0.9 });
-  [-1, 1].forEach(s => {
-    const half = new THREE.Group(); half.rotation.y = s * 0.35;
-    const c = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.56, 0.03), cover); c.position.x = s * 0.21;
-    const p = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.52, 0.04), paper); p.position.set(s * 0.2, 0, -0.03);
-    half.add(c, p); g.add(half);
-  });
-  g.rotation.x = 0.25; g.position.set(0, -0.4, 1.0); g.scale.setScalar(1.25);
-  return g;
-}
-const book = makeBook(); book.visible = false; turn.add(book);
 
 function std(c, o = {}) { return new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...o }); }
 // Blender-built props (scarf draped on the real body surface, cookie + bitten stages): see blender/grau_props.py
 const BP = { at: new THREE.Vector3() };
-{ const b = PROPS_BIN, dv = new DataView(b.buffer, b.byteOffset, b.byteLength); let o = 4;
-  const count = dv.getUint32(o, true); BP.at.set(dv.getFloat32(o + 4, true), dv.getFloat32(o + 8, true), dv.getFloat32(o + 12, true)); o += 16;
+for (const b of [PROPS2_BIN, PROPS_BIN]) { const dv = new DataView(b.buffer, b.byteOffset, b.byteLength); let o = 4;
+  const count = dv.getUint32(o, true); if (b === PROPS_BIN) BP.at.set(dv.getFloat32(o + 4, true), dv.getFloat32(o + 8, true), dv.getFloat32(o + 12, true)); o += 16;
   for (let c = 0; c < count; c++) {
     const name = String.fromCharCode(...b.subarray(o, o + 8)).replace(/\0+$/, ''), nV = dv.getUint32(o + 8, true), nI = dv.getUint32(o + 12, true), hasUv = dv.getUint32(o + 16, true); o += 20;
     const pos = new Float32Array(nV * 3), nor = new Float32Array(nV * 3), col = new Float32Array(nV * 3), idx = new Uint16Array(nI);
@@ -214,88 +202,67 @@ function star5(g, x, y, r, color) {
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
   g.closePath(); g.fillStyle = color; g.fill();
 }
+// materials shared by all Blender-built props, chosen by the class letter at the end of each mesh name
+const weave = canvasTex(64, 64, (c) => { c.fillStyle = '#777'; c.fillRect(0, 0, 64, 64); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { c.fillStyle = (x + y) % 2 ? '#aaa' : '#555'; c.fillRect(x * 8 + 1, y * 8 + 1, (x + y) % 2 ? 7 : 5, (x + y) % 2 ? 5 : 7); } });
+weave.wrapS = weave.wrapT = THREE.RepeatWrapping; weave.colorSpace = THREE.NoColorSpace; weave.anisotropy = 4;
+const PM = {
+  m: std(0xffffff, { vertexColors: true, roughness: 0.82 }),
+  g: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.32, clearcoat: 0.5, clearcoatRoughness: 0.2, envMapIntensity: 2 }),
+  c: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.95, bumpMap: weave, bumpScale: 1.2, sheen: 0.5, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xb9c8dc), side: THREE.DoubleSide }),
+  f: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 1, sheen: 1, sheenRoughness: 0.7, sheenColor: new THREE.Color(0x8f8f94) }),
+  M: std(0xffffff, { vertexColors: true, metalness: 0.85, roughness: 0.3, envMapIntensity: 5 }),
+  e: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
+};
+function bp(name) { const g = new THREE.Group(); for (const k in PM) if (BP[name + '_' + k]) g.add(new THREE.Mesh(BP[name + '_' + k], PM[k])); return g; }
+function makeBook() { const g = bp('book'); g.rotation.x = 0.25; g.position.set(0, -0.4, 1.0); g.scale.setScalar(1.25); return g; }
+const book = makeBook(); book.visible = false; turn.add(book);
 const PROPS = { book };
 
 // cushion (sleepy) — sits on the floor
-{ const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), std(0xd5e2f0, { roughness: 0.95 }));
-  m.scale.set(1.6, 0.26, 1.25); m.position.y = -0.98; scene.add(m); PROPS.cushion = m; }
+{ const m = bp('cush'); m.position.y = -0.98; scene.add(m); PROPS.cushion = m; }
 
-// wall (peek) — in front of the left half of the body
-{ const m = new THREE.Mesh(new THREE.BoxGeometry(1.3, 3.4, 0.28), std(0x9aa3b5, { roughness: 0.9 }));
-  m.position.set(-0.72, 0.4, 1.2); scene.add(m); PROPS.wall = m; }
 
 // star blanket (hide) — hood + lower wrap leave only the eye band visible
-{ const tex = canvasTex(512, 256, (g, w, h) => {
-    g.fillStyle = '#6f8db0'; g.fillRect(0, 0, w, h);
-    for (let y = 0; y < 4; y++) for (let x = 0; x < 8; x++) star5(g, 32 + x * 64 + (y % 2) * 32, 32 + y * 64, 16, '#e6eef8');
-  });
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 1);
-  const mat = std(0xffffff, { map: tex, roughness: 0.95 });
-  const g = new THREE.Group();
-  const hood = new THREE.Mesh(new THREE.SphereGeometry(1.09, 48, 16, 0, Math.PI * 2, 0, 0.4 * Math.PI), mat);
-  const low = new THREE.Mesh(new THREE.SphereGeometry(1.1, 48, 16, 0, Math.PI * 2, 0.56 * Math.PI, 0.44 * Math.PI), mat);
-  low.scale.set(1.14, 1, 1.1);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.13, 0.09, 12, 64), std(0xbcd0e6, { roughness: 0.95 }));
-  rim.rotation.x = Math.PI / 2; rim.position.y = Math.cos(0.4 * Math.PI) * 1.05;
-  rim.scale.setScalar(Math.sin(0.4 * Math.PI));
-  g.add(hood, low); body.add(g); PROPS.blanket = g; }
+{ const g = bp('blan'); body.add(g); PROPS.blanket = g; }
 
 // mug (relax)
-{ const g = new THREE.Group();
-  const tex = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#34506e'; c.fillRect(0, 0, w, h); star4(c, w * 0.25, h / 2, 34, '#cfe6f2'); });
-  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.34, 32, 1, true), std(0xffffff, { map: tex, side: THREE.DoubleSide, roughness: 0.5 }));
-  const bottom = new THREE.Mesh(new THREE.CircleGeometry(0.2, 32), std(0x34506e)); bottom.rotation.x = Math.PI / 2; bottom.position.y = -0.17;
-  const tea = new THREE.Mesh(new THREE.CircleGeometry(0.205, 32), std(0x6b4a33, { roughness: 0.3 })); tea.rotation.x = -Math.PI / 2; tea.position.y = 0.12;
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.03, 10, 24), std(0x34506e)); handle.position.x = 0.24;
-  cup.rotation.y = -Math.PI / 2;
-  g.add(cup, bottom, tea, handle); g.position.set(0, -0.5, 1.08); g.rotation.x = 0.15; turn.add(g); PROPS.mug = g; }
+{ const g = bp('mug'); g.position.set(0, -0.5, 1.08); g.rotation.x = 0.15; turn.add(g); PROPS.mug = g; }
 
 // crown (proud)
-{ const g = new THREE.Group(), gold = std(0xe6b84a, { metalness: 0.6, roughness: 0.35 });
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.14, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0xe6b84a, metalness: 0.6, roughness: 0.35, side: THREE.DoubleSide }));
-  g.add(band);
-  for (let i = 0; i < 5; i++) {
-    const a = i / 5 * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 12), gold);
-    c.position.set(Math.cos(a) * 0.22, 0.14, Math.sin(a) * 0.22); g.add(c);
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), gold); b.position.set(Math.cos(a) * 0.22, 0.23, Math.sin(a) * 0.22); g.add(b);
-  }
-  g.position.set(0.36, 0.9, 0.05); g.rotation.z = -0.35; turn.add(g); PROPS.crown = g; }
+{ const g = bp('crwn'); g.position.set(0.36, 0.9, 0.05); g.rotation.z = -0.35; turn.add(g); PROPS.crown = g; }
 
 // teddy bear (fond)
-{ const g = new THREE.Group(), fur = std(0xf3f0ea, { roughness: 1 }), dark = std(0x2a2f3a);
-  const ball = (r, x, y, z, m = fur) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 16), m); o.position.set(x, y, z); g.add(o); return o; };
-  ball(0.2, 0, 0, 0).scale.set(1, 1.05, 0.85);
-  ball(0.17, 0, 0.27, 0.02);
-  ball(0.065, -0.13, 0.4, 0); ball(0.065, 0.13, 0.4, 0);
-  ball(0.07, 0, 0.23, 0.16).scale.set(1, 0.8, 0.7);
-  ball(0.022, -0.06, 0.31, 0.15, dark); ball(0.022, 0.06, 0.31, 0.15, dark); ball(0.025, 0, 0.25, 0.21, dark);
-  ball(0.07, -0.19, 0.03, 0.05); ball(0.07, 0.19, 0.03, 0.05);
-  ball(0.08, -0.1, -0.17, 0.09); ball(0.08, 0.1, -0.17, 0.09);
-  const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.025, 8, 24), std(0x6f9fc8)); ribbon.rotation.x = Math.PI / 2; ribbon.position.y = 0.14; g.add(ribbon);
-  g.position.set(0, -0.5, 1.12); turn.add(g); PROPS.teddy = g; }
+{ const g = bp('tedy'); g.position.set(0, -0.5, 1.12); turn.add(g); PROPS.teddy = g; }
 
 // glasses (work)
-{ const g = new THREE.Group(), frame = std(0x26324a, { roughness: 0.4 });
-  [-1, 1].forEach(sd => {
-    const r = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.02, 10, 40), frame);
-    r.position.set(sd * 0.37, 0.05, 0.99); r.rotation.y = sd * 0.38; g.add(r);
-    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.16, 32), new THREE.MeshStandardMaterial({ color: 0xcfe6f2, transparent: true, opacity: 0.18, roughness: 0.1 }));
-    lens.position.copy(r.position); lens.rotation.copy(r.rotation); g.add(lens);
-  });
-  const bridge = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.36, 8), frame);
-  bridge.rotation.z = Math.PI / 2; bridge.position.set(0, 0.1, 1.06); g.add(bridge);
+{ const g = bp('glas');
+  [-1, 1].forEach(sd => { const lens = new THREE.Mesh(new THREE.CircleGeometry(0.2, 40), new THREE.MeshPhysicalMaterial({ color: 0xcfe6f2, transparent: true, opacity: 0.14, roughness: 0.05, clearcoat: 1, envMapIntensity: 3, depthWrite: false }));
+    lens.position.set(sd * 0.37, 0.05, 0.99); lens.rotation.y = sd * 0.38; g.add(lens); });
   turn.add(g); PROPS.glasses = g; }
 
+// headphones (listen)
+{ const g = bp('hphn'); turn.add(g); PROPS.headphones = g; }
+// bubble wand (blow)
+{ const g = bp('wand'); g.position.set(0.2, -0.5, 1.24); g.rotation.set(-0.1, 0, 0.12); turn.add(g); PROPS.wand = g; }
+// soap bubbles: tap to pop
+const bubbles = [];
+{ const bm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false,   // thin film: clear centre, rainbow rim, two highlights
+    vertexShader: 'varying vec3 n; varying vec3 v; void main(){ n = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.); v = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
+    fragmentShader: `varying vec3 n; varying vec3 v; void main(){ vec3 N = normalize(n); float f = 1. - max(0., dot(N, normalize(v)));
+      vec3 c = .62 + .38 * cos(6.283 * (f * 1.3 + N.y * .35 + N.x * .2 + vec3(0., .33, .67)));
+      float h = smoothstep(.965, .985, dot(N, normalize(vec3(-.5, .62, .6)))) + .5 * smoothstep(.985, .995, dot(N, normalize(vec3(.5, -.55, .68))));
+      gl_FragColor = vec4(mix(c, vec3(1.), min(1., h)), min(1., .05 + .75 * pow(f, 2.2) + h * .9)); }` });
+  const bg = new THREE.SphereGeometry(1, 28, 20);
+  for (let i = 0; i < 22; i++) { const m = new THREE.Mesh(bg, bm); m.visible = false; m.renderOrder = 4; m.userData = { v: new THREE.Vector3(), r: 0.1, age: 0, life: 4, p: Math.random() * 6, pop: 0 }; scene.add(m); bubbles.push(m); } }
+function blowBubble() { const m = bubbles.find(b => !b.visible); if (!m) return; const u = m.userData; PROPS.wand.localToWorld(m.position.set(0, 0.265, 0.05));
+  u.r = 0.05 + Math.random() * 0.11; u.age = 0; u.pop = 0; u.life = 2.6 + Math.random() * 2.6; u.v.set((Math.random() - 0.35) * 0.9, 0.25 + Math.random() * 0.35, 0.25 + Math.random() * 0.25); m.scale.setScalar(0.01); m.visible = true; }
+function tickBubbles(dt, t) { bubbles.forEach(m => { if (!m.visible) return; const u = m.userData; u.age += dt; if (u.age > u.life && !u.pop) u.pop = 0.001;
+  u.v.x *= 1 - dt * 0.7; u.v.z *= 1 - dt * 1.4; m.position.addScaledVector(u.v, dt); m.position.x += Math.sin(t * 1.6 + u.p) * dt * 0.12;
+  if (u.pop) { u.pop += dt; m.scale.setScalar(u.r * (1 + u.pop * 5)); if (u.pop > 0.09) m.visible = false; return; }
+  const k = Math.min(1, u.age * 3), w = Math.sin(t * 7 + u.p) * 0.05 * Math.max(0, 1.3 - u.age); m.scale.set(u.r * k * (1 + w), u.r * k * (1 - w), u.r * k); }); }
+
 // laptop (work) — on the floor in front; the camera sees the lid
-{ const g = new THREE.Group(), shell = std(0x434b5c, { roughness: 0.45, metalness: 0.3 });
-  const base = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.05, 0.62), shell); g.add(base);
-  const keys = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.36), std(0x23293a)); keys.rotation.x = -Math.PI / 2; keys.position.set(0, 0.03, -0.06); g.add(keys);
-  const lid = new THREE.Group(); lid.position.set(0, 0.02, -0.3); lid.rotation.x = 0.28;
-  const back = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.62, 0.04), shell); back.position.y = 0.31; lid.add(back);
-  const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.16), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (c) => star4(c, 64, 64, 56, '#cfe6f2')), transparent: true }));
-  logo.position.set(0, 0.33, 0.022); lid.add(logo);
-  g.add(lid);
-  g.rotation.y = Math.PI; g.position.set(0, -0.95, 1.05); scene.add(g); PROPS.laptop = g;
+{ const g = bp('lapt'); g.rotation.y = Math.PI; g.position.set(0, -0.95, 1.05); scene.add(g); PROPS.laptop = g;
   const glow = new THREE.PointLight(0x9fd0ff, 0, 2.5); glow.position.set(0, -0.4, 1.2); scene.add(glow); PROPS.laptop.userData.glow = glow; }
 
 // ---- interaction props: cookie (snack), steam (tea), ball (play) ----
@@ -312,9 +279,7 @@ const steam = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, dep
   map: canvasTex(128, 256, (g) => { g.strokeStyle = '#e6eef8'; g.lineWidth = 10; g.lineCap = 'round';
     [40, 88].forEach((x, i) => { g.beginPath(); g.moveTo(x, 240); g.bezierCurveTo(x - 30, 180, x + 30, 120, x, 20 + i * 30); g.stroke(); }); }) }));
 steam.scale.set(0.25, 0.5, 1); scene.add(steam); PROPS.steam = steam;
-{ const tex = canvasTex(256, 128, (c) => { const cols = ['#e0566a', '#f4f1ea', '#6f9fc8', '#f4f1ea']; for (let i = 0; i < 8; i++) { c.fillStyle = cols[i % 4]; c.fillRect(i * 32, 0, 32, 128); } });
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.22, 32, 20), std(0xffffff, { map: tex, roughness: 0.5 }));
-  scene.add(ball); PROPS.ball = ball; }
+{ const ball = bp('ball'); scene.add(ball); PROPS.ball = ball; }
 
 // sigh puff
 const puff = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false,
@@ -340,11 +305,7 @@ const _v = new THREE.Vector3(); let scarfOut = 0;
 // ---------- seasonal accessories (by date; ?season=xmas|winter|newyear|valentine|sakura|halloween|tsukimi to preview) ----------
 const SEASON = {};
 { // santa hat
-  const g = new THREE.Group(), red = std(0xc8434b, { roughness: 0.7 }), fur = std(0xf5f5f2, { roughness: 1 });
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.62, 32), red); cone.position.y = 0.3; cone.rotation.z = -0.25; cone.position.x = 0.06; g.add(cone);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.075, 12, 36), fur); rim.rotation.x = Math.PI / 2; g.add(rim);
-  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), fur); pom.position.set(0.2, 0.6, 0); g.add(pom);
-  g.position.set(0.12, 0.86, 0.04); g.rotation.z = -0.28; g.rotation.x = -0.08; g.visible = false; turn.add(g); SEASON.hat = g; }
+  const g = bp('hat'); g.position.set(0.12, 0.86, 0.04); g.rotation.z = -0.28; g.rotation.x = -0.08; g.visible = false; turn.add(g); SEASON.hat = g; }
 { // scarf: Blender mesh following the body surface; knit pattern as a tiling bump map; loose ends hang from the knot
   const knit = canvasTex(256, 256, (c, w, h) => {
     c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.lineCap = 'round';
@@ -357,29 +318,13 @@ const SEASON = {};
   g.add(new THREE.Mesh(BP.loop, wool), new THREE.Mesh(BP.knot, wool), ends); g.userData.ends = ends;
   g.visible = false; turn.add(g); SEASON.scarf = g; }
 { // kagami mochi (new year)
-  const g = new THREE.Group(), w = std(0xf7f5ee, { roughness: 0.6 });
-  const stand = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, 0.62), std(0xd9b98a)); stand.position.y = 0.07; g.add(stand);
-  const m1 = new THREE.Mesh(new THREE.SphereGeometry(0.27, 24, 16), w); m1.scale.set(1, 0.5, 1); m1.position.y = 0.25; g.add(m1);
-  const m2 = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 16), w); m2.scale.set(1, 0.55, 1); m2.position.y = 0.43; g.add(m2);
-  const o = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), std(0xf09a2e)); o.position.y = 0.58; g.add(o);
-  g.position.set(-1.35, -0.98, 0.3); g.visible = false; root.add(g); SEASON.mochi = g; }
+  const g = bp('moch'); g.position.set(-1.35, -0.98, 0.3); g.visible = false; root.add(g); SEASON.mochi = g; }
 { // chocolate box (valentine)
-  const g = new THREE.Group();
-  const box = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.42), std(0x7a3b45, { roughness: 0.5 })); box.position.y = 0.1; g.add(box);
-  const r1 = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.21, 0.06), std(0xf2b6c6)); r1.position.y = 0.1; g.add(r1);
-  const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.21, 0.44), std(0xf2b6c6)); r2.position.y = 0.1; g.add(r2);
-  const bow = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.025, 8, 16), std(0xf2b6c6)); bow.position.y = 0.24; g.add(bow);
-  g.position.set(1.3, -0.98, 0.45); g.rotation.y = -0.4; g.visible = false; root.add(g); SEASON.choco = g; }
+  const g = bp('chco'); g.scale.setScalar(0.85); g.position.set(1.3, -0.98, 0.45); g.rotation.y = -0.4; g.visible = false; root.add(g); SEASON.choco = g; }
 { // pumpkin (halloween)
-  const g = new THREE.Group(), or = std(0xe58a2c, { roughness: 0.7 });
-  for (let i = 0; i < 6; i++) { const lobe = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 14), or); lobe.scale.set(0.6, 0.85, 1); const a = i / 6 * Math.PI; lobe.rotation.y = a; lobe.position.y = 0.2; g.add(lobe); }
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.12, 8), std(0x5d6b3a)); stem.position.y = 0.42; g.add(stem);
-  g.position.set(1.3, -0.98, 0.35); g.visible = false; root.add(g); SEASON.pumpkin = g; }
+  const g = bp('pump'); g.position.set(1.3, -0.98, 0.35); g.visible = false; root.add(g); SEASON.pumpkin = g; }
 { // tsukimi dango
-  const g = new THREE.Group(), w = std(0xf7f5ee, { roughness: 0.6 });
-  const stand = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 0.55), std(0xd9b98a)); stand.position.y = 0.06; g.add(stand);
-  [[-0.1, 0.2, -0.1], [0.1, 0.2, -0.1], [-0.1, 0.2, 0.1], [0.1, 0.2, 0.1], [0, 0.36, 0]].forEach(([x, y, z]) => { const d = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), w); d.position.set(x, y, z); g.add(d); });
-  g.position.set(1.3, -0.98, 0.35); g.visible = false; root.add(g); SEASON.dango = g; }
+  const g = bp('dang'); g.scale.setScalar(0.85); g.position.set(1.3, -0.98, 0.35); g.visible = false; root.add(g); SEASON.dango = g; }
 // sakura petals
 const petals = [];
 { const pm = new THREE.MeshStandardMaterial({ color: 0xf5c6d3, roughness: 0.8, side: THREE.DoubleSide });
@@ -409,7 +354,7 @@ let season = seasonNow(new Date());
 setInterval(() => { season = seasonNow(new Date()); seasonVis(); }, 10 * 60 * 1000);
 function seasonVis() {
   const P = (k) => PROPS[k] && PROPS[k].visible;
-  const wrapped = P('blanket'), headBusy = wrapped || P('crown');
+  const wrapped = P('blanket'), headBusy = wrapped || P('crown') || P('headphones');
   SEASON.hat.visible = season.xmas && !headBusy;
   SEASON.scarf.visible = season.winter && !wrapped && stateName !== 'sleepy';
   SEASON.mochi.visible = season.newyear; SEASON.choco.visible = season.valentine; SEASON.pumpkin.visible = season.halloween; SEASON.dango.visible = season.tsukimi;
@@ -499,6 +444,7 @@ const EXPR = {
   worried:   { lid: 0.38, tilt: -0.3,  mode: 'eye', look: -0.1 },
   blank:     { lid: 0,    tilt: 0,     mode: 'dot' },
   content:   { lid: 1,    tilt: 0,     mode: 'arc', blush: true },
+  yawn:      { lid: 1,    tilt: 0,     mode: 'line', tear: true },
 };
 let blink = 0, blinkDrawn = false, lookX = 0, lookY = 0;
 
@@ -653,6 +599,17 @@ const STATES = {
   dance:     { face: 'content', sym: 'notes', motion: 'dance' },
   idea:      { face: 'starry', sym: 'idea', motion: 'hop' },
   content:   { face: 'content', sym: 'flower', motion: 'sway' },
+  yawn:      { face: 'yawn', motion: 'yawn' },
+  sneeze:    { face: 'teary', motion: 'sneeze' },
+  clap:      { face: 'happy', sym: 'sparkle', motion: 'clap' },
+  roll:      { face: 'happy', motion: 'roll' },
+  doze:      { face: 'sleepy', sym: 'zzz', motion: 'doze' },
+  peekaboo:  { face: 'surprised', motion: 'peekaboo' },
+  listen:    { face: 'content', sym: 'notes', prop: ['headphones'], motion: 'listen' },
+  salute:    { face: 'determined', motion: 'salute' },
+  leap:      { face: 'starry', sym: 'sparkle', motion: 'leap' },
+  shrug:     { face: 'doubt', sym: '...', motion: 'shrug' },
+  blow:      { face: 'normal', prop: ['wand'], motion: 'blow' },
   // aliases matching the reference sheet labels
   normal: { face: 'normal' }, angry: { face: 'angry', sym: 'anger', motion: 'shake' },
   happy: { face: 'happy', sym: 'heart', motion: 'bounce' }, sad: { face: 'sad', sym: 'gloom', motion: 'droop' },
@@ -685,7 +642,7 @@ function autonomy(now) {
   lastInput = now; autoNext = 9000 + Math.random() * 12000;
   const h = new Date().getHours(), night = h >= 1 && h < 6;
   const table = night ? [['sleepy', 7], ['thinking', 1], ['work', 1], ['hide', 1]]
-                      : [['thinking', 3], ['work', 3], ['relax', 2], ['idle', 2], ['bored', 1], ['peek', 1], ['stretch', 1], ['curious', 1], ['content', 0.6], ['dance', affection >= 2 ? 0.5 : 0], ['idea', 0.4], ['tsun', affection >= 2 ? 1 : 0], ['fond', affection >= 3 ? 2 : 0]];
+                      : [['thinking', 3], ['work', 3], ['relax', 2], ['idle', 2], ['bored', 1], ['peek', 1], ['stretch', 1], ['curious', 1], ['content', 0.6], ['dance', affection >= 2 ? 0.5 : 0], ['idea', 0.4], ['yawn', 0.7], ['sneeze', 0.3], ['doze', h >= 22 || h < 7 ? 1.5 : 0.4], ['listen', 0.8], ['shrug', 0.3], ['roll', affection >= 1 ? 0.5 : 0], ['peekaboo', affection >= 3 ? 0.5 : 0], ['leap', affection >= 2 ? 0.3 : 0], ['tsun', affection >= 2 ? 1 : 0], ['fond', affection >= 3 ? 2 : 0]];
   let r = Math.random() * table.reduce((a, b) => a + b[1], 0);
   for (const [n, w] of table) { if ((r -= w) < 0) { setEmotion(n); break; } }
 }
@@ -693,11 +650,11 @@ function autonomy(now) {
 // ---------- interactions (snack / tea / play) ----------
 // started by the parent page with {type:'action', value}; each runs a short scripted sequence then reports done.
 let action = null, affection = 0;
-const ACTION_LEN = { snack: 5.5, tea: 6.5, play: 6.5 };
+const ACTION_LEN = { snack: 5.5, tea: 6.5, play: 6.5, music: 7, bubble: 7, nap: 7 };
 function startAction(name) {
   if (!ACTION_LEN[name]) return;
   action = { name, t: 0, bites: 0, hops: 0 };
-  setEmotion(name === 'tea' ? 'relax' : name === 'snack' ? 'question' : 'alert');
+  setEmotion({ tea: 'relax', snack: 'question', play: 'alert', music: 'listen', bubble: 'blow', nap: 'yawn' }[name]);
   if (name === 'snack') { PROPS.cookie.visible = true; PROPS.cookie.userData.stage(0); PROPS.cookie.position.set(2.2, 0.2, 1.2); }
   if (name === 'play') { PROPS.ball.visible = true; }
   lastInput = performance.now();
@@ -705,7 +662,7 @@ function startAction(name) {
 function endAction() {
   const n = action.name; action = null;
   PROPS.cookie.visible = false; PROPS.ball.visible = false; PROPS.steam.visible = false;
-  setEmotion(n === 'play' ? 'proud' : affection >= 3 ? 'fond' : 'tsun');
+  setEmotion(n === 'play' ? 'proud' : n === 'music' ? 'content' : n === 'bubble' ? 'clap' : n === 'nap' ? 'stretch' : affection >= 3 ? 'fond' : 'tsun');
   post({ type: 'actionDone', value: n });
 }
 const _hand = new THREE.Vector3();
@@ -741,11 +698,15 @@ function tickAction(dt, t) {
       if (u >= 0.5 && action.hops <= i) { action.hops = i + 1; squish = 1; }
     } else b.visible = false;
   }
+  else if (action.name === 'bubble') {
+    if (k > 0.8 && k < 5.4 && t > (action.next || 0) && Math.sin(t * 2.2) > 0) { action.next = t + 0.16; blowBubble(); }
+    if (k > 5.5 && stateName === 'blow') setEmotion('sparkle');
+  } else if (action.name === 'nap') { if (k > 1.9 && stateName === 'yawn') setEmotion('sleepy'); }
   if (action.t >= ACTION_LEN[action.name]) endAction();
 }
 
 // ---------- animation loop ----------
-const clock = new THREE.Clock(); let nextBlink = 2;
+const clock = new THREE.Clock(); let nextBlink = 2, sneezed = false, leapt = false;
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime; stateT += dt;
   // blink
@@ -756,7 +717,7 @@ function tick() {
   }
   // base breathing
   let sy = 1 + Math.sin(t * 2.0) * 0.015, sxz = 1 - Math.sin(t * 2.0) * 0.008;
-  let y = 0, yaw = 0, roll = 0, pitch = 0, armSwing = Math.sin(t * 2) * 0.05, raise = null;
+  let y = 0, yaw = 0, roll = 0, pitch = 0, armSwing = Math.sin(t * 2) * 0.05, raise = null, pose = null, rollA = 0, offX = 0;   // pose = [left, right] hand targets
   const m = state.motion, k = stateT;
   switch (m) {
     case 'tilt': roll = 0.1 * Math.min(1, k * 4); break;
@@ -791,6 +752,17 @@ function tick() {
     case 'bow': pitch = Math.max(0, Math.sin(Math.min(k, 1.6) / 1.6 * Math.PI)) * 0.45; break;
     case 'pump': raise = [0.2, 1.1 + Math.max(0, Math.sin(t * 6)) * 0.6]; pitch = -0.05; y = Math.max(0, Math.sin(t * 6)) * 0.03; break;
     case 'fidget': roll = Math.sin(t * 2.2) * 0.04; raise = [0.4 + Math.sin(t * 6) * 0.2, 0.4 - Math.sin(t * 6) * 0.2]; break;
+    case 'yawn': { const c = k % 4, e = c < 2.4 ? Math.sin(c / 2.4 * Math.PI) : 0; sy *= 1 + e * 0.1; sxz *= 1 - e * 0.03; pitch = -e * 0.2; if (e > 0.25) pose = [null, { x: 0.13, y: -0.2, z: 1.12, s: 0.16 }]; else raise = [e, e]; break; }
+    case 'sneeze': { const c = k % 3.6; if (c < 1.5) { const e = c / 1.5; pitch = -0.28 * e * e; sy *= 1 + 0.09 * e; roll = Math.sin(t * 30) * 0.012 * e; } else if (c < 1.95) { pitch = 0.55; sy *= 0.86; sxz *= 1.06; if (!sneezed) { sneezed = true; squish = 1.2; turn.rotation.x += 0.25; } } else sneezed = false; PROPS.puff.visible = c > 1.5 && c < 2.3; break; }
+    case 'clap': { const e = Math.abs(Math.sin(t * 9)); y = (1 - e) * 0.04; const h = { x: 0.13 + e * 0.2, y: -0.22, z: 1.1, s: 0.15 }; pose = [h, h]; break; }
+    case 'roll': { const u = Math.min(1, k / 1.7), e = u * u * (3 - 2 * u); rollA = -Math.PI * 2 * e; offX = Math.sin(u * Math.PI) * 0.45; y = Math.sin(u * Math.PI) * 0.1; break; }
+    case 'doze': { const c = (k % 3.4) / 3.4; if (c < 0.82) { pitch = 0.42 * c * c / 0.67; sy *= 1 - 0.05 * c; } else { pitch = -0.06; y = Math.sin((c - 0.82) / 0.18 * Math.PI) * 0.06; } roll = Math.sin(t * 0.9) * 0.04; break; }
+    case 'peekaboo': { const c = k % 3; if (c < 1.5) { const h = { x: 0.385, y: 0.07, z: 1.07, s: 0.285 }; pose = [h, h]; sy *= 0.96; pitch = 0.05; } else { raise = [1.2, 1.2]; y = Math.max(0, Math.sin((c - 1.5) * 5)) * 0.14; } break; }
+    case 'listen': roll = Math.sin(t * 3.4) * 0.1; y = Math.abs(Math.sin(t * 3.4)) * 0.05; yaw = Math.sin(t * 1.7) * 0.18; raise = [0.35 + Math.sin(t * 6.8) * 0.3, 0.35 - Math.sin(t * 6.8) * 0.3]; break;
+    case 'salute': if (k % 4 < 2.6) { pose = [null, { x: 0.62, y: 0.42, z: 0.82, s: 0.15 }]; pitch = -0.05; sy *= 1.02; } break;
+    case 'leap': { const c = k % 1.9; if (c < 0.35) { sy *= 1 - c * 0.6; sxz *= 1 + c * 0.25; } else if (c < 1.15) { const e = Math.sin((c - 0.35) / 0.8 * Math.PI); y = e * 1.0; sy *= 1.06; raise = [1.8 * e, 1.8 * e]; leapt = true; } else if (leapt) { leapt = false; squish = 1.2; } break; }
+    case 'shrug': { const e = Math.max(0, Math.sin(Math.min(k % 3.2, 1.8) / 1.8 * Math.PI)); raise = [0.8 * e, 0.8 * e]; roll = 0.09 * e; sy *= 1 - 0.03 * e; yaw = Math.sin(k * 5) * 0.08 * e; break; }
+    case 'blow': { const e = Math.max(0, Math.sin(t * 2.2)); pitch = 0.05 + e * 0.07; sxz *= 1 + (1 - e) * 0.015; pose = [null, { x: 0.25, y: -0.6, z: 1.13, s: 0.15 }]; break; }
     case 'freeze': sy *= 1.02; break;
     case 'dance': y = Math.abs(Math.sin(t * 6)) * 0.07; roll = Math.sin(t * 3) * 0.1; raise = [0.8 + Math.sin(t * 6) * 0.5, 0.8 - Math.sin(t * 6) * 0.5]; break;
   }
@@ -805,7 +777,7 @@ function tick() {
   }
   // peek: body half hidden behind the left edge of the screen, looking toward the centre
   if (grab) root.position.x += (grab.wx - root.position.x) * Math.min(1, dt * 14);
-  else root.position.x += ((m === 'peek' ? -viewHalfW + 0.15 : m === 'dance' ? Math.sin(t * 3) * 0.25 : 0) - root.position.x) * Math.min(1, dt * (m === 'peek' ? 2.5 : 6));
+  else root.position.x += ((m === 'peek' ? -viewHalfW + 0.15 : m === 'dance' ? Math.sin(t * 3) * 0.25 : offX) - root.position.x) * Math.min(1, dt * (m === 'peek' ? 2.5 : 6));
   shadow.position.x = root.position.x;
   // sip: lift the mug for a moment every 5 s
   const ph = t % 5, sip = m === 'sip' && ph < 1.2 ? Math.sin(ph / 1.2 * Math.PI) : 0;
@@ -818,29 +790,32 @@ function tick() {
   turn.rotation.y += (yaw + lookX * 0.15 - turn.rotation.y) * Math.min(1, dt * 6);
   turn.rotation.z += (roll - turn.rotation.z) * Math.min(1, dt * 6);
   turn.rotation.x += (pitch - lookY * 0.06 - turn.rotation.x) * Math.min(1, dt * 6);
+  tickSpin(dt); spinG.rotation.set(0, spin.a, rollA);
   // the scarf adds thickness in front: hands and held things move out by the same amount; its loose ends hang straight down and swing
   scarfOut = SEASON.scarf.visible ? 0.155 : 0;
-  PROPS.book.position.z = 1.0 + scarfOut; PROPS.mug.position.z = 1.08 + scarfOut; PROPS.teddy.position.z = 1.12 + scarfOut;
+  PROPS.book.position.z = 1.0 + scarfOut * 1.4; PROPS.wand.position.z = 1.24 + scarfOut; PROPS.mug.position.z = 1.08 + scarfOut; PROPS.teddy.position.z = 1.12 + scarfOut;
   if (scarfOut) { const e = SEASON.scarf.userData.ends, f = Math.min(1, dt * 7);
-    e.rotation.x += (Math.max(-0.02, -turn.rotation.x + Math.abs(Math.sin(t * 1.7)) * 0.03) - e.rotation.x) * f;
+    e.rotation.x += (Math.max(-0.02, -turn.rotation.x + Math.abs(Math.sin(t * 1.7)) * 0.03 - Math.min(0.5, Math.abs(spin.v) * 0.05)) - e.rotation.x) * f;
     e.rotation.z += (Math.max(-0.35, Math.min(0.35, -turn.rotation.z * 0.9 + Math.sin(t * 1.3) * 0.03)) - e.rotation.z) * f; }
   const H = state.hold && HOLD[state.hold];
   arms.forEach((a, i) => {
     const u = a.userData, f = Math.min(1, dt * 8);
-    if (H) {
+    const Q = pose && pose[i], X = Q || H;
+    if (Q) a.position.lerp(_v.set(u.s * Q.x, Q.y + 0.06, Q.z + (Q.y < 0 ? scarfOut : 0)), f);
+    else if (H) {
       const lift = state.hold === 'mug' ? sip * 0.38 : state.hold === 'type' ? Math.max(0, Math.sin(t * 14 + i * Math.PI)) * 0.06 : 0;
       a.position.lerp(_v.set(u.s * H.x, H.y + lift, H.z + scarfOut), f);
     } else if (raise && raise[i]) {
       const r = Math.max(-0.4, Math.min(2.2, raise[i])) / 2;   // 1 = arm straight up
       a.position.lerp(_v.set(u.base.x + u.s * 0.1 * r, u.base.y + 0.62 * r, u.base.z - 0.08 * r), f);
     } else a.position.lerp(u.base, f);
-    a.rotation.x += ((H ? H.rx : 0) - a.rotation.x) * f;
-    a.rotation.z += ((H ? u.s * H.rz : (i ? -1 : 1) * armSwing + (raise ? u.s * raise[i] : 0)) - a.rotation.z) * f;
+    a.rotation.x += ((Q ? 0 : H ? H.rx : 0) - a.rotation.x) * f;
+    a.rotation.z += ((Q ? 0 : H ? u.s * H.rz : (i ? -1 : 1) * armSwing + (raise ? u.s * raise[i] : 0)) - a.rotation.z) * f;
     // when holding something the nub rounds up into a ball-like hand
     const n = u.nub;
-    n.scale.lerp(H ? _v.set(0.15, 0.15, 0.15) : u.restScale, f);
-    n.position.lerp(H ? _v.set(0, -0.06, 0) : u.restPos, f);
-    n.rotation.z += ((H ? 0 : u.restRot) - n.rotation.z) * f;
+    n.scale.lerp(X ? _v.setScalar(Q && Q.s || 0.15) : u.restScale, f);
+    n.position.lerp(X ? _v.set(0, -0.06, 0) : u.restPos, f);
+    n.rotation.z += ((X ? 0 : u.restRot) - n.rotation.z) * f;
   });
   if (PROPS.puff.visible) {
     const k2 = (stateT % 2.4) / 2.4;
@@ -852,7 +827,7 @@ function tick() {
   shadow.scale.setScalar(1 - root.position.y * 0.6);
   const ck = composeK + ((composeOn ? 1 : 0) - composeK) * Math.min(1, dt * 5);
   if (Math.abs(ck - composeK) > 1e-4) { composeK = ck; applyCamera(); }
-  tickAction(dt, t); tickCrumbs(dt); tickSeason(dt, t); tickWeather(dt, t);
+  tickAction(dt, t); tickCrumbs(dt); tickBubbles(dt, t); tickSeason(dt, t); tickWeather(dt, t);
   if (!action) autonomy(performance.now());
   body.updateWorldMatrix(true, false);
   lenses.forEach(l => { l.material.clippingPlanes[0].copy(l.userData.local).applyMatrix4(body.matrixWorld); });
@@ -900,11 +875,28 @@ function moveGrab(x, y) {
   grab.vx += (nx - grab.wx) * 6; grab.wx = Math.max(-viewHalfW + 0.6, Math.min(viewHalfW - 0.6, nx)); grab.wy = Math.min(1.6, ny);
 }
 function emit(kind, part, count) { if (kind === 'pet' || kind === 'pet_long' || kind === 'hold') lastPet = performance.now(); post({ type: 'touch', kind, part, count }); }
+// swipe sideways: turntable. It follows the finger, keeps spinning when flicked, then settles facing front again.
+const spin = { a: 0, v: 0, on: false, until: 0, turned: 0, sent: 0 };
+const pxPerUnit = () => innerWidth / (2 * viewHalfW);
+function tickSpin(dt) {
+  if (spin.on) { if (performance.now() - spin.last > 60) spin.v = 0; return; }
+  if (!spin.a && !spin.v) return;
+  spin.a += spin.v * dt; spin.turned += Math.abs(spin.v * dt); spin.v *= Math.exp(-dt * 1.5);
+  if (Math.abs(spin.v) < 2.2) {
+    const home = Math.round((spin.a + spin.v * 0.45) / (Math.PI * 2)) * Math.PI * 2;
+    if (performance.now() > spin.until || Math.abs(spin.a - home) < 0.5) { if (Math.abs(spin.a - home) < 0.5) spinDone(); spin.v += ((home - spin.a) * 14 - spin.v * 6.5) * dt; if (Math.abs(home - spin.a) < 0.004 && Math.abs(spin.v) < 0.02) { spin.a = 0; spin.v = 0; } }
+  }
+}
+function spinDone() {
+  const n = Math.floor(spin.turned / (Math.PI * 2) + 0.15); if (!spin.turned) return; spin.turned = 0;
+  if (n >= 1) { if (!action) setEmotion(n >= 3 ? 'dizzy' : 'surprised'); emit(n >= 3 ? 'spin_many' : 'spin', 'body', n); }
+}
 addEventListener('pointerdown', e => {
   lastInput = performance.now();
+  { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); const h = ray.intersectObjects(bubbles.filter(b => b.visible && !b.userData.pop), false)[0]; if (h) { h.object.userData.pop = 0.001; return; } }
   const part = hitPart(e.clientX, e.clientY);
-  if (!part) return;
-  gesture = { part, x: e.clientX, y: e.clientY, t: performance.now(), dist: 0, petting: false, held: false };
+  gesture = { part, sx: e.clientX, sy: e.clientY, dir: 0, seg: 0, turns: 0, spin: false, x: e.clientX, y: e.clientY, t: performance.now(), dist: 0, petting: false, held: false };
+  spin.v = 0; if (!part) return;
   gesture.holdTimer = setTimeout(() => {
     if (gesture && !gesture.petting && gesture.dist < 14) {
       gesture.held = true; emit('hold', gesture.part, 1);
@@ -921,6 +913,16 @@ addEventListener('pointermove', e => {
   if (!gesture) return;
   if (grab) { moveGrab(e.clientX, e.clientY); gesture.x = e.clientX; gesture.y = e.clientY; return; }
   if (gesture.held) return;
+  { // sideways and steady -> turn Grau; rubbing back and forth on the body -> petting
+    const mx = e.clientX - gesture.x, X = e.clientX - gesture.sx, Y = e.clientY - gesture.sy, s = Math.sign(mx);
+    if (s) { if (s !== gesture.dir) { if (Math.abs(gesture.seg) > 14) gesture.turns++; gesture.dir = s; gesture.seg = 0; } gesture.seg += mx; }
+    if (!gesture.spin && !gesture.petting && gesture.turns === 0 && Math.abs(X) > 18 && Math.abs(X) > Math.abs(Y) * 1.7) { gesture.spin = true; spin.on = true; if (!spin.a) spin.turned = 0; clearTimeout(gesture.holdTimer); spin.last = performance.now(); }
+    if (gesture.spin) {
+      if (gesture.part && gesture.turns >= 2 && spin.turned < Math.PI * 3) { gesture.spin = false; spin.on = false; spin.until = 0; spin.turned = 0; spin.v = 0; }
+      else { const now = performance.now(), d = mx / pxPerUnit() * 1.25, dt = Math.max(4, now - spin.last) / 1000; spin.a += d; spin.turned += Math.abs(d); spin.v = Math.max(-40, Math.min(40, spin.v * 0.6 + d / dt * 0.4)); spin.last = now; gesture.x = e.clientX; gesture.y = e.clientY; return; }
+    }
+  }
+  if (!gesture.part) return;
   lookX = (e.clientX / innerWidth - 0.5) * 1.2; lookY = (e.clientY / innerHeight - 0.5) * 1.2;
   const d = Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y);
   gesture.x = e.clientX; gesture.y = e.clientY; gesture.dist += d;
@@ -940,6 +942,8 @@ function endGesture() {
   if (!gesture) return;
   clearTimeout(gesture.holdTimer);
   const g = gesture; gesture = null;
+  if (g.spin) { spin.on = false; spin.v *= 0.7; spin.until = performance.now() + 900; if (performance.now() - spin.last > 60) spin.v = 0; return; }
+  if (!g.part) return;
   if (grab) { grab = null; dropping = true; lastInput = performance.now(); return; }
   if (g.petting) { setTimeout(() => { petFace = false; }, 1500); return; }
   if (g.held || g.dist > 14 || performance.now() - g.t > 600) return;
@@ -974,9 +978,9 @@ function onMessage(e) {
 }
 addEventListener('message', onMessage); document.addEventListener('message', onMessage);
 
-window.grau = { setEmotion, states: Object.keys(STATES), act: startAction, _dbg: { THREE, SEASON, PROPS, arms, turn, body } };
+window.grau = { setEmotion, states: Object.keys(STATES), act: startAction, _dbg: { THREE, SEASON, PROPS, arms, turn, body, spin } };
 
-{ const skip = new Set([...petals, ...wx.rain, ...wx.snow, ...crumbs, ground, shadow, face, ...lenses]);
+{ const skip = new Set([...petals, ...wx.rain, ...wx.snow, ...crumbs, ...bubbles, ground, shadow, face, ...lenses]);
   scene.traverse(o => { if (o.isMesh && !skip.has(o) && !(o.material && o.material.transparent)) { o.castShadow = true; o.receiveShadow = true; } });
   face.receiveShadow = true; }
 setEmotion(params.get('emotion') || 'idle');

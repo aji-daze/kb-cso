@@ -1,6 +1,6 @@
 const fs=require("fs");
-const slots=Object.assign({},require("./d-slots.js"),require("./d-slots2.js"),require("./d-touch.js").slots,require("./d-chip.js").slots,require("./d-actions.js").slots);
-const touch=require("./d-touch.js").touch;
+const slots=Object.assign({},require("./d-slots.js"),require("./d-slots2.js"),require("./d-touch.js").slots,require("./d-chip.js").slots,require("./d-actions.js").slots,require("./d-actions2.js").slots);
+const touch=Object.assign({},require("./d-touch.js").touch,require("./d-actions2.js").touch);
 const initiate=[...require("./d-init.js"),...require("./d-init2.js"),...require("./d-init3.js"),...require("./d-season.js").initiate];
 const rules2=require("./d-rules2.js");
 const EXTRA=rules2.EXTRA||{};
@@ -42,7 +42,7 @@ f("また会いましょう。記録は、残しておきます。","fond")
 ];
 const chip=require("./d-chip.js").chip;
 const dialogs=[...require("./d-dialogs.js"),...require("./d-dialogs2.js"),...require("./d-dialogs3.js")];
-const actions=require("./d-actions.js").actions;
+const actions=Object.assign({},require("./d-actions.js").actions,require("./d-actions2.js").actions);
 const agenda=require("./d-agenda.js");
 const writing=require("./d-writing.js");
 const season=require("./d-season.js");

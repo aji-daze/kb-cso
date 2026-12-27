@@ -2,10 +2,16 @@
 // rule: [newEmo, pathRegex, textRegex|null, [mod, rem]|null, fromSet|null]
 //   path は "initiate.<id>" "rules.<id>" "farewell" "chip.<cat>" "dialogs.<id>.<node>" "touch.<kind>.<part>" "actions.<a>.<phase>.<lv>" "agenda.<key>"
 const hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; };
-const NEW = "nod deny smug wink teary dizzy excited cheer wave stretch shiver pout curious spin bow determined worried blank dance idea content".split(" ");
+const NEW = "nod deny smug wink teary dizzy excited cheer wave stretch shiver pout curious spin bow determined worried blank dance idea content yawn sneeze clap roll doze peekaboo listen salute leap shrug".split(" ");
 const KEEP = new Set(["sleepy", "hide", "peek"]);
 const R = (e, p, t, m, f) => [e, new RegExp(p), t ? new RegExp(t) : null, m || null, f ? new Set(f.split(" ")) : null];
 const RULES = [
+  // ---- newer motions (sparse, only where the text calls for them)
+  R("yawn", ".", "眠(い|気|く)|あくび", [3, 0], "idle thinking sigh relax question alert"),
+  R("clap", ".", "おめでとう|よくでき|見事", [2, 0], "relax idle proud sparkle fond"),
+  R("listen", ".", "音楽|曲を|歌", [2, 0], "idle relax thinking"),
+  R("shrug", ".", "仕方が|仕方あ|わかりません", [3, 0], "idle doubt question thinking"),
+  R("salute", ".", "^承知しました", [6, 0], "idle relax"),
   // ---- touch
   R("dizzy", "^touch\\.poke_many\\.", null, [2, 0]),
   R("pout", "^touch\\.poke_many\\.", null, [2, 1]),
@@ -125,7 +131,7 @@ function retag(data) {
   Object.entries(data.chip.replies).forEach(([c, a]) => a.forEach(x => items.push(["chip." + c, x])));
   data.dialogs.forEach(dg => Object.entries(dg.nodes).forEach(([k, n]) => items.push(["dialogs." + dg.id + "." + k, n])));
   for (const k in data.touch) for (const p in data.touch[k]) data.touch[k][p].forEach(x => items.push([`touch.${k}.${p}`, x]));
-  for (const a of ["tea", "snack", "play"]) for (const ph of ["start", "end"]) for (const lv in data.actions[a][ph]) data.actions[a][ph][lv].forEach(x => items.push([`actions.${a}.${ph}.${lv}`, x]));
+  for (const a of ["tea", "snack", "play", "music", "bubble", "nap"]) for (const ph of ["start", "end"]) for (const lv in data.actions[a][ph]) data.actions[a][ph][lv].forEach(x => items.push([`actions.${a}.${ph}.${lv}`, x]));
   for (const lv in data.actions.levelup) data.actions.levelup[lv].forEach(x => items.push(["actions.levelup." + lv, x]));
   data.actions.leveldown.forEach(x => items.push(["actions.leveldown", x]));
   for (const lv in data.actions.greet) data.actions.greet[lv].forEach(x => items.push(["actions.greet." + lv, x]));

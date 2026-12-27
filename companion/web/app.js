@@ -2,7 +2,7 @@
 /* Grau — plain JS, no build step. */
 (function () {
   const $ = (id) => document.getElementById(id);
-  const STATES = ['work','idle','question','thinking','bored','alert','sleepy','peek','hide','sigh','shy','relax','doubt','surprised','annoyed','proud','faceaway','sulk','fond','gloom','sparkle','nod','deny','smug','wink','teary','dizzy','excited','cheer','wave','stretch','shiver','pout','curious','spin','bow','determined','worried','blank','dance','idea','content'];
+  const STATES = ['work','idle','question','thinking','bored','alert','sleepy','peek','hide','sigh','shy','relax','doubt','surprised','annoyed','proud','faceaway','sulk','fond','gloom','sparkle','nod','deny','smug','wink','teary','dizzy','excited','cheer','wave','stretch','shiver','pout','curious','spin','bow','determined','worried','blank','dance','idea','content','yawn','sneeze','clap','roll','doze','peekaboo','listen','salute','leap','shrug'];
   const NATIVE = typeof window.GrauNative !== 'undefined';
   const FALLBACK_PERSONA = {
     name: 'Grau',
@@ -1037,7 +1037,7 @@
     const s = T.act(id, 'start', level) || { text: '…', emo: 'idle' };
     await showLine({ text: s.text, emo: s.emo, chips: [], hold: true });
     try { frame.contentWindow.postMessage(JSON.stringify({ type: 'action', value: id }), '*'); } catch (e) {}
-    await new Promise((res) => { pendingAct = res; setTimeout(res, 9000); });
+    await new Promise((res) => { pendingAct = res; setTimeout(res, 9500); });
     pendingAct = null;
     await affAdd('act', id);
     const e = T.act(id, 'end', level) || { text: '…', emo: 'idle' };
