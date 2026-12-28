@@ -88,7 +88,7 @@ export async function start(cb) {
   } catch { say('同期した資料を読めなかった。開き直すか、下から取り込む'); }
 }
 // 同梱の資料。配布物には暗号で入れてあり、鍵つきのリンクを一度開いた端末でだけ読める。
-const SHELF = 1, SK = 'gihou:shelf';
+const SHELF = 2, SK = 'gihou:shelf';
 const shelf = () => { try { return JSON.parse(localStorage.getItem(SK)); } catch { return null; } };
 export async function unlock(k) {
   say('同梱の資料を開いている');
