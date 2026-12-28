@@ -101,7 +101,8 @@ export function txtToChapters(src, fallbackTitle) {
   // 英語などは行の途中で折り返してあり、段落は空行で分かれている。
   const cjk = (text.match(/[぀-鿿＀-￯]/g) || []).length;
   const jp = cjk > text.replace(/\s/g, '').length * 0.2;
-  const body = aozoraRuby(esc(text));
+  // ［＃章見出し］はこのアプリの本（NDL から組み直したもの）で使う印。目次に出る章にする
+  const body = aozoraRuby(esc(text).replace(/^(.{1,80})［＃章見出し］$/gm, '\u0001$1'));
 
   const units = [];   // { text, gap }（gap: 直前に空行があった）
   if (jp) {
@@ -128,6 +129,13 @@ export function txtToChapters(src, fallbackTitle) {
   for (const u of units) {
     // 「　　　第一章」のような短い行は見出し扱いにする
     const plain = u.text.replace(/<[^>]+>/g, '').trim();
+    if (plain[0] === '\u0001') {
+      const t = plain.slice(1).trim();
+      if (hasBody) { chs.push({ title, html: parts.join('') }); parts.length = 0; hasBody = false; }
+      title = t;
+      parts.push('<h2>' + t + '</h2>');
+      continue;
+    }
     if (plain.length <= 24 && /^[　\s]*(第[^\n]{1,12}[章節話部篇編]|[０-９0-9]{1,3}|[一二三四五六七八九十百]{1,6})[　\s]*$/.test(plain)) {
       // md 側と同じ理由で、中身が入るまでは章を切らない
       if (hasBody) { chs.push({ title, html: parts.join('') }); parts.length = 0; hasBody = false; }
