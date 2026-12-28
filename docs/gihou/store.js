@@ -1,5 +1,5 @@
 // 書き込んだものの保存。Claude の中で開いたときは db に置いて端末間で同期し、単体で開いたときは端末内に置く。
-// 書類の種類: t-<技法id> {fav,done,note} / e-… 用例 / d-… 練習 / o-… 自分の項目 / b-<章id> 教科書の済 / p-… 自作の弱点
+// 書類の種類: t-<技法id> {fav,done,note} / e-… 用例 / d-… 練習 / o-… 自分の項目 / b-<章id> 教科書の済 / p-… 自作の弱点 / r-… 応募する作品 / u-… AIの使用記録
 const K = 'gihou:docs', P = 'gihou:pend';
 const read = (k, v) => { try { return JSON.parse(localStorage.getItem(k)) ?? v; } catch { return v; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
@@ -46,6 +46,6 @@ export async function start(cb) {
 export const dump = () => JSON.stringify({ app: 'gihou', docs }, null, 1);
 export function load(text) {
   const j = JSON.parse(text); if (j?.app !== 'gihou' || typeof j.docs !== 'object') throw Error('この辞典の控えではない');
-  let n = 0; for (const [id, d] of Object.entries(j.docs)) if (/^[tedobp]-[\w-]+$/.test(id) && d && typeof d === 'object') { if ((docs[id]?.at || 0) <= (d.at || 0)) { put(id, d); n++; } }
+  let n = 0; for (const [id, d] of Object.entries(j.docs)) if (/^[tedobpru]-[\w-]+$/.test(id) && d && typeof d === 'object') { if ((docs[id]?.at || 0) <= (d.at || 0)) { put(id, d); n++; } }
   return n;
 }

@@ -37,7 +37,7 @@ const { BOOKS } = await load('data/books.js'); for (const x of BOOKS) { for (con
 const { MANUALS, CLASSICS } = await load('data/classics.js'); const cid = new Set();
 for (const x of CLASSICS) { if (cid.has(x.id)) err(x.id, 'id重複'); cid.add(x.id); if (!MANUALS[x.b]) err(x.id, x.b); for (const k of ['m', 'h', 'q', 'k', 'u']) if (!x[k]) err(x.id, k, 'が空'); for (const r of x.r) if (!keys.has(r)) err(x.id, r); }
 for (const x of REFS) { for (const k of ['t', 'a', 'j', 'y', 'u', 'g']) if (!x[k]) err(x.t, k, 'が空'); if (!/^https:/.test(x.u)) err(x.t, 'url'); for (const r of x.r) if (!keys.has(r)) err(x.t, r); }
-const { PRIZES } = await load('data/prizes.js'); for (const x of PRIZES) { if (!(x.min < x.max) || !/^\d{4}-\d\d-\d\d$/.test(x.end) || x.past.length !== 3 || !x.say.length || !x.think.length) err(x.id, '賞の欄'); for (const u of [...x.u.map((y) => y[1]), ...x.say.map((y) => y[2])]) if (u && !u.startsWith('https://')) err(x.id, 'url'); }
+const { PRIZES } = await load('data/prizes.js'); for (const x of PRIZES) { if (!(x.min < x.max) || !/^\d{4}-\d\d-\d\d$/.test(x.end) || x.past.length !== 3 || !x.say.length || ['net', 'doujin', 'self', 'other'].some((k) => x.ng?.[k] === undefined) || !x.think.length) err(x.id, '賞の欄'); for (const u of [...x.u.map((y) => y[1]), ...x.say.map((y) => y[2])]) if (u && !u.startsWith('https://')) err(x.id, 'url'); }
 { const { readFileSync } = await import('node:fs'), b = readFileSync(new URL('../../docs/gihou/data/shelf.bin', import.meta.url)); if (b.length < 1000 || b.includes('三角猫') || b.subarray(12, 14).equals(Buffer.from([0x1f, 0x8b]))) err('shelf.bin', '暗号になっていない'); }
 console.log(`教科書${BOOK.length} 逆引き増補${FIXES2.length} 型${PLOTS.length} 解剖${WORKS.length} 文献${REFS.length} 先人の作法${CLASSICS.length}`);
 const M = {};

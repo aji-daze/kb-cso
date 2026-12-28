@@ -100,10 +100,11 @@ V.refs = () => `<div class="wrap" style="padding-block:28px 60px"><h1>文献</h1
 const out = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
 const left = (x) => Math.round((Date.parse(x.end + 'T00:00:00Z') - Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())) / 864e5);
 const due = (x) => { const d = left(x); return x.st !== '募集中' ? '締切済み' : d > 0 ? `あと${d}日` : d ? '締切済み' : '今日が締切'; };
-const prizeLink = () => `<h2>新人賞の規定と傾向</h2><div class="tags"><a href="#prize">六つの賞をまたぐ対策</a>${PRIZES.map((x) => `<a href="#g-${x.id}">${esc(x.n)}</a>`).join('')}</div>`;
+const prizeLink = () => `<h2>新人賞の規定と傾向</h2><div class="tags"><a href="#entry">応募の準備</a><a href="#prize">六つの賞をまたぐ対策</a>${PRIZES.map((x) => `<a href="#g-${x.id}">${esc(x.n)}</a>`).join('')}</div>`;
 V.prize = (id) => {
-  const x = PRIZES.find((y) => y.id === id), side = `<a href="#prize"${x ? '' : ' aria-current="true"'}>賞をまたぐ対策</a>${PRIZES.map((y) => `<a href="#g-${y.id}"${y === x ? ' aria-current="true"' : ''}>${esc(y.n)}<span>${due(y)}</span></a>`).join('')}`;
+  const x = PRIZES.find((y) => y.id === id), side = `<a href="#entry">応募の準備<span>判定と記録</span></a><a href="#prize"${x ? '' : ' aria-current="true"'}>賞をまたぐ対策</a>${PRIZES.map((y) => `<a href="#g-${y.id}"${y === x ? ' aria-current="true"' : ''}>${esc(y.n)}<span>${due(y)}</span></a>`).join('')}`;
   if (!x) return two(false, side, `<h1>純文学の新人賞</h1><p class="lead">賞に合わせて書くためではなく、出せない原稿を出さないために使う。</p><p class="sub">${PRIZE_DATE}に調べた。応募の前に、必ず公式の要項を読む。</p>
+  <p><a href="#entry">自作をどの賞に出せるかを判定する。AIの使用も記録する</a></p>
   <h2>枚数と締切</h2><dl class="beats">${PRIZES.map((y) => `<div><dt><a href="#g-${y.id}">${esc(y.n)}</a></dt><dd>${y.min}〜${y.max}枚　${esc(y.no)}　${date(y.end + 'T00:00:00')}　${due(y)}</dd></div>`).join('')}</dl>
   <h2>規定と結果から言えること</h2>${PRIZE_TIPS.filter((t) => t.k === 'fact').map(tip).join('')}
   <h2>推測</h2><p class="sub">この辞典が、紹介された選評から組み立てた。件数が少なく、外れることがある。</p>${PRIZE_TIPS.filter((t) => t.k === 'guess').map(tip).join('')}
@@ -118,6 +119,35 @@ V.prize = (id) => {
   <h2>評価された点と注文</h2><p class="sub">選評の原文ではなく、公式の発表と紹介記事を短くまとめたもの。原文は${esc(x.read)}などに載る。</p>${x.say.map(([w, t, u]) => `<div class="item"><h3>${esc(w)}</h3><p>${esc(t)}</p><p class="sub">${u ? out(u, '紹介元') : '検索の要約で見ただけで、載っている頁は確かめられていない。'}</p></div>`).join('')}
   <h2>推測と対策</h2><ul class="dots">${x.think.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
   <h2>確かめる先</h2><div class="tags">${x.u.map(([n, u]) => out(u, n)).join('')}</div>${pn(PRIZES, PRIZES.indexOf(x), 'g')}`);
+};
+// 応募の準備。作品の状態を各賞の規定と突き合わせる
+const PUB = { none: '未発表', net: 'ネットに載せた', doujin: '同人誌に載せた', self: '自費出版した' };
+const STEP = ['着想', '調べもの', '構成', '講評', '推敲', '誤字の確認', '翻訳', 'その他'];
+const judge = (x, w) => {
+  const no = [], ask = [];
+  if (w.len < x.min) no.push(`${x.min - w.len}枚足りない`); else if (w.len > x.max) no.push(`${w.len - x.max}枚多い`);
+  const see = (k, t) => { const v = x.ng[k]; if (v === 1) no.push(`${t}作品は対象外`); else ask.push(typeof v === 'string' ? `${t}作品は、${v}` : `${t}作品の扱いが要項に明記されていない`); };
+  if (w.pub !== 'none') see(w.pub, PUB[w.pub]);
+  if (w.sent === x.id) ask.push('同じ賞に出したことがある。再応募の扱いは要項に明記されていない'); else if (w.sent) see('other', '他の新人賞に出した');
+  return { no, ask, k: no.length ? 2 : ask.length ? 1 : 0 };
+};
+const aiText = (l) => {
+  if (!l.length) return '';
+  const by = {}; for (const x of l) (by[x.step] ??= new Set()).add(x.tool);
+  const used = l.filter((x) => x.in);
+  return `執筆にあたり、生成AIを次の用途に使用した。${Object.entries(by).map(([k, v]) => `${k}（${[...v].join('、')}）`).join('、')}。${used.length ? `出力した文章の一部を本文に使用した（${[...new Set(used.map((x) => x.step))].join('、')}）。` : '出力した文章は本文に使用していない。'}`;
+};
+const useOf = (l, w) => l.filter((x) => !x.work || x.work === w.id);
+V.entry = () => {
+  const l = S.all('r-'), u = S.all('u-').sort((a, b) => b.day.localeCompare(a.day)), t = new Date(), now = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  const order = [...PRIZES].sort((a, b) => (due(a) === '締切済み') - (due(b) === '締切済み') || a.end.localeCompare(b.end));
+  return `<div class="wrap note" style="padding-block:28px 60px"><p class="sub"><a href="#prize">新人賞</a></p><h1>応募の準備</h1><p class="sub">${PRIZE_DATE}に調べた規定で判定する。送る前に、必ず公式の要項を読む。書いたことは${globalThis.claude?.use ? '自分だけの保存領域に入る' : 'この端末の中だけに残る'}。</p>
+  ${l.map((w) => { const a = aiText(useOf(u, w)); return `<section class="entry"><h2>${esc(w.n)}</h2><p class="sub">${w.len}枚　${PUB[w.pub]}　${w.sent ? `${esc(PRIZES.find((x) => x.id === w.sent)?.n || '他の新人賞')}に応募済み` : 'まだ応募していない'}</p><dl class="beats">${order.map((x) => { const j = judge(x, w), end = due(x) === '締切済み'; return `<div><dt><a href="#g-${x.id}">${esc(x.n)}</a></dt><dd><b>${end ? '募集していない' : ['出せる', '要確認', '出せない'][j.k]}</b>　${end ? (j.k === 2 ? '前回の規定でも出せない。' : '次の要項を待つ。') : due(x) + '。'}${[...j.no, ...j.ask].map((y) => esc(y) + '。').join('')}${!end && j.k < 2 && a && x.ai ? esc(x.ai) + '。' : ''}</dd></div>`; }).join('')}</dl>
+  ${a ? `<h3>略歴に書くAI使用の下書き</h3><p>${esc(a)}</p><div class="row"><button data-act="aicopy" data-id="${w.id}">下書きを写す</button></div>` : ''}<div class="row" style="margin-top:12px"><button data-act="del" data-id="${w.id}">消す</button></div></section>`; }).join('')}
+  <h2>作品を足す</h2><p class="sub">同じ題で入れると、前の内容を置き換える。</p><form data-form="entry" class="fields"><label>題<input id="en-n" required></label><label>400字詰めの枚数<input id="en-len" type="number" inputmode="numeric" min="1" max="2000" required></label><label>発表の状態<select id="en-pub">${Object.entries(PUB).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label><label>応募したことのある新人賞<select id="en-sent"><option value="">ない</option>${PRIZES.map((x) => `<option value="${x.id}">${esc(x.n)}</option>`).join('')}<option value="x">この6賞以外の新人賞</option></select></label><button class="main">判定する</button></form>
+  <h2>AIの使用を記録する</h2><p class="sub">文藝賞と文學界新人賞は略歴への明記を求め、群像新人文学賞は最終候補の段階で確認する。講評だけの利用が明記の対象かは、要項の文面からは決まらない。</p>
+  <form data-form="aiuse" class="fields"><label>日付<input id="ai-day" type="date" value="${now}" required></label><label>道具<input id="ai-tool" value="${esc(pref('aitool') || 'Claude')}" required></label><label>工程<select id="ai-step">${STEP.map((x) => `<option>${x}</option>`).join('')}</select></label><label>頼んだこと<input id="ai-ask" required placeholder="第二章の講評"></label><label>AIの書いた文が本文に入ったか<select id="ai-in"><option value="">入っていない</option><option value="1">入った</option></select></label>${l.length ? `<label>作品<select id="ai-work"><option value="">作品を決めない</option>${l.map((w) => `<option value="${w.id}">${esc(w.n)}</option>`).join('')}</select></label>` : ''}<button class="main">記録する</button></form>
+  ${u.length ? `<h2>使用の記録　${u.length}</h2>${u.map((x) => `<div class="item"><h3>${esc(x.day)}　${esc(x.step)}</h3><p>${esc(x.ask)}</p><p class="sub">${esc(x.tool)}　本文に${x.in ? '入った' : '入っていない'}${x.work && S.get(x.work) ? '　' + esc(S.get(x.work).n) : ''}</p><div class="row"><button data-act="del" data-id="${x.id}">消す</button></div></div>`).join('')}` : ''}</div>`;
 };
 const tip = (t) => `<div class="item"><h3>${esc(t.h)}</h3><p>${esc(t.t)}</p><ul class="dots">${t.f.map((y) => `<li>${esc(y)}</li>`).join('')}</ul>${t.u ? `<p class="sub">${out(t.u, '紹介元')}</p>` : ''}</div>`;
 const nWords = () => fold(pref('nq') || '').split(/[\s　]+/).filter(Boolean);
@@ -265,7 +295,7 @@ function render(keepScroll) {
   const view = query ? 'search' : m ? PRE[m[1]] : V[h] && h !== 'search' && h !== 'weak' ? h : 'home', id = m && m[1] !== 'c' ? m[2] : '';
   const side = keepScroll ? main.querySelector('.side')?.scrollTop : 0;
   main.innerHTML = V[view](id, query); stale = false;
-  $('nav').innerHTML = NAV.map(([k, n]) => `<a href="#${k}"${k === (view === 'weak' ? 'fix' : view) ? ' aria-current="page"' : ''}>${n}</a>`).join('');
+  $('nav').innerHTML = NAV.map(([k, n]) => `<a href="#${k}"${k === (view === 'weak' ? 'fix' : view === 'entry' ? 'prize' : view) ? ' aria-current="page"' : ''}>${n}</a>`).join('');
   { const v = $('nav'), c = v.querySelector('[aria-current]'); if (c) v.scrollLeft = c.offsetLeft - v.offsetLeft - 80; }
   document.title = '小説技法辞典';
   if (keepScroll) { const s = main.querySelector('.side'); if (s) s.scrollTop = side; return; }
@@ -301,6 +331,8 @@ main.addEventListener('submit', (e) => {
   if (f.dataset.form === 'shelf') { openShelf($('#shelf-key').value.trim().replace(/^.*#key=/, '')); return; }
   if (f.dataset.form === 'note') { const l = [...$('#note-file').files]; toast('取り込んでいる'); (async () => { let ok = 0, tmp = 0; for (const x of l) try { if (await N.add(x)) ok++; else tmp++; } catch (e) { toast(`${x.name} を取り込めない`); render(true); return; } toast(tmp ? '読めるが、この端末に保存できなかった' : `${ok}件を取り込んだ`); render(true); })(); return; }
   if (f.dataset.form === 'ex') { const text = $('#ex-text').value.trim(); if (!text) return; saveNote(); S.put(S.newId('e'), { term: f.dataset.id, text, src: $('#ex-src').value.trim() }); toast('用例を保存した'); }
+  if (f.dataset.form === 'entry') { const n = $('#en-n').value.trim(), len = Math.round(+$('#en-len').value); if (!n || !(len > 0)) return; S.put(S.all('r-').find((x) => x.n === n)?.id || S.newId('r'), { n, len, pub: $('#en-pub').value, sent: $('#en-sent').value }); toast('判定した'); render(); return; }
+  if (f.dataset.form === 'aiuse') { const tool = $('#ai-tool').value.trim(), ask = $('#ai-ask').value.trim(); if (!tool || !ask) return; pref('aitool', tool); const day = $('#ai-day').value; S.put(S.newId('u'), { day, tool, ask, step: $('#ai-step').value, in: !!$('#ai-in').value, work: $('#ai-work')?.value || '' }); toast('記録した'); }
   if (f.dataset.form === 'own') { const n = $('#own-n').value.trim(), d = $('#own-d').value.trim(); if (!n || !d) return; S.put(S.newId('o'), { n, d }); toast('項目を保存した'); }
   if (f.dataset.form === 'weak') { const n = $('#wk-n').value.trim(), c = $('#wk-c').value.trim(); if (!n || !c) return; S.put(S.newId('p'), { n, c, a: $('#wk-a').value.trim(), work: $('#wk-w').value.trim(), s: [] }); toast('逆引きに足した'); }
   render(true);
@@ -326,6 +358,7 @@ const ACT = {
   },
   nmore: () => { pref('nmore', (+pref('nmore') || 60) + 120); },
   delnote: async (id, b) => { if (undo !== id) return ACT.del(id, b); undo = ''; try { await N.remove(id); toast('消した'); } catch { toast('消せなかった。通信を確かめる'); return false; } },
+  aicopy: async (id) => { try { await navigator.clipboard.writeText(aiText(useOf(S.all('u-'), { id }))); toast('下書きを写した'); } catch { toast('写せなかった。文を選んで写す'); } return false; },
   dump: async () => { try { await navigator.clipboard.writeText(S.dump()); toast('控えを写した'); } catch { toast('写せなかった。ブラウザの許可を確かめる'); } return false; },
   load: () => { try { toast(S.load($('#loadtext').value) + '件を戻した'); } catch { toast('控えとして読めない'); return false; } },
 };
