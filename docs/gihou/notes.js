@@ -62,10 +62,12 @@ const hold = (n) => { notes = [...notes.filter((x) => x.id !== n.id), { ...n, se
 const send = async (x) => { const l = split(x.id, x.n, x.text, x.at); for (const p of l) await remote.doc(p.id).set(p.d); await clean(x.id, l.length); await index.doc(x.id).set({ n: x.n, at: x.at, c: l.length }); hold({ ...x, sent: true }); await save({ ...x, sent: true }); };
 const say = (s) => { state = s; onChange(); };
 
+let isReady; export const ready = new Promise((ok) => { isReady = ok; });
 export async function start(cb) {
   onChange = cb;
   try { for (const n of (await tx('readonly', (s) => s.getAll())) || []) hold(n); if (notes.length) onChange(); } catch { /* 端末に置けない環境では、開くたびに読み直す */ }
-  if (!globalThis.claude?.use) return;
+  isReady();
+  if (!globalThis.claude?.use) { const s = shelf(); if (s?.k && s.v !== SHELF) await unlock(s.k); return; }
   try {
     const [d, user] = await Promise.all([claude.use('db'), claude.use('user')]), uid = d && user && await user.id(); if (!uid) return;
     remote = d.collection(`data/users/${uid}/lists/notes`);
@@ -84,6 +86,22 @@ export async function start(cb) {
     for (const n of notes.filter((x) => !x.sent)) await send(n); // つながる前に取り込んだもの
     say(miss ? `${miss}件の資料を読めなかった。開き直すと、もう一度読みに行く` : '');
   } catch { say('同期した資料を読めなかった。開き直すか、下から取り込む'); }
+}
+// 同梱の資料。配布物には暗号で入れてあり、鍵つきのリンクを一度開いた端末でだけ読める。
+const SHELF = 1, SK = 'gihou:shelf';
+const shelf = () => { try { return JSON.parse(localStorage.getItem(SK)); } catch { return null; } };
+export async function unlock(k) {
+  say('同梱の資料を開いている');
+  try {
+    const raw = Uint8Array.from(atob(k.trim().replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    const r = await fetch(new URL('data/shelf.bin', import.meta.url)); if (!r.ok) throw Error('fetch');
+    const buf = new Uint8Array(await r.arrayBuffer()), zip = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, key, buf.slice(12));
+    const docs = JSON.parse(await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); let kept = true;
+    for (const d of docs) { const n = { id: hash(d.n), n: d.n, at: d.at, text: d.text }; hold(n); kept = await save(n) && kept; }
+    try { localStorage.setItem(SK, JSON.stringify({ k, v: kept ? SHELF : 0 })); } catch { /* 次に開いたとき、もう一度リンクから入れる */ }
+    say(kept ? '' : 'この端末に保存できなかった。閉じるまでは読める'); return true;
+  } catch { say('同梱の資料を開けなかった。リンクが途中で切れていないか確かめる'); return false; }
 }
 async function drop(id) { notes = notes.filter((x) => x.id !== id); try { await tx('readwrite', (s) => s.delete(id)); } catch { /* 端末に無い */ } }
 async function clean(id, keepN) { const c = (await index.doc(id).get()).data()?.c || 0; for (let i = keepN; i < c; i++) await remote.doc(`${id}-${i}`).delete(); }

@@ -53,7 +53,12 @@ const classics = (key) => { const l = CLASSICS.filter((x) => x.r.includes(key));
 const refs = (key, w) => { const l = REFS.filter((x) => x.r.includes(key)), k = BOOKS.filter((x) => x.r.includes(key)); return classics(key) + (l.length ? `<h2>研究文献</h2>${l.map(refItem).join('')}` : '') + (k.length ? `<h2>国立国会図書館にある本</h2>${k.map(bookItem).join('')}` : '') + (w ? ndlLink(w) : ''); };
 /* 資料室 */
 const nKey = (n, i, j) => `n-${n.id}-${i}${j === undefined ? '' : '-' + j}`;
-const nItem = (n, i, j) => { const e = n.secs[i].items[j]; return `<div class="item"><h3><a href="#${nKey(n, i, j)}">${esc(e.h)}</a></h3><p class="sub">${esc([e.s, e.g].filter(Boolean).join('　'))}</p><p>${esc(N.lead(e))}</p></div>`; };
+const nOpen = new Set();
+const nBody = (n, i, j) => { const e = n.secs[i].items[j]; return N.html(e.b); };
+const nItem = (n, i, j) => { const e = n.secs[i].items[j], k = nKey(n, i, j), o = nOpen.has(k); return `<details class="nd note" data-nk="${k}"${o ? ' open' : ''}><summary><span>${esc(e.h)}</span><small>${esc([e.s, e.g].filter(Boolean).join('　'))}</small></summary><div>${o ? nBody(n, i, j) : ''}</div></details>`; };
+// 教科書の章と、資料室の技術論の見出しの対応
+const NOTE_FOR = { seed: ['ジャンル技法'], question: ['テーマ・思想'], system: ['異化・象徴'], causality: ['構成・プロット'], character: ['人物造形'], love: ['人物造形'], viewpoint: ['語り・視点'], structure: ['構成・プロット'], info: ['説明と情報提示'], scene: ['描写'], opening: ['冒頭'], middle: ['構成・プロット'], ending: ['結末'], dialogue: ['会話・方言'], description: ['描写', 'リアリティ'], style: ['文体・比喩'], ideas: ['テーマ・思想'], order: ['推敲・修業'], proof: ['推敲・修業'], feedback: ['批評・読み方'], finish: ['文学賞・出版業界', '題名・装丁'] };
+const noteFor = (id) => { const w = NOTE_FOR[id] || [], l = nAll((e) => w.includes(e.h)); return l.length ? `<h2>三角猫の技術論</h2>${l.map(([n, i, j]) => nItem(n, i, j)).join('')}` : ''; };
 const nAll = (fn) => N.list().flatMap((n) => n.secs.flatMap((s, i) => s.items.map((e, j) => [n, i, j, e]).filter((x) => fn(x[3]))));
 const noteHits = (a) => { const f = a.n.replace(/[・=＝\s]/g, ''), last = a.n.split(/[・=＝\s]/).pop(); return nAll((e) => { if (!e.s) return false; const h = e.h.split('『')[0].replace(/[・=＝\s]/g, ''); return h && (h.includes(f) || (last !== a.n && h.endsWith(last))); }); };
 const noteForm = () => `<form data-form="note"><input id="note-file" type="file" multiple required aria-label="資料のファイル"><button class="main" style="margin-top:10px">資料を取り込む</button></form>`;
@@ -73,7 +78,7 @@ V.home = () => {
   <section class="tone"><div class="wrap"><h2>書いていて困ったら</h2><div class="links">${FIXES.map((f) => `<a href="#f-${f.id}">${esc(f.n)}</a>`).join('')}</div></div></section>
   <section><div class="wrap"><h2>技法を分類から引く</h2><div class="links">${CATS.map(([c, n]) => `<a href="#c-${c}">${n}<span>${TERMS.filter((x) => x.c === c).length}項目</span></a>`).join('')}</div>
   <p class="sub" style="margin-top:16px">全${TERMS.length}項目のうち習得${done}</p></div></section>
-  ${N.list().length ? `<section class="tone"><div class="wrap"><h2>資料室</h2><div class="links">${N.list().map((n) => `<a href="#notes">${esc(n.n)}</a>`).join('')}</div></div></section>` : ''}
+  ${N.list().length ? `<section class="tone"><div class="wrap"><h2>資料室</h2><div class="links">${nDocs().slice(0, 2).flatMap((n) => n.secs.map((s, i) => [n, i, s]).filter(([, , s]) => s.items.length)).map(([n, i, s]) => `<a href="#${nKey(n, i)}">${esc(s.h)}<span>${s.items.length}</span></a>`).join('')}</div></div></section>` : ''}
   ${favs.length ? `<section><div class="wrap"><h2>栞をはさんだ技法</h2>${termLinks(favs.map((x) => x.id))}</div></section>` : ''}`;
 };
 V.book = (id) => {
@@ -81,7 +86,7 @@ V.book = (id) => {
   return two(!!id, PARTS.map((p, k) => `<h3>${esc(p)}</h3>${BOOK.filter((x) => x.p === k).map((x) => `<a href="#b-${x.id}"${x === b ? ' aria-current="true"' : ''}>${BOOK.indexOf(x) + 1}　${esc(x.n)}<span>${chap(x.id).done ? '済' : ''}</span></a>`).join('')}`).join(''),
   `<a class="back" href="#book">目次へ戻る</a><p class="sub">${esc(PARTS[b.p])}　第${i + 1}章</p><h1>${esc(b.n)}</h1><p class="lead">${esc(b.d)}</p>${b.s.map(([h, t]) => `<h2>${esc(h)}</h2><p>${esc(t)}</p>`).join('')}
   <h2>手順</h2>${steps(b.k)}<div class="task"><h2>演習</h2><p>${esc(b.x)}</p></div><h2>使う技法</h2>${termLinks(b.r)}
-  <h2>この章が効く困りごと</h2><div class="tags">${b.f.map((f) => `<a href="#f-${f}">${esc(F[f].n)}</a>`).join('')}</div>${b.id === 'finish' ? prizeLink() : ''}${refs('b-' + b.id)}
+  <h2>この章が効く困りごと</h2><div class="tags">${b.f.map((f) => `<a href="#f-${f}">${esc(F[f].n)}</a>`).join('')}</div>${noteFor(b.id)}${b.id === 'finish' ? prizeLink() : ''}${refs('b-' + b.id)}
   <div class="row" style="margin-top:24px"><button data-act="chap" data-id="${b.id}" aria-pressed="${!!chap(b.id).done}">読んで演習を終えた</button></div>${pn(BOOK, i, 'b')}`);
 };
 V.plots = (id) => {
@@ -105,26 +110,33 @@ V.prize = (id) => {
   <h2>つながる頁</h2><div class="tags"><a href="#b-finish">完成させて応募する</a><a href="#f-prize">賞を意識して書けなくなる</a><a href="#measure">仕上げ点検</a></div>`);
   const sum = x.past.reduce((a, p) => a + p[1], 0), won = x.past.reduce((a, p) => a + p[2], 0);
   return two(true, side, `<a class="back" href="#prize">一覧へ戻る</a><p class="sub">${esc(x.by)}　${esc(x.no)}　${esc(x.st)}</p><h1>${esc(x.n)}</h1><p class="lead">${x.min}〜${x.max}枚。${x.st === '募集中' ? due(x) : '次の募集を待つ'}。</p>
-  <h2>規定</h2><p class="sub">${PRIZE_DATE}に、${x.lv === 'official' ? '検索に出た公式ページの抜粋などで確かめた' : '公募の情報サイトの抜粋で確かめた。公式ページは確かめていない'}。</p>${beats(x.rule)}
-  <h2>選考委員</h2><p>${esc(x.judge)}</p>
+  <h2>規定</h2><p class="sub">${PRIZE_DATE}に、${x.lv === 'official' ? '公式ページを読んで確かめた' : '公募の情報サイトを読んで確かめた。主催者のページは読めなかった'}。</p>${beats(x.rule)}
+  <h2>選考委員</h2><p>${esc(x.judge)}</p>${x.msg ? `<h2>委員が応募者に求めたこと</h2><p class="sub">公式ページの言葉を短くまとめた。</p>${beats(x.msg)}` : ''}
   <h2>直近3回の結果</h2>${beats(x.past.map(([n, c, , w]) => [n, `応募${c}篇　${w}`]))}<p>3回の合計で、${sum}篇から${won}作。${x.avg ? `受賞作の長さは平均でおよそ${x.avg}枚という${out(PRIZE_AVG, '個人の集計')}がある。` : ''}</p>
-  <h2>評価された点と注文</h2><p class="sub">選評の原文ではなく、紹介記事を短くまとめたもの。原文は${esc(x.read)}などに載る。</p>${x.say.map(([w, t, u]) => `<div class="item"><h3>${esc(w)}</h3><p>${esc(t)}</p><p class="sub">${u ? out(u, '紹介元') : '検索の要約だけで見た。載っている頁は特定できていない。'}</p></div>`).join('')}
+  <h2>評価された点と注文</h2><p class="sub">選評の原文ではなく、公式の発表と紹介記事を短くまとめたもの。原文は${esc(x.read)}などに載る。</p>${x.say.map(([w, t, u]) => `<div class="item"><h3>${esc(w)}</h3><p>${esc(t)}</p><p class="sub">${u ? out(u, '紹介元') : '検索の要約で見ただけで、載っている頁は確かめられていない。'}</p></div>`).join('')}
   <h2>推測と対策</h2><ul class="dots">${x.think.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
   <h2>確かめる先</h2><div class="tags">${x.u.map(([n, u]) => out(u, n)).join('')}</div>${pn(PRIZES, PRIZES.indexOf(x), 'g')}`);
 };
-const tip = (t) => `<div class="item"><h3>${esc(t.h)}</h3><p>${esc(t.t)}</p><ul class="dots">${t.f.map((y) => `<li>${esc(y)}</li>`).join('')}</ul></div>`;
+const tip = (t) => `<div class="item"><h3>${esc(t.h)}</h3><p>${esc(t.t)}</p><ul class="dots">${t.f.map((y) => `<li>${esc(y)}</li>`).join('')}</ul>${t.u ? `<p class="sub">${out(t.u, '紹介元')}</p>` : ''}</div>`;
+const nWords = () => fold(pref('nq') || '').split(/[\s　]+/).filter(Boolean);
+const nPick = (n, si) => { const s = n.secs[si], k = s.items.some((x) => x.k === +pref('nstar')) ? +pref('nstar') : 0, w = nWords(); return s.items.map((x, j) => [x, j]).filter(([x]) => (!k || x.k === k) && w.every((y) => x.f.includes(y))); };
+const nList = (n, si) => { const hit = nPick(n, si), more = +pref('nmore') || 60; return `<p class="sub" role="status">${hit.length}項目。見出しを押すと、その場で開く。</p>${hit.slice(0, more).map(([, j]) => nItem(n, si, j)).join('')}${hit.length > more ? `<button data-act="nmore" style="margin-top:18px">続きを出す（残り${hit.length - more}）</button>` : ''}`; };
+const nDocs = () => { const c = (n) => n.secs.reduce((a, s) => a + s.items.length, 0); return [...N.list()].sort((a, b) => c(b) - c(a)); };
 V.notes = (id) => {
-  const [nid, si, ei] = (id || '').split('-'), l = N.list(), n = l.find((x) => x.id === nid), s = n?.secs[si];
-  const st = N.state ? `<p class="sub" role="status">${esc(N.state)}</p>` : '';
-  if (!s) return `<div class="wrap" style="padding-block:28px 60px"><h1>資料室</h1>${st}${l.length ? `<p class="sub" style="margin-top:8px">取り込んだ資料を読む。上の検索欄からも全文を探せる。書いてある評価や主張は、資料の書き手のもの。</p>` : `<p style="margin-top:12px">資料がまだない。Markdown（.md）か文字だけのファイルを選ぶと、目次つきで読める。</p>`}
-  ${l.map((x) => `<h2 style="margin-top:34px">${esc(x.n)}</h2><div class="links">${x.secs.map((c, i) => `<a href="#${nKey(x, i)}">${esc(c.h)}<span>${c.items.length ? c.items.length + '項目' : ''}</span></a>`).join('')}</div><div class="row" style="margin-top:10px"><span class="sub">${date(x.at)}　${len(x.text)}字</span><button data-act="delnote" data-id="${x.id}">消す</button></div>`).join('')}
-  <h2 style="margin-top:40px">取り込む</h2><p class="sub">${globalThis.claude?.use ? '自分だけの保存領域に入り、Claude で開く他の端末でも読める。' : 'この端末の中だけに入る。取り込んだ後は通信なしで読める。'}同じ題の資料は置き換わる。</p>${noteForm()}</div>`;
-  const e = s.items[ei];
-  if (e) return `<div class="wrap note" style="padding-block:28px 60px"><p class="sub"><a href="#notes">資料室</a>　<a href="#${nKey(n, si)}">${esc(s.h)}</a></p><h1>${esc(e.h)}</h1><p class="sub">${esc([e.s, e.g].filter(Boolean).join('　'))}</p>${N.html(e.b)}<div class="pn">${s.items[+ei - 1] ? `<a href="#${nKey(n, si, +ei - 1)}">前：${esc(s.items[+ei - 1].h)}</a>` : '<span></span>'}${s.items[+ei + 1] ? `<a href="#${nKey(n, si, +ei + 1)}">次：${esc(s.items[+ei + 1].h)}</a>` : ''}</div></div>`;
-  const stars = [...new Set(s.items.map((x) => x.k).filter(Boolean))].sort((a, b) => b - a), k = stars.length > 1 && stars.includes(+pref('nstar')) ? +pref('nstar') : 0, hit = s.items.map((x, j) => [x, j]).filter(([x]) => !k || x.k === k), more = +pref('nmore') || 60;
-  return `<div class="wrap note" style="padding-block:28px 60px"><p class="sub"><a href="#notes">資料室</a>　${esc(n.n)}</p><h1>${esc(s.h)}</h1>${N.html(s.b)}
-  ${stars.length > 1 ? `<label class="sub" for="nstar">評価で絞る</label> <select id="nstar"><option value="">全部（${s.items.length}）</option>${stars.map((x) => `<option value="${x}"${x === k ? ' selected' : ''}>${'★'.repeat(x)}（${s.items.filter((y) => y.k === x).length}）</option>`).join('')}</select>` : ''}
-  ${hit.slice(0, more).map(([, j]) => nItem(n, si, j)).join('')}${hit.length > more ? `<button data-act="nmore" style="margin-top:18px">続きを出す（残り${hit.length - more}）</button>` : ''}</div>`;
+  const l = nDocs(), st = N.state ? `<p class="sub" role="status">${esc(N.state)}</p>` : '', here = !!globalThis.claude?.use;
+  const put = `<h2>資料を足す</h2><p class="sub">Markdown（.md）か文字だけのファイル。${here ? '自分だけの保存領域に入り、Claude で開く他の端末でも読める。' : 'この端末の中だけに入る。'}同じ題の資料は置き換わる。</p>${noteForm()}`;
+  if (!l.length) return `<div class="wrap" style="padding-block:28px 60px"><h1>資料室</h1>${st}${here ? '' : `<p style="margin-top:12px">三角猫の小説評と技術ノートは、アプリに同梱してある。鍵つきのリンクを一度開くと入る。リンクか鍵を下に貼ってもよい。</p><form data-form="shelf"><input id="shelf-key" required autocomplete="off" aria-label="リンクか鍵" placeholder="リンクか鍵"><button class="main" style="margin-top:10px">同梱の資料を開く</button></form>`}${put}</div>`;
+  const at = (x) => { const [a, b, c] = (x || '').split('-'), n = l.find((y) => y.id === a); return n?.secs[b] ? [n, +b, c] : null; };
+  const first = () => { const n = l.find((x) => /技術編/.test(x.n)) || l[0]; return [n, Math.max(0, n.secs.findIndex((s) => /テーマ別/.test(s.h)))]; };
+  const [n, si, ei] = at(id) || at(pref('nlast')) || first(), s = n.secs[si], e = s.items[ei]; pref('nlast', n.id + '-' + si);
+  const side = l.map((x) => `<h3>${esc(x.n)}</h3>${x.secs.map((c, i) => `<a href="#${nKey(x, i)}"${x === n && i === si ? ' aria-current="true"' : ''}>${esc(c.h)}<span>${c.items.length || ''}</span></a>`).join('')}`).join('');
+  const jump = `<select id="nsec" class="narrow" aria-label="読む項目">${l.map((x) => `<optgroup label="${esc(x.n)}">${x.secs.map((c, i) => `<option value="${nKey(x, i)}"${x === n && i === si ? ' selected' : ''}>${esc(c.h)}${c.items.length ? `（${c.items.length}）` : ''}</option>`).join('')}</optgroup>`).join('')}</select>`;
+  if (e) return two(true, side, `<div class="note">${jump}<p class="sub"><a href="#${nKey(n, si)}">${esc(s.h)}</a></p><h1>${esc(e.h)}</h1><p class="sub">${esc([e.s, e.g].filter(Boolean).join('　'))}</p>${N.html(e.b)}<div class="pn">${s.items[+ei - 1] ? `<a href="#${nKey(n, si, +ei - 1)}">前：${esc(s.items[+ei - 1].h)}</a>` : '<span></span>'}${s.items[+ei + 1] ? `<a href="#${nKey(n, si, +ei + 1)}">次：${esc(s.items[+ei + 1].h)}</a>` : ''}</div></div>`);
+  const stars = [...new Set(s.items.map((x) => x.k).filter(Boolean))].sort((a, b) => b - a), k = +pref('nstar');
+  return two(true, side, `<div class="note">${jump}${st}<h1>${esc(s.h)}</h1>${N.html(s.b)}
+  ${s.items.length > 8 ? `<div class="nbar"><input id="nq" type="search" value="${esc(pref('nq') || '')}" placeholder="この中で探す" aria-label="この中で探す" autocomplete="off">${stars.length > 1 ? `<select id="nstar" aria-label="評価で絞る"><option value="">評価 全部</option>${stars.map((x) => `<option value="${x}"${x === k ? ' selected' : ''}>${'★'.repeat(x)}（${s.items.filter((y) => y.k === x).length}）</option>`).join('')}</select>` : ''}</div>` : ''}
+  ${s.items.length ? `<div id="nlist" data-n="${n.id}" data-i="${si}">${nList(n, si)}</div>` : ''}
+  <details style="margin-top:44px"><summary>資料を足す、消す</summary>${put}<h2>入っている資料</h2>${l.map((x) => `<div class="row" style="margin-top:10px"><span>${esc(x.n)}　<span class="sub">${date(x.at)}　${len(x.text)}字</span></span><button data-act="delnote" data-id="${x.id}">消す</button></div>`).join('')}</details></div>`);
 };
 const own = () => S.all('o-');
 V.terms = (id) => {
@@ -169,7 +181,7 @@ V.fix = (id) => {
   const f = F[id] || FIXES[0], i = FIXES.indexOf(f);
   return two(!!id, fixSide(f), `<a class="back" href="#fix">一覧へ戻る</a><h1>${esc(f.n)}</h1><h2>原因の見立て</h2><p>${esc(f.c)}</p><div class="task"><h2>最初にやること</h2><p>${esc(f.a)}</p></div>
   ${f.s ? `<h2>直す手順</h2>${steps(f.s)}` : ''}${f.ba ? `<h2>直す前と後</h2><div class="ba"><div><b>前</b><p>${esc(f.ba[0])}</p></div><div><b>後</b><p>${esc(f.ba[1])}</p></div></div><p class="sub">作例はこの辞典のために書いたもの。</p>` : ''}${f.k ? `<h2>直ったと判断する基準</h2><p>${esc(f.k)}</p>` : ''}
-  ${f.b ? `<h2>教科書</h2><p><a href="#b-${f.b}">${esc(B[f.b].n)}</a></p>` : ''}<h2>効く技法</h2>${f.t.map((t) => `<div class="item"><h3><a href="#t-${t}">${esc(T[t].n)}</a></h3><p>${esc(T[t].d)}</p></div>`).join('')}${f.id === 'prize' ? prizeLink() : ''}${refs('f-' + f.id)}${pn(FIXES, i, 'f')}`);
+  ${f.b ? `<h2>教科書</h2><p><a href="#b-${f.b}">${esc(B[f.b].n)}</a></p>` : ''}<h2>効く技法</h2>${f.t.map((t) => `<div class="item"><h3><a href="#t-${t}">${esc(T[t].n)}</a></h3><p>${esc(T[t].d)}</p></div>`).join('')}${noteFor(f.b)}${f.id === 'prize' ? prizeLink() : ''}${refs('f-' + f.id)}${pn(FIXES, i, 'f')}`);
 };
 const fixSide = (cur) => (weak().length ? `<h3>自作の弱点</h3>${weak().map((x) => `<a href="#p-${x.id.slice(2)}"${x.id === cur?.id ? ' aria-current="true"' : ''}>${esc(x.n)}<span>${x.done ? '済' : esc(x.work)}</span></a>`).join('')}` : '')
   + `<h3>症状</h3>${FIXES.map((x) => `<a href="#f-${x.id}"${x === cur ? ' aria-current="true"' : ''}>${esc(x.n)}</a>`).join('')}`;
@@ -246,6 +258,7 @@ V.search = (_, q) => {
 const PRE = { t: 'terms', a: 'authors', f: 'fix', c: 'terms', b: 'book', s: 'plots', p: 'weak', n: 'notes', g: 'prize' };
 let query = '', stale = false;
 function render(keepScroll) {
+  const key = /^#key=([\w-]+)$/.exec(location.hash); if (key) { history.replaceState(null, '', '#notes'); openShelf(key[1]); }
   const h = decodeURIComponent(location.hash.slice(1)) || 'home', m = /^([tafcbspng])-(.+)$/.exec(h);
   const view = query ? 'search' : m ? PRE[m[1]] : V[h] && h !== 'search' && h !== 'weak' ? h : 'home', id = m && m[1] !== 'c' ? m[2] : '';
   const side = keepScroll ? main.querySelector('.side')?.scrollTop : 0;
@@ -259,7 +272,9 @@ function render(keepScroll) {
   if (m?.[1] === 'c') { const e = $('#cat-' + m[2]); if (e) { if (box.scrollHeight > box.clientHeight + 4) box.scrollTop = e.offsetTop - box.offsetTop; else scrollTo(0, e.getBoundingClientRect().top + scrollY - 116); } }
   else if (cur && box.scrollHeight > box.clientHeight) box.scrollTop = cur.offsetTop - box.offsetTop - 120;
 }
-addEventListener('hashchange', () => { pref('nmore', ''); saveNote(); query = ''; $('#q').value = ''; render(); });
+const openShelf = async (k) => { await N.ready; toast(await N.unlock(k) ? '資料室に入れた' : '開けなかった'); };
+main.addEventListener('toggle', (e) => { const d = e.target, k = d.dataset?.nk; if (!k) return; if (!d.open) { nOpen.delete(k); return; } nOpen.add(k); const [id, i, j] = k.slice(2).split('-'), n = N.list().find((x) => x.id === id), b = d.lastElementChild; if (n && !b.innerHTML) b.innerHTML = nBody(n, i, j); }, true);
+addEventListener('hashchange', () => { nOpen.clear(); pref('nq', ''); pref('nmore', ''); saveNote(); query = ''; $('#q').value = ''; render(); });
 $('#searchform').addEventListener('submit', (e) => { e.preventDefault(); $('#q').blur(); });
 let qT; $('#q').addEventListener('input', (e) => { clearTimeout(qT); qT = setTimeout(() => { query = e.target.value.trim(); render(); }, 160); });
 main.addEventListener('click', (e) => { const a = e.target.closest('a[href^="#"]'); if (a && query && a.getAttribute('href') === location.hash) { query = ''; $('#q').value = ''; render(); } });
@@ -271,15 +286,17 @@ function saveNote() { clearTimeout(noteT); if (!noteP) return; const [id, v] = n
 main.addEventListener('input', (e) => {
   const x = e.target;
   if (x.dataset.note) { noteP = [x.dataset.note, x.value]; clearTimeout(noteT); noteT = setTimeout(saveNote, 800); }
+  if (x.id === 'nq') { pref('nq', x.value); pref('nmore', ''); const b = $('#nlist'); b.innerHTML = nList(N.list().find((n) => n.id === b.dataset.n), +b.dataset.i); }
   if (x.dataset.draft) { pref('draft-' + x.dataset.draft, x.value); $('#count').textContent = len(x.value); }
   if (x.id === 'mtext' || x.id === 'words') pref(x.id, x.value);
 });
 addEventListener('pagehide', saveNote);
-main.addEventListener('change', (e) => { const x = e.target; if (['cmp', 'rank', 'dcat', 'nstar'].includes(x.id)) { pref(x.id, x.value); if (x.id === 'dcat') pick(); render(true); } });
+main.addEventListener('change', (e) => { const x = e.target; if (x.id === 'nsec') { x.blur(); location.hash = '#' + x.value; return; } if (['cmp', 'rank', 'dcat', 'nstar'].includes(x.id)) { pref(x.id, x.value); if (x.id === 'dcat') pick(); render(true); } });
 main.addEventListener('focusout', () => setTimeout(() => { if (stale && !typing()) { saveNote(); render(true); } }, 200));
 main.addEventListener('submit', (e) => {
   e.preventDefault(); const f = e.target;
   if (f.dataset.form === 'ndl') { open(ndl($('#ndl-q').value.trim()), '_blank', 'noopener'); return; }
+  if (f.dataset.form === 'shelf') { openShelf($('#shelf-key').value.trim().replace(/^.*#key=/, '')); return; }
   if (f.dataset.form === 'note') { const l = [...$('#note-file').files]; toast('取り込んでいる'); (async () => { let ok = 0, tmp = 0; for (const x of l) try { if (await N.add(x)) ok++; else tmp++; } catch (e) { toast(`${x.name} を取り込めない`); render(true); return; } toast(tmp ? '読めるが、この端末に保存できなかった' : `${ok}件を取り込んだ`); render(true); })(); return; }
   if (f.dataset.form === 'ex') { const text = $('#ex-text').value.trim(); if (!text) return; saveNote(); S.put(S.newId('e'), { term: f.dataset.id, text, src: $('#ex-src').value.trim() }); toast('用例を保存した'); }
   if (f.dataset.form === 'own') { const n = $('#own-n').value.trim(), d = $('#own-d').value.trim(); if (!n || !d) return; S.put(S.newId('o'), { n, d }); toast('項目を保存した'); }
