@@ -18,7 +18,7 @@ def load(i):
     b=json.load(urllib.request.urlopen(f'https://lab.ndl.go.jp/dl/api/book/{i}',timeout=40))
     d=json.load(open(f'{i}.json')); L=d['list'] if isinstance(d,dict) else d
     return b,{int(x['page']):x for x in L}
-def cols(x):
+def cols(x,small=.6):
     """1コマを、位置だけから読む順の行(列)に組み直す。左右のページごとの行の並びを返す"""
     j=json.loads(x.get('coordjson') or '[]'); seen=[]; J=[]
     for q in j:
@@ -33,7 +33,7 @@ def cols(x):
     res=[]
     for half in ([q for q in J if q['c']>cut],[q for q in J if q['c']<=cut]):
         if not half: continue
-        body=[q for q in half if q['w']>n*.6]
+        body=[q for q in half if q['w']>n*(small if len(q['contenttext'])>2 else .6)]
         if not body: continue
         best=min((len({round((q['c']-k*q['m'])/(n*.16)) for q in body})+abs(k)*5,k) for k in [i/400 for i in range(-26,27)])[1]
         body.sort(key=lambda q:-(q['c']-best*q['m'])); L=[]
@@ -51,12 +51,12 @@ def cols(x):
         res.append(P)
     return res
 NUM=re.compile(r'^[〇一二三四五六七八九十百0-9０-９OolI\s\-—・.]+$')
-def body(i,title,start=None,end=None):
+def body(i,title,start=None,end=None,small=.6):
     b,P=load(i); idx=[]
     for s in b.get('index',[]):
         m=re.match(r'(.*?)\s*\((\d+)\.jp2\)',s)
         if m:
-            t=re.sub(r'/\d+$','',m[1].strip()).replace('　',' ').strip()
+            t=re.sub(r'\s*/\s*[\d～〜~-]*$','',m[1].strip()).replace('　',' ').strip()
             if re.match('標題|目次|奥付|表紙',t): continue
             idx.append((int(m[2]),fix(t)))
     s0=start or (idx[0][0] if idx else 1); e0=end or max(P)
@@ -67,7 +67,7 @@ def body(i,title,start=None,end=None):
     heads=[k(h) for _,h in idx]+[k(title)]
     for p in range(s0,e0+1):
         todo=list(ch.get(p,[])); at=len(out)
-        for C in cols(P.get(p,{})):
+        for C in cols(P.get(p,{}),small):
             C=[c for c in C if not NUM.match(c['t'])]
             long=[c for c in C if len(c['t'])>12]
             if not long: continue
@@ -86,10 +86,28 @@ def body(i,title,start=None,end=None):
                 else: out[-1][1]+=t
                 prev_open=not(c['y2']<bot-n*1.6 and re.search('[。」』）)?？!！]$',t))
         if todo: out[at:at]=[('h',h) for h in todo]   # 見つからない章題はページの頭に置く
+    if not idx:   # 目次の無い本は、「第一章 …」だけの短い行を章題にする
+        out=[('h',re.sub(r'[\s　]+',' ',t).strip()) if a=='p' and len(t)<44 and re.match(r'[\s　]*[（(]?第?[\s　]*[一二三四五六七八九十]+[\s　]*[）)章篇]',t) and not re.search('[。、]$',t) else (a,t) for a,t in out]
     return b,[(a,re.sub(r'(?<=[ぁ-ん一-龠])-(?=[ぁ-ん一-龠])','―',t)) for a,t in out if a=='h' or len(re.sub(r'\W','',t))>3]
-def write(i,title,author,credit,path,start=None,end=None):
+DATE=re.compile(r'(昭和|大正|明治)[^。、]{2,14}日[^。]{0,8}(印刷|発行)|(印刷|発行)[^。、]{0,8}(昭和|大正|明治)[^。]{2,12}日')
+TAIL=re.compile(r'^[\s　]*索[\s　]*引|版権|定価|正価|会費|続々刊行|刊行書目|発行所|柳田泉訳|原著の採択は厳密に|発行者|初版印刷')
+def trim(o,cut=None):
+    """巻末の奥付・索引・広告と、巻頭の読み取りくず（請求記号など）を落とす。落としたものは cut に入れる。
+    本文の言葉で切らないよう、日付つきの奥付は末尾8%、それ以外の語は末尾3%でだけ見る"""
+    n=sum(len(t) for _,t in o); c=0
+    for j,(k,t) in enumerate(o):
+        m=(c>n*.92 and DATE.search(t)) or (c>n*.97 and TAIL.search(t))
+        if m:
+            keep=t[:m.start()]; keep=keep[:max(keep.rfind('。'),keep.rfind('」'))+1]
+            if cut is not None: cut+=[t[len(keep):]]+[x for _,x in o[j+1:]]
+            o=o[:j]+([[k,keep]] if len(keep)>20 else []); break
+        c+=len(t)
+    while o and o[-1][0]=='h': o=o[:-1]
+    if o and o[0][0]=='p' and re.search(r'ヤS|S9|S古今|^[\s　]*\d+[A-Z]',o[0][1][:20]): o=o[1:]
+    return o
+def write(i,title,author,credit,path,start=None,end=None,small=.6):
     import zipfile
-    b,o=body(i,title,start,end)
+    b,o=body(i,title,start,end,small); cut=[]; o=trim(o,cut); print('  落とした末尾',title,sum(map(len,cut)),'字',' / '.join(x[:30] for x in cut[:7]))
     L=[title,author,'',f'　【この本について】国立国会図書館デジタルコレクションの本（{credit}）を、機械で読み取った文字から組み直したものです。人の目での校正はしていないので、読み間違いが残っています。「〓」は読み取れなかった字です。旧字は新字に直し、かなづかいは元のままです。原本の画像： https://dl.ndl.go.jp/pid/{i}','']
     for k,t in o: L+= (['',t+'［＃章見出し］',''] if k=='h' else ['　'+t.strip('　 ')])
     L+=['','底本：'+credit]
