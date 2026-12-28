@@ -25,7 +25,7 @@ const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const plain = (html) => { const d = document.createElement('div'); d.innerHTML = html; d.querySelectorAll('rt,rp').forEach((x) => x.remove()); return d.textContent || ''; };
 
-const KINDS = { pdf: 'PDF', epub: 'EPUB', md: 'Markdown', txt: 'テキスト', aozora: '青空文庫', paper: '紙', kindle: 'Kindle' };
+const KINDS = { pdf: 'PDF', ndl: '国会図書館', epub: 'EPUB', md: 'Markdown', txt: 'テキスト', aozora: '青空文庫', paper: '紙', kindle: 'Kindle' };
 // 本の状態。取り込んだ本は stack（本棚にあるだけ）。開くと reading、読み終えると done。
 const STATUS = { stack: '本棚', reading: '読んでいる', done: '読んだ' };
 // 棚の絞り込み。「本棚」は状態を問わず全部を見せる。
@@ -1467,8 +1467,9 @@ async function installBuiltins() {
   const gone = new Set((await DB.setting('gone')) || []);
   // 作品名と著者は一覧の方を使う（本文の頭から読むと、巻の名前や訳者を著者と取り違えることがある）
   const label = async (b, x) => {
-    if (b.title === x.title && b.author === x.author && b.kana === x.kana && b.akana === x.akana) return false;
-    Object.assign(b, { title: x.title, author: x.author, kana: x.kana, akana: x.akana });
+    const kind = x.ndl ? 'ndl' : b.kind;
+    if (b.kind === kind && b.title === x.title && b.author === x.author && b.kana === x.kana && b.akana === x.akana) return false;
+    Object.assign(b, { kind, title: x.title, author: x.author, kana: x.kana, akana: x.akana });
     return putBookSafe(b);
   };
   // 入れるもの：まだ無い本・名前だけの本・版を差し替えた本（rev）。ドライブから落とした本（src.s がある）は触らない
@@ -1478,7 +1479,7 @@ async function installBuiltins() {
     if (gone.has(x.file)) continue;
     const b = sameSource(x.file);
     if (!b || b.stub) { todo.push(x); continue; }
-    if (!b.src || !b.src.lib || b.src.s) continue;
+    if (!b.src || !(b.src.lib || b.src.p === 'builtin') || b.src.s) continue;
     if ((b.src.rev || 0) < (x.rev || 0)) todo.push(x);
     else if (await label(b, x)) fixed++;
   }
@@ -1496,7 +1497,7 @@ async function installBuiltins() {
         const old = sameSource(x.file);
         if (old && R.open && R.book && R.book.id === old.id) continue;   // 読んでいる最中の本は次の起動で
         const rec = await importBlob(x.file, blob, x.file,
-          Object.assign({ p: 'builtin', lib: 1 }, old && old.src, { rev: x.rev || 0 }));
+          Object.assign({ p: 'builtin', lib: x.doc ? 0 : 1 }, old && old.src, { rev: x.rev || 0 }));
         const b = S.all.find((y) => y.id === rec.id);
         if (b) await label(b, x);
         n++;
