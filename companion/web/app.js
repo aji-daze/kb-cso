@@ -1543,7 +1543,7 @@
     const p = wPace();
     if (wReady() && ct.wgoal.checkDate && today() > ct.wgoal.checkDate && localStorage.getItem(todayKey('alt')) !== 'done') {
       localStorage.setItem(todayKey('alt'), 'done'); showTab('touch');
-      const l = p.behind ? wlineOr('checkpoint_switch', wVars(), '1/31時点で目標の60%に届いていません。文學界新人賞（9月末）への切り替えを検討してください。') : wlineOr('checkpoint_ok', wVars(), '1/31のチェックを通過しました。');
+      const l = p.behind ? wlineOr('checkpoint_switch', wVars(), '1/31時点で目標の60%に届いていません。新潮を見送って文學界新人賞（9月末）に出すか、文學界には別の作品を書くかを選んでください。同じ作品を両方には出せません。') : wlineOr('checkpoint_ok', wVars(), '1/31のチェックを通過しました。');
       await wSay(l.text, l.emo, ['執筆', 'ほかには']); return true;
     }
     return false;
@@ -1576,7 +1576,7 @@
       line('必要ペース 1日' + nf(p.pace) + '字（初稿 ' + nf(p.draftPace) + (p.checkPace ? ' / 1/31 ' + nf(p.checkPace) : '') + '）　残り' + p.daysLeft + '日');
       line('予定との差 ' + (p.planDelta >= 0 ? '+' : '−') + nf(Math.abs(p.planDelta)) + '字');
       line('連続 ' + p.streak + '日　今週 ' + nf(p.weekChars) + '字 / ' + p.weekDays + '日');
-      if (ct.wgoal.checkDate) line('1/31の目標 ' + nf(Math.round(ct.wgoal.target * (ct.wgoal.checkRatio || 0))) + '字：' + (p.behind ? '届いていません。文學界新人賞（9月末）への切り替えを検討してください' : today() > ct.wgoal.checkDate ? '達成' : '残り' + nf(Math.max(0, Math.round(ct.wgoal.target * ct.wgoal.checkRatio) - p.mainTotal)) + '字'), p.behind ? 'wl warn' : 'wl');
+      if (ct.wgoal.checkDate) line('1/31の目標 ' + nf(Math.round(ct.wgoal.target * (ct.wgoal.checkRatio || 0))) + '字：' + (p.behind ? '届いていません。新潮を見送って文學界（9月末）に出すか、文學界には別の作品を書くかを選んでください' : today() > ct.wgoal.checkDate ? '達成' : '残り' + nf(Math.max(0, Math.round(ct.wgoal.target * ct.wgoal.checkRatio) - p.mainTotal)) + '字'), p.behind ? 'wl warn' : 'wl');
       const T = wTalk(), ck = T && WR().checklistItem(today(), T.wdata().checklist);
       if (ck) line('応募前チェック：' + ck.text, 'wl chk');
     }
